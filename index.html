@@ -192,7 +192,7 @@
   input:focus, textarea:focus, select:focus {
     border-color: var(--accent2);
   }
-  textarea { resize: vertical; min-height: 64px; line-height: 1.45; }
+  textarea { resize: vertical; min-height: 68px; line-height: 1.48; }
   .chips {
     display: flex;
     flex-wrap: wrap;
@@ -253,6 +253,18 @@
     font-weight: 700;
     margin-bottom: 8px;
   }
+  .detail-report {
+    margin-top: 8px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    font-size: 12px;
+    color: #a7f3d0;
+    line-height: 1.5;
+    display: none;
+  }
+  .detail-report.show { display: block; }
   .scene-box {
     background: #10141d;
     border: 1px solid var(--border);
@@ -342,7 +354,7 @@
 <body>
 
 <header>
-  <h1>🎬 AI 쇼핑 쇼츠 메이커 <span class="badge-live">AI 전체모습 복원 ON</span></h1>
+  <h1>🎬 AI 쇼핑 쇼츠 메이커 <span class="badge-live">사진 정밀분석 · 전체복원</span></h1>
   <button class="btn btn-sub btn-sm" id="btnResetAll">초기화</button>
 </header>
 
@@ -369,19 +381,55 @@
 
   <!-- 우측/하단: 입력 및 제어 -->
   <div>
-    <!-- 1. 복사글 자동 분석 -->
+    <!-- 1. 상품 사진 업로드 & 자동 정밀 분석 -->
     <div class="card">
       <div class="card-title">
-        <span>1. 쇼핑몰 복사글 자동 추출</span>
+        <span>1. 상품 사진 올리기 (올리면 즉시 상품 디테일 자동 분석)</span>
       </div>
       <div class="grid2">
-        <button class="btn btn-primary" id="btnClipboardPaste">📋 복사글 원터치 분석</button>
+        <button class="btn btn-primary" id="btnAddPhotos">🖼️ 사진 올리기 (1~5장)</button>
+        <button class="btn btn-sub" id="btnReplaceScenePhoto">🔄 현재 장면 사진교체</button>
+      </div>
+      <input type="file" id="filePhotos" accept="image/*" multiple hidden />
+      <input type="file" id="fileSinglePhoto" accept="image/*" hidden />
+      <div class="thumb-row" id="thumbRow"></div>
+
+      <!-- 사진 자동 판독 결과 리포트 -->
+      <div class="detail-report" id="visionReportBox"></div>
+
+      <div class="ai-box">
+        <div class="toggle-row">
+          <span>✨ 상품 전체보기 (No-Crop + 외곽 스튜디오 확장)</span>
+          <input type="checkbox" id="chkFullView" checked style="width:18px;height:18px;accent-color:#00c6ff;" />
+        </div>
+        <div class="grid2">
+          <button class="btn btn-ai btn-sm" id="btnDeepAnalyzePhoto">🔍 사진 디테일 재분석</button>
+          <button class="btn btn-ai btn-sm" id="btnAiOutpaint">🪄 AI 잘린 부분 복원</button>
+        </div>
+        <div style="margin-top:6px;">
+          <button class="btn btn-sub btn-sm btn-full" id="btnRevertOriginal">↩ 원본 사진으로 되돌리기</button>
+        </div>
+        <label style="margin-top:8px;">Gemini API 키 (초정밀 AI 상품 판독 · 잘린 모서리 복원용)</label>
+        <input type="password" id="inpGeminiKey" placeholder="AIza... 입력 시 AI가 사진 속 상품 재질·구조·기능을 초정밀 분석합니다" />
+        <div class="status-bar" id="aiImageStatus" style="margin-top:6px;">
+          사진을 올리면 <b>자동으로 상품 외형·색상·디테일을 분석해 세밀한 5장면 해설 대본</b>을 작성합니다.
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 쇼핑몰 복사글 보조 추출 -->
+    <div class="card">
+      <div class="card-title">
+        <span>2. 상품 상세 정보 (사진 분석 + 복사글 결합)</span>
+      </div>
+      <div class="grid2">
+        <button class="btn btn-sub" id="btnClipboardPaste">📋 복사글 원터치 결합</button>
         <button class="btn btn-sub" id="btnOpenPasteModal">✍️ 직접 붙여넣기</button>
       </div>
       <div class="chips" id="extractedChips"></div>
 
       <label>상품명</label>
-      <input type="text" id="inpTitle" placeholder="복사글 분석 시 자동 입력됩니다" />
+      <input type="text" id="inpTitle" placeholder="사진 업로드 또는 복사글 분석 시 자동 입력됩니다" />
 
       <div class="grid2">
         <div>
@@ -396,46 +444,16 @@
 
       <div class="grid3">
         <div>
-          <label>장점 1</label>
-          <input type="text" id="inpPoint1" placeholder="핵심 특징 1" />
+          <label>세부 특징 1</label>
+          <input type="text" id="inpPoint1" placeholder="소재·디자인 특징" />
         </div>
         <div>
-          <label>장점 2</label>
-          <input type="text" id="inpPoint2" placeholder="핵심 특징 2" />
+          <label>세부 특징 2</label>
+          <input type="text" id="inpPoint2" placeholder="마감·기능 디테일" />
         </div>
         <div>
-          <label>장점 3</label>
-          <input type="text" id="inpPoint3" placeholder="핵심 특징 3" />
-        </div>
-      </div>
-    </div>
-
-    <!-- 2. 사진 업로드 & AI 전체 모습 복원 -->
-    <div class="card">
-      <div class="card-title">
-        <span>2. 상품 사진 & AI 전체 모습 복원</span>
-      </div>
-      <div class="grid2">
-        <button class="btn btn-sub" id="btnAddPhotos">🖼️ 사진 올리기 (1~5장)</button>
-        <button class="btn btn-sub" id="btnReplaceScenePhoto">🔄 현재 장면 사진교체</button>
-      </div>
-      <input type="file" id="filePhotos" accept="image/*" multiple hidden />
-      <input type="file" id="fileSinglePhoto" accept="image/*" hidden />
-      <div class="thumb-row" id="thumbRow"></div>
-
-      <div class="ai-box">
-        <div class="toggle-row">
-          <span>✨ 상품 전체보기 모드 (No-Crop + 외곽 스튜디오 확장)</span>
-          <input type="checkbox" id="chkFullView" checked style="width:18px;height:18px;accent-color:#00c6ff;" />
-        </div>
-        <div class="grid2">
-          <button class="btn btn-ai btn-sm" id="btnAiOutpaint">🪄 AI 잘린 부분 전체 복원</button>
-          <button class="btn btn-sub btn-sm" id="btnRevertOriginal">↩ 원본 사진으로 되돌리기</button>
-        </div>
-        <label style="margin-top:8px;">Gemini API 키 (잘린 사진 생성형 복원용 · 선택사항)</label>
-        <input type="password" id="inpGeminiKey" placeholder="AIza... 키 입력 시 잘린 상품 모서리를 생성형 AI가 실제 복원합니다" />
-        <div class="status-bar" id="aiImageStatus" style="margin-top:6px;">
-          기본 상태: 어떤 비율의 사진을 올려도 잘림 없이 <b>100% 전체 프레이밍</b>되며, API 키 입력 후 <b>[🪄 AI 잘린 부분 전체 복원]</b>을 누르면 잘려 찍힌 상품도 전신 풀샷으로 복원됩니다.
+          <label>세부 특징 3</label>
+          <input type="text" id="inpPoint3" placeholder="활용도·실용성" />
         </div>
       </div>
     </div>
@@ -479,10 +497,10 @@
       </div>
     </div>
 
-    <!-- 4. 5개 장면 대본 -->
+    <!-- 4. 5개 장면 상세 대본 -->
     <div class="card">
       <div class="card-title">
-        <span>4. 5개 장면 대본 (글자 길이에 맞춰 시간 자동 배분)</span>
+        <span>4. 5개 장면 상세 대본 (글자 길이에 맞춰 시간 자동 배분)</span>
         <button class="btn btn-sub btn-sm" id="btnRebuildScript">대본 다시 생성</button>
       </div>
       <div id="scenesContainer"></div>
@@ -505,7 +523,7 @@
     </div>
     <textarea id="rawPasteArea" style="min-height:150px;" placeholder="쿠팡, 스마트스토어, 11번가 등에서 복사한 상품 텍스트를 여기에 길게 눌러 붙여넣으세요."></textarea>
     <div style="margin-top:10px;">
-      <button class="btn btn-primary btn-full" id="btnApplyRawPaste">상품명·가격·혜택·5장면 대본 자동 추출</button>
+      <button class="btn btn-primary btn-full" id="btnApplyRawPaste">상품명·가격·혜택·5장면 상세 대본 결합</button>
     </div>
   </div>
 </div>
@@ -513,11 +531,11 @@
 <script>
 (() => {
   const ANGLE_LABELS = [
-    "① 돌리 줌인 · 턴테이블 전체 뷰",
-    "② 매크로 디테일 틸트 패닝",
-    "③ 우측 입체 궤도 무빙",
-    "④ 스튜디오 와이드 아크 뷰",
-    "⑤ 스포트라이트 광택 피날레"
+    "① 전체 실루엣 · 돌리 줌인",
+    "② 소재·질감 매크로 디테일",
+    "③ 구조·마감 클로즈업 뷰",
+    "④ 입체 비율 스튜디오 패닝",
+    "⑤ 핵심 포인트 스포트라이트"
   ];
 
   const BOKEH_PARTICLES = Array.from({ length: 18 }, (_, i) => ({
@@ -534,9 +552,10 @@
     benefit: "",
     points: ["", "", ""],
     scenes: ["", "", "", "", ""],
-    images: [],         // 현재 표시 이미지 (원본 또는 AI 전체복원 이미지)
-    originalImages: [], // 복원 전 원본 백업
-    aiRestoredFlags: [],// AI 복원 여부 플래그
+    visualSummary: "",
+    images: [],
+    originalImages: [],
+    aiRestoredFlags: [],
     currentScene: 0,
     isPlaying: false,
     isExporting: false,
@@ -553,8 +572,8 @@
   const ctx = canvas.getContext("2d");
   const inpGeminiKey = document.getElementById("inpGeminiKey");
   const aiImageStatus = document.getElementById("aiImageStatus");
+  const visionReportBox = document.getElementById("visionReportBox");
 
-  // 로컬 저장소 API 키 복원
   try {
     const savedKey = localStorage.getItem("gemini_shorts_api_key");
     if (savedKey) inpGeminiKey.value = savedKey;
@@ -576,7 +595,7 @@
       state.sceneDurations = state.scenes.map(s => {
         const cleanLen = (s || "").replace(/\s+/g, "").length;
         if (cleanLen === 0) return 3.0;
-        const sec = Math.max(3.0, (cleanLen / 4.6) + 1.25);
+        const sec = Math.max(3.2, (cleanLen / 4.5) + 1.3);
         return Number(sec.toFixed(1));
       });
     }
@@ -586,7 +605,7 @@
   function updateDurationUI() {
     const total = state.sceneDurations.reduce((a, b) => a + b, 0);
     document.getElementById("totalDurationBadge").textContent =
-      `총 예상 영상 길이: ${total.toFixed(1)}초 (대본 글자 수 맞춤 배분)`;
+      `총 예상 영상 길이: ${total.toFixed(1)}초 (상세 해설 글자 수 맞춤 배분)`;
     document.querySelectorAll(".sec-tag").forEach((el, idx) => {
       el.textContent = `${state.sceneDurations[idx].toFixed(1)}초`;
     });
@@ -604,7 +623,7 @@
           <span>장면 ${i + 1} <span class="sec-tag">${state.sceneDurations[i].toFixed(1)}초</span></span>
           <span class="angle-tag">${ANGLE_LABELS[i]}</span>
         </div>
-        <textarea data-scene="${i}" placeholder="장면 ${i + 1} 자막 및 내레이션 대본">${state.scenes[i] || ""}</textarea>
+        <textarea data-scene="${i}" placeholder="장면 ${i + 1} 상세 해설 및 자막">${state.scenes[i] || ""}</textarea>
       `;
       scenesContainer.appendChild(box);
     }
@@ -668,7 +687,202 @@
     });
   }
 
-  // 쇼핑몰 복사글 정밀 파싱
+  // 로컬 픽셀 기반 상품 이미지 정밀 특성 분석기 (API 키 없어도 작동)
+  function inspectImagePixelsLocally(img) {
+    const w = 160, h = 160;
+    const off = document.createElement("canvas");
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext("2d");
+    octx.drawImage(img, 0, 0, w, h);
+    const data = octx.getImageData(0, 0, w, h).data;
+
+    let rSum = 0, gSum = 0, bSum = 0, lumSum = 0, edgeDiffSum = 0;
+    let count = 0;
+
+    // 중앙 피사체 영역(20%~80%) 샘플링
+    for (let y = 32; y < 128; y++) {
+      for (let x = 32; x < 128; x++) {
+        const i = (y * w + x) * 4;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        rSum += r; gSum += g; bSum += b; lumSum += lum;
+
+        // 인접 픽셀 대비(디테일·질감 밀도 측정)
+        const rightIdx = (y * w + (x + 1)) * 4;
+        const r2 = data[rightIdx], g2 = data[rightIdx + 1], b2 = data[rightIdx + 2];
+        edgeDiffSum += Math.abs(r - r2) + Math.abs(g - g2) + Math.abs(b - b2);
+        count++;
+      }
+    }
+
+    const avgR = rSum / count;
+    const avgG = gSum / count;
+    const avgB = bSum / count;
+    const avgLum = lumSum / count;
+    const detailScore = edgeDiffSum / count;
+
+    // 톤 & 컬러 판별
+    let colorTone = "세련된 뉴트럴 톤";
+    const maxC = Math.max(avgR, avgG, avgB);
+    const minC = Math.min(avgR, avgG, avgB);
+    const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+
+    if (sat < 0.14) {
+      if (avgLum > 205) colorTone = "깔끔하고 화사한 퓨어 화이트·아이보리 톤";
+      else if (avgLum < 70) colorTone = "묵직하고 고급스러운 매트 블랙·차콜 톤";
+      else colorTone = "모던한 메탈릭 실버·그레이 톤";
+    } else if (avgR > avgG + 25 && avgR > avgB + 25) {
+      colorTone = avgLum > 160 ? "따뜻하고 부드러운 코랄·베이지 톤" : "깊이감 있는 버건디·브라운 톤";
+    } else if (avgB > avgR + 20) {
+      colorTone = avgLum > 150 ? "산뜻한 스카이 블루·쿨 톤" : "차분하고 신뢰감 주는 네이비·딥블루 톤";
+    } else if (avgG > avgR + 15 && avgG > avgB + 15) {
+      colorTone = "자연스럽고 싱그러운 올리브·그린 톤";
+    }
+
+    // 질감·디테일 밀도 판별
+    let textureDesc = "매끄럽고 군더더기 없는 미니멀 표면 마감";
+    if (detailScore > 48) {
+      textureDesc = "입체적인 패턴과 섬세한 표면 텍스처·디테일 설계";
+    } else if (detailScore > 26) {
+      textureDesc = "부드러운 곡선 라인과 정교하게 맞물린 이음새 마감";
+    }
+
+    // 비율/구도 판별
+    const ratio = img.width / img.height;
+    let formDesc = "균형 잡힌 안정적인 비례감과 컴팩트한 실루엣";
+    if (ratio > 1.25) formDesc = "와이드하게 펼쳐지는 넉넉한 구조와 안정적인 지지 설계";
+    else if (ratio < 0.8) formDesc = "슬림하게 뻗은 입체 라인과 그립감이 돋보이는 세로형 비례";
+
+    return { colorTone, textureDesc, formDesc };
+  }
+
+  // 사진 업로드 시 자동 정밀 상품 분석 실행
+  async function analyzeProductPhotos(forceAlert = false) {
+    if (state.images.length === 0) {
+      if (forceAlert) {
+        aiImageStatus.innerHTML = `⚠️ 먼저 <b>[🖼️ 사진 올리기]</b>로 상품 사진을 1장 이상 등록해 주세요.`;
+      }
+      return;
+    }
+
+    const primaryImg = state.images[0];
+    const apiKey = inpGeminiKey.value.trim();
+
+    aiImageStatus.innerHTML = `🔍 <b>사진 속 상품을 세밀하게 분석 중입니다...</b> 외형·재질·마감 디테일을 추출하고 있습니다.`;
+
+    // 1) Gemini API 키가 있는 경우: 실제 AI 멀티모달 비전 정밀 판독
+    if (apiKey) {
+      try {
+        const off = document.createElement("canvas");
+        const scale = Math.min(1024 / primaryImg.width, 1024 / primaryImg.height, 1);
+        off.width = Math.round(primaryImg.width * scale);
+        off.height = Math.round(primaryImg.height * scale);
+        off.getContext("2d").drawImage(primaryImg, 0, 0, off.width, off.height);
+        const b64 = off.toDataURL("image/jpeg", 0.9).split(",")[1];
+
+        const existingContext = [
+          state.title ? `기존 상품명: ${state.title}` : "",
+          state.price ? `가격: ${state.price}` : "",
+          state.benefit ? `혜택: ${state.benefit}` : ""
+        ].filter(Boolean).join(", ");
+
+        const prompt = `당신은 전문 쇼핑 쇼츠 기획자이자 제품 디테일 분석가입니다.
+첨부된 상품 사진을 아주 자세하고 세세하게 관찰하여, 소비자가 사진만 보고도 제품의 재질, 색상, 구조, 마감, 사용 편의성을 생생하게 느낄 수 있도록 JSON 형식으로만 응답하세요.
+${existingContext ? `참고 정보: ${existingContext}` : ""}
+
+반드시 아래 JSON 스키마만 출력하세요 (마크다운 코드블록 없이 순수 JSON):
+{
+  "title": "사진 속 제품의 구체적인 상품명 (예: 메쉬 쿠션 경량 러닝화 화이트그레이)",
+  "visualSummary": "사진에서 확인되는 제품의 외형, 소재 질감, 색상 배합, 핵심 구조에 대한 2문장 정밀 요약",
+  "point1": "소재 및 표면 질감 디테일 (15자 내외)",
+  "point2": "구조·기능·마감의 세밀한 장점 (15자 내외)",
+  "point3": "실사용 시 체감되는 핵심 매력 (15자 내외)",
+  "scenes": [
+    "1장면 대본: 전체 실루엣과 첫인상을 세밀하게 소개 (35~48자)",
+    "2장면 대본: 사진 속 소재·질감·색감 디테일을 자세히 묘사 (35~50자)",
+    "3장면 대본: 모서리 마감·구조적 설계·디테일 포인트를 구체적으로 설명 (35~50자)",
+    "4장면 대본: 실제 사용할 때의 편리함과 활용 가치, 가격/혜택 안내 (35~50자)",
+    "5장면 대본: 핵심 장점 요약 및 구매 유도 마무리 멘트 (30~42자)"
+  ]
+}`;
+
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType: "image/jpeg", data: b64 } }
+              ]
+            }],
+            generationConfig: {
+              responseMimeType: "application/json"
+            }
+          })
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error?.message || "Gemini 분석 오류");
+
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const parsed = JSON.parse(rawText);
+
+        if (parsed.title && !state.title) state.title = parsed.title;
+        else if (parsed.title && state.title.length < 4) state.title = parsed.title;
+
+        state.points = [
+          parsed.point1 || state.points[0],
+          parsed.point2 || state.points[1],
+          parsed.point3 || state.points[2]
+        ];
+        if (Array.isArray(parsed.scenes) && parsed.scenes.length === 5) {
+          state.scenes = parsed.scenes.map(s => String(s).trim());
+        }
+        state.visualSummary = parsed.visualSummary || "";
+
+        visionReportBox.innerHTML = `🔎 <b>AI 사진 정밀 판독 완료:</b> ${state.visualSummary}`;
+        visionReportBox.classList.add("show");
+        aiImageStatus.innerHTML = `✅ <b>AI 초정밀 사진 분석 완료!</b> 상품의 소재·색상·마감 디테일이 5개 장면 상세 대본에 자동 반영되었습니다.`;
+        syncInputsFromState();
+        return;
+      } catch (err) {
+        aiImageStatus.innerHTML = `⚠️ AI API 분석 실패(${err.message})로 로컬 정밀 화소 분석 엔진으로 자동 전환합니다.`;
+      }
+    }
+
+    // 2) API 키 미입력 시: 로컬 픽셀 정밀 분석 + 기존 복사글 정보 결합
+    const traits = inspectImagePixelsLocally(primaryImg);
+    if (!state.title) {
+      state.title = "프리미엄 디테일 디자인 아이템";
+    }
+    if (!state.points[0]) state.points[0] = traits.colorTone.slice(0, 22);
+    if (!state.points[1]) state.points[1] = traits.textureDesc.slice(0, 22);
+    if (!state.points[2]) state.points[2] = traits.formDesc.slice(0, 22);
+
+    const t = state.title;
+    const pricePart = state.price ? `지금 ${state.price} 조건에 ` : "지금 가장 좋은 구성에 ";
+    const benefitPart = state.benefit ? `${state.benefit} 혜택까지 더해져 ` : "";
+
+    state.scenes = [
+      `사진 속 ${t}, 전체 실루엣부터 ${traits.formDesc}이 한눈에 들어옵니다.`,
+      `가까이 보면 ${traits.colorTone}에 ${traits.textureDesc}이 살아 있습니다.`,
+      `세부 디테일까지 꼼꼼하게 설계되어 ${state.points[1]}의 완성도가 돋보입니다.`,
+      `${pricePart}${benefitPart}매일 손이 가는 실용성과 디자인을 모두 잡았습니다.`,
+      `사진 속 디테일 그대로, 품절 전에 아래 링크에서 상세 옵션을 바로 확인해 보세요!`
+    ];
+
+    state.visualSummary = `색감: ${traits.colorTone} · 마감: ${traits.textureDesc} · 형태: ${traits.formDesc}`;
+    visionReportBox.innerHTML = `🔎 <b>사진 디테일 자동 분석 결과:</b> ${state.visualSummary}<br><span style="color:#7ee8ff;font-size:11px;">※ 상단 Gemini API 키를 입력하시면 상품의 정확한 품목명과 기능·재질까지 AI가 더욱 세세하게 판독합니다.</span>`;
+    visionReportBox.classList.add("show");
+    aiImageStatus.innerHTML = `✅ <b>사진 디테일 분석 및 5장면 상세 대본 자동 생성 완료!</b> 대본 글자 길이에 맞춰 영상 시간도 자동 배분되었습니다.`;
+    syncInputsFromState();
+  }
+
+  document.getElementById("btnDeepAnalyzePhoto").addEventListener("click", () => analyzeProductPhotos(true));
+
+  // 쇼핑몰 복사글 정밀 파싱 & 사진 분석과 결합
   function parseShoppingCopy(raw) {
     const cleaned = raw
       .replace(/https?:\/\/\S+/gi, " ")
@@ -712,13 +926,13 @@
       .filter(l => l !== title && l.length >= 4 && l.length <= 34 && !/^\d[\d,.\s원%]*$/.test(l))
       .slice(0, 3);
 
-    state.title = title;
+    if (title) state.title = title;
     state.price = priceStr;
     state.benefit = benefitStr;
     state.points = [
-      specCandidates[0] || "",
-      specCandidates[1] || "",
-      specCandidates[2] || ""
+      specCandidates[0] || state.points[0] || "",
+      specCandidates[1] || state.points[1] || "",
+      specCandidates[2] || state.points[2] || ""
     ];
 
     buildScenesFromFields();
@@ -729,24 +943,26 @@
     const t = state.title || "이 상품";
     const p = state.price ? `지금 ${state.price} 조건으로` : "지금 가장 좋은 조건으로";
     const b = state.benefit ? `${state.benefit} 혜택까지 챙기세요.` : "실사용 만족도가 높은 핵심 포인트만 모았습니다.";
-    const p1 = state.points[0] || "디테일한 마감과 실용적인 구성";
-    const p2 = state.points[1] || "매일 쓰기 편한 직관적인 사용감";
-    const p3 = state.points[2] || "가성비와 활용도를 동시에 잡은 선택";
+    const p1 = state.points[0] || "디테일한 마감과 세련된 컬러감";
+    const p2 = state.points[1] || "정교한 표면 질감과 탄탄한 구조";
+    const p3 = state.points[2] || "매일 쓰기 편한 실용적인 활용도";
 
     state.scenes = [
-      `요즘 많이 찾는 ${t}, 전체 모습부터 빠르게 보여드릴게요.`,
-      `첫 번째 포인트, ${p1}이 돋보입니다.`,
-      `두 번째로 ${p2}, 여기에 ${p3}까지 갖췄습니다.`,
+      `사진 속 ${t}, 전체 실루엣과 균형 잡힌 디자인부터 자세히 살펴볼게요.`,
+      `첫 번째 디테일, ${p1}이 가까이 볼수록 돋보입니다.`,
+      `두 번째로 ${p2}, 여기에 ${p3}까지 꼼꼼하게 갖췄습니다.`,
       `${p} 만나보실 수 있고, ${b}`,
-      `품절 전에 아래 링크에서 상세 옵션을 바로 확인해 보세요!`
+      `품절 전에 아래 링크에서 상세 옵션과 구성을 바로 확인해 보세요!`
     ];
   }
 
   document.getElementById("btnRebuildScript").addEventListener("click", () => {
-    buildScenesFromFields();
-    recalcSceneDurations();
-    renderSceneInputs();
-    drawFrame(state.currentScene, 0.5, performance.now());
+    if (state.images.length > 0) {
+      analyzeProductPhotos(false);
+    } else {
+      buildScenesFromFields();
+      syncInputsFromState();
+    }
   });
 
   // 클립보드 원터치 분석
@@ -775,7 +991,7 @@
     document.getElementById("pasteModal").classList.remove("open");
   });
 
-  // 사진 업로드 & 썸네일
+  // 사진 업로드 & 썸네일 (올리자마자 자동 정밀 분석 실행)
   const filePhotos = document.getElementById("filePhotos");
   const fileSinglePhoto = document.getElementById("fileSinglePhoto");
   const thumbRow = document.getElementById("thumbRow");
@@ -814,6 +1030,8 @@
     renderThumbs();
     drawFrame(state.currentScene, 0.5, performance.now());
     filePhotos.value = "";
+    // 사진 업로드 즉시 자동으로 상세 분석 및 대본 생성 실행
+    await analyzeProductPhotos(false);
   });
 
   fileSinglePhoto.addEventListener("change", async (e) => {
@@ -837,6 +1055,9 @@
     renderThumbs();
     drawFrame(state.currentScene, 0.5, performance.now());
     fileSinglePhoto.value = "";
+    if (state.currentScene === 0) {
+      await analyzeProductPhotos(false);
+    }
   });
 
   function renderThumbs() {
@@ -863,7 +1084,6 @@
   const btnAiOutpaint = document.getElementById("btnAiOutpaint");
   const btnRevertOriginal = document.getElementById("btnRevertOriginal");
 
-  // 원본 사진을 중앙에 축소 배치하고 외곽 패딩을 준 캔버스 데이터 생성 (AI Outpainting 입력용)
   function createPaddedOutpaintInput(img) {
     const size = 1024;
     const off = document.createElement("canvas");
@@ -871,14 +1091,12 @@
     off.height = size;
     const octx = off.getContext("2d");
 
-    // 배경을 원본 이미지 블러 확장으로 채워 AI가 자연스럽게 이어 그리도록 유도
     octx.save();
     octx.filter = "blur(28px) brightness(0.85)";
     const coverScale = Math.max(size / img.width, size / img.height) * 1.1;
     octx.drawImage(img, (size - img.width * coverScale) / 2, (size - img.height * coverScale) / 2, img.width * coverScale, img.height * coverScale);
     octx.restore();
 
-    // 원본 상품을 중앙 68% 영역에 배치해 사방 여백 확보
     const targetBox = size * 0.68;
     const fitScale = Math.min(targetBox / img.width, targetBox / img.height);
     const dw = img.width * fitScale;
@@ -888,7 +1106,6 @@
     return off.toDataURL("image/jpeg", 0.92).split(",")[1];
   }
 
-  // API 키 없을 때 로컬 스마트 외곽 확장 스튜디오 이미지 생성
   function createSmartExpandedStudioImage(img) {
     const size = 1080;
     const off = document.createElement("canvas");
@@ -896,21 +1113,18 @@
     off.height = size;
     const octx = off.getContext("2d");
 
-    // 외곽 색상 샘플링 기반 스튜디오 배경
     octx.save();
     octx.filter = "blur(45px) brightness(0.75) saturate(1.1)";
     const coverScale = Math.max(size / img.width, size / img.height) * 1.25;
     octx.drawImage(img, (size - img.width * coverScale) / 2, (size - img.height * coverScale) / 2, img.width * coverScale, img.height * coverScale);
     octx.restore();
 
-    // 스튜디오 비네팅 및 하단 테이블 그라데이션
     const grad = octx.createRadialGradient(size / 2, size / 2, size * 0.15, size / 2, size / 2, size * 0.72);
     grad.addColorStop(0, "rgba(255,255,255,0.06)");
     grad.addColorStop(1, "rgba(10,14,22,0.55)");
     octx.fillStyle = grad;
     octx.fillRect(0, 0, size, size);
 
-    // 원본 상품 전체 모습을 중앙 76% 영역에 완전 보존 배치
     const fitScale = Math.min((size * 0.76) / img.width, (size * 0.76) / img.height);
     const dw = img.width * fitScale;
     const dh = img.height * fitScale;
@@ -935,7 +1149,7 @@
     const apiKey = inpGeminiKey.value.trim();
 
     btnAiOutpaint.disabled = true;
-    btnAiOutpaint.textContent = "⏳ AI 전체 모습 복원 중...";
+    btnAiOutpaint.textContent = "⏳ AI 복원 중...";
 
     try {
       if (apiKey) {
@@ -978,20 +1192,19 @@
         drawFrame(state.currentScene, 0.5, performance.now());
         aiImageStatus.innerHTML = `✅ <b>AI 전체 모습 복원 완료!</b> 잘린 부분까지 자연스럽게 확장된 풀샷 상품 이미지가 적용되었습니다.`;
       } else {
-        // API 키 미입력 시 즉시 스튜디오 풀뷰 확장 적용
         const expandedUrl = createSmartExpandedStudioImage(srcImg);
         const expandedImg = await loadImageFromDataUrl(expandedUrl);
         state.images[idx] = expandedImg;
         state.aiRestoredFlags[idx] = true;
         renderThumbs();
         drawFrame(state.currentScene, 0.5, performance.now());
-        aiImageStatus.innerHTML = `✅ <b>스튜디오 풀샷 확장 완료!</b> (사진이 잘려 찍힌 경우 상단에 Gemini API 키를 입력하고 다시 누르면 AI가 잘린 모서리까지 직접 그려 복원합니다.)`;
+        aiImageStatus.innerHTML = `✅ <b>스튜디오 풀샷 확장 완료!</b> (잘려 찍힌 모서리까지 AI가 그려 복원하려면 Gemini API 키를 입력해 주세요.)`;
       }
     } catch (err) {
-      aiImageStatus.innerHTML = `⚠️ 복원 중 오류: ${err.message} (API 키 및 네트워크 상태를 확인해 주세요)`;
+      aiImageStatus.innerHTML = `⚠️ 복원 중 오류: ${err.message}`;
     } finally {
       btnAiOutpaint.disabled = false;
-      btnAiOutpaint.textContent = "🪄 AI 잘린 부분 전체 복원";
+      btnAiOutpaint.textContent = "🪄 AI 잘린 부분 복원";
     }
   });
 
@@ -1056,7 +1269,7 @@
     c.closePath();
   }
 
-  // 실제 촬영 상품 영상 같은 시네마틱 렌더링 + 100% 전체모습(No-Crop) 보장
+  // 시네마틱 렌더링 + 100% 전체모습(No-Crop) 보장
   function drawFrame(sceneIdx, progress, nowMs = 0) {
     const W = 1080, H = 1920;
     const ease = easeInOutSine(Math.max(0, Math.min(1, progress)));
@@ -1077,7 +1290,6 @@
       : null;
 
     if (img) {
-      // 1) 앰비언트 스튜디오 배경 드리프트
       ctx.save();
       ctx.filter = "blur(52px) brightness(0.42) saturate(1.2)";
       const bgScale = Math.max(W / img.width, H / img.height) * 1.24;
@@ -1088,7 +1300,6 @@
       ctx.drawImage(img, (W - bw) / 2 + bgDriftX, (H - bh) / 2 + bgDriftY, bw, bh);
       ctx.restore();
 
-      // 2) 스튜디오 보케 빛 입자
       ctx.save();
       BOKEH_PARTICLES.forEach((pt, idx) => {
         const px = ((pt.x + tSec * pt.speed * 0.08 + idx * 0.03) % 1) * W;
@@ -1103,7 +1314,6 @@
       });
       ctx.restore();
 
-      // 3) 전체모습(No-Crop) 안전 영역 계산
       const safeTop = 355;
       const safeBottom = 1350;
       const safeH = safeBottom - safeTop;
@@ -1122,7 +1332,6 @@
       const microX = Math.sin(tSec * 2.4 + sceneIdx) * 4.0;
       const microY = Math.cos(tSec * 1.9 + sceneIdx) * 5.0;
 
-      // 전체보기 모드일 때는 모서리가 밖으로 잘리지 않도록 스케일 상한을 1.0 이내로 안전 제한
       if (sceneIdx === 0) {
         scale = fullViewOn ? (0.86 + ease * 0.11) : (0.92 + ease * 0.12);
         ty = 16 - ease * 20;
@@ -1149,7 +1358,6 @@
         ty = 10 - ease * 14;
       }
 
-      // 하단 스튜디오 테이블 반사 그림자
       ctx.save();
       const shadowY = centerY + (drawH * scale) / 2 + 28 + ty;
       const shadowGrad = ctx.createRadialGradient(W / 2 + tx, shadowY, 10, W / 2 + tx, shadowY, drawW * 0.55);
@@ -1162,7 +1370,6 @@
       ctx.fill();
       ctx.restore();
 
-      // 메인 상품 프레임
       ctx.save();
       ctx.translate(W / 2 + tx + microX, centerY + ty + microY);
       ctx.rotate(rot);
@@ -1185,7 +1392,6 @@
       ctx.clip();
       ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
 
-      // 라이브 조명 광택 스윕
       const sweepPos = -drawW * 1.2 + ease * drawW * 2.4;
       const gloss = ctx.createLinearGradient(sweepPos - 160, -drawH / 2, sweepPos + 160, drawH / 2);
       gloss.addColorStop(0, "rgba(255,255,255,0)");
@@ -1207,8 +1413,8 @@
       ctx.fillStyle = "#9aa5be";
       ctx.font = "700 38px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("상품 사진 1장만 올리면", W / 2, 810);
-      ctx.fillText("전체 모습 보존 + 실제 영상처럼 연출됩니다", W / 2, 875);
+      ctx.fillText("상품 사진을 올리면", W / 2, 810);
+      ctx.fillText("디테일 자동 분석 + 상세 해설이 생성됩니다", W / 2, 875);
       ctx.restore();
     }
 
@@ -1254,12 +1460,12 @@
       ctx.stroke();
 
       ctx.fillStyle = "#ffffff";
-      ctx.font = "800 46px sans-serif";
+      ctx.font = "800 44px sans-serif";
       ctx.textAlign = "center";
       const lines = wrapTextLines(ctx, scriptText, 860).slice(0, 4);
-      const startY = 1580 - ((lines.length - 1) * 32);
+      const startY = 1580 - ((lines.length - 1) * 30);
       lines.forEach((line, idx) => {
-        ctx.fillText(line, W / 2, startY + idx * 66);
+        ctx.fillText(line, W / 2, startY + idx * 64);
       });
       ctx.restore();
     }
@@ -1367,7 +1573,7 @@
 
   document.getElementById("btnTestTts").addEventListener("click", () => {
     ensureAudioCtx();
-    const sample = state.scenes[0] || "안녕하세요, AI 전체 모습 복원과 자동 시간 배분이 적용된 쇼핑 쇼츠 음성입니다.";
+    const sample = state.scenes[0] || "안녕하세요, 상품 디테일을 자세하게 분석해 읽어주는 쇼핑 쇼츠 음성입니다.";
     speakTtsLine(sample, true);
   });
 
@@ -1562,12 +1768,15 @@
     state.benefit = "";
     state.points = ["", "", ""];
     state.scenes = ["", "", "", "", ""];
+    state.visualSummary = "";
     state.images = [];
     state.originalImages = [];
     state.aiRestoredFlags = [];
     state.currentScene = 0;
     state.customAudioBuffer = null;
     state.customAudioName = "";
+    visionReportBox.classList.remove("show");
+    visionReportBox.innerHTML = "";
     recalcSceneDurations();
     renderThumbs();
     syncInputsFromState();
