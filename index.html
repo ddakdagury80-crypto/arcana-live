@@ -1,2757 +1,1582 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#FDFBF7" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
-  <title>ARCANA LIVE — 아르카나 라이브</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg-ivory: #FDFBF7;
-      --bg-lavender: #F7F3FC;
-      --bg-rose: #FDF4F7;
-      --rose-gold: #B76E79;
-      --rose-gold-deep: #964F5B;
-      --champagne-gold: #D4AF37;
-      --ink-main: #2D2430;
-      --ink-sub: #6B5E70;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      margin: 0;
-      font-family: 'Noto Sans KR', sans-serif;
-      color: var(--ink-main);
-      background:
-        radial-gradient(circle at 12% 10%, rgba(255, 228, 236, 0.72), transparent 45%),
-        radial-gradient(circle at 88% 18%, rgba(226, 214, 248, 0.72), transparent 48%),
-        radial-gradient(circle at 50% 92%, rgba(255, 243, 214, 0.78), transparent 55%),
-        linear-gradient(160deg, var(--bg-ivory) 0%, var(--bg-lavender) 52%, var(--bg-rose) 100%);
-      min-height: 100dvh;
-      overflow-x: hidden;
-    }
-
-    .font-display {
-      font-family: 'Cinzel', 'Noto Sans KR', serif;
-    }
-
-    .keep-all {
-      word-break: keep-all;
-    }
-
-    .opal-glass {
-      background: rgba(255, 255, 255, 0.84);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(183, 110, 121, 0.22);
-      box-shadow: 0 12px 32px rgba(96, 67, 88, 0.08);
-    }
-
-    .rose-gold-btn {
-      background: linear-gradient(135deg, #C87D88 0%, #B76E79 52%, #D4AF37 100%);
-      color: #FFFFFF;
-      box-shadow: 0 8px 20px rgba(183, 110, 121, 0.28);
-      transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
-    }
-
-    .rose-gold-btn:hover {
-      filter: brightness(1.04);
-      box-shadow: 0 10px 24px rgba(183, 110, 121, 0.35);
-    }
-
-    .rose-gold-btn:active {
-      transform: scale(0.98);
-    }
-
-    .soft-pill-btn {
-      background: rgba(255, 255, 255, 0.92);
-      color: var(--ink-main);
-      border: 1px solid rgba(183, 110, 121, 0.28);
-      box-shadow: 0 4px 12px rgba(96, 67, 88, 0.06);
-      transition: transform 0.15s ease, background-color 0.15s ease;
-    }
-
-    .soft-pill-btn:active {
-      transform: scale(0.98);
-    }
-
-    .fan-scroll-track {
-      display: flex;
-      align-items: center;
-      overflow-x: auto;
-      padding: 18px 24px 24px;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(183, 110, 121, 0.45) transparent;
-    }
-
-    .fan-card-slot {
-      flex: 0 0 auto;
-      margin-left: -46px;
-      transition: transform 0.2s ease, z-index 0.2s ease;
-      position: relative;
-    }
-
-    .fan-card-slot:first-child {
-      margin-left: 0;
-    }
-
-    .fan-card-slot:hover,
-    .fan-card-slot:focus-within {
-      transform: translateY(-10px) scale(1.03);
-      z-index: 30;
-    }
-
-    .tarot-card-back {
-      width: 112px;
-      height: 184px;
-      border-radius: 12px;
-      background:
-        radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.22), transparent 65%),
-        linear-gradient(145deg, #FFFDF9 0%, #F7EFF6 50%, #EFE6F8 100%);
-      border: 2px solid #D4AF37;
-      box-shadow: 0 8px 18px rgba(96, 67, 88, 0.14), inset 0 0 0 4px rgba(183, 110, 121, 0.25);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      cursor: pointer;
-    }
-
-    .tarot-card-face {
-      width: 124px;
-      height: 204px;
-      border-radius: 12px;
-      background: linear-gradient(180deg, #FFFDF9 0%, #FAF3E6 100%);
-      border: 2px solid #D4AF37;
-      box-shadow: 0 10px 22px rgba(96, 67, 88, 0.14);
-      padding: 5px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .tarot-art-box {
-      width: 100%;
-      height: 146px;
-      border-radius: 8px;
-      border: 1px solid rgba(183, 110, 121, 0.3);
-      background: #FFFDF8;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-
-    .tarot-art-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.22s ease;
-    }
-
-    .is-reversed {
-      transform: rotate(180deg);
-    }
-
-    .spread-mat-bright {
-      background:
-        radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.9), rgba(250, 243, 252, 0.78)),
-        linear-gradient(135deg, rgba(253, 251, 247, 0.92), rgba(247, 243, 252, 0.88), rgba(253, 244, 247, 0.92));
-      border: 1px solid rgba(183, 110, 121, 0.26);
-    }
-
-    .hidden {
-      display: none !important;
-      pointer-events: none !important;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>원터치 AI 쇼핑 쇼츠 메이커</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #151923;
+    --panel2: #1d2331;
+    --border: #2a3245;
+    --text: #f3f6fc;
+    --muted: #9aa5be;
+    --accent: #ff3b5c;
+    --accent2: #00d2ff;
+    --ok: #10b981;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    padding-bottom: 92px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(11, 13, 18, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .badge-live {
+    font-size: 11px;
+    background: rgba(0, 210, 255, 0.16);
+    color: #7ee8ff;
+    border: 1px solid rgba(0, 210, 255, 0.45);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 820px) {
+    .wrap { grid-template-columns: 360px 1fr; align-items: start; }
+  }
+  .preview-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .canvas-box {
+    width: 100%;
+    max-width: 280px;
+    aspect-ratio: 9 / 16;
+    background: #06070a;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid #2c3448;
+    position: relative;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .duration-badge {
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #7ee8ff;
+    background: rgba(0, 210, 255, 0.1);
+    border: 1px solid rgba(0, 210, 255, 0.3);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .scene-nav {
+    width: 100%;
+    max-width: 280px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .scene-pill {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 6px 0;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .scene-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .quick-nav {
+    width: 100%;
+    max-width: 280px;
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 800;
+    margin: 0 0 10px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-ai { background: linear-gradient(135deg, #00c6ff, #0072ff); color: #fff; }
+  .btn-sub { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ok { background: var(--ok); color: #052e16; }
+  .btn-warn { background: var(--warn); color: #1c1002; }
+  .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+  .btn-full { width: 100%; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin: 8px 0 4px;
+    font-weight: 700;
+  }
+  input[type="text"], input[type="password"], textarea, select {
+    width: 100%;
+    background: #0e1118;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent2);
+  }
+  textarea { resize: vertical; min-height: 64px; line-height: 1.45; }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .chip {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(0, 210, 255, 0.12);
+    border: 1px solid rgba(0, 210, 255, 0.35);
+    color: #7ee8ff;
+    font-weight: 700;
+  }
+  .thumb-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-top: 8px;
+  }
+  .thumb-wrap {
+    position: relative;
+    flex-shrink: 0;
+  }
+  .thumb {
+    width: 60px;
+    height: 60px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    object-fit: cover;
+    display: block;
+  }
+  .thumb.active { border-color: var(--accent); }
+  .thumb-badge {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    font-size: 9px;
+    font-weight: 800;
+    background: rgba(0, 198, 255, 0.9);
+    color: #031525;
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+  .ai-box {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 12px;
+    background: rgba(0, 198, 255, 0.07);
+    border: 1px solid rgba(0, 198, 255, 0.3);
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .scene-box {
+    background: #10141d;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .scene-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #cbd5e1;
+    margin-bottom: 6px;
+  }
+  .angle-tag {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(255, 59, 92, 0.16);
+    color: #ff8599;
+  }
+  .sec-tag {
+    font-size: 11px;
+    color: #38bdf8;
+    font-weight: 700;
+    margin-left: 6px;
+  }
+  .status-bar {
+    font-size: 12px;
+    color: #93c5fd;
+    background: rgba(30, 58, 138, 0.25);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    line-height: 1.45;
+  }
+  .bottom-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: rgba(15, 18, 26, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(0, 0, 0, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 480px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .rec-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ef4444;
+    display: inline-block;
+    animation: pulse 1s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(1.25); }
+  }
+</style>
 </head>
 <body>
-  <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-none transition-all duration-200 opacity-0 -translate-y-2">
-    <div id="toastMsg" class="opal-glass px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium text-[#2D2430] shadow-lg whitespace-nowrap"></div>
-  </div>
 
-  <!-- 당겨서 새로고침 상단 인디케이터 -->
-  <div id="ptrIndicator" class="fixed top-14 left-1/2 -translate-x-1/2 z-[90] pointer-events-none transition-all duration-150 opacity-0 -translate-y-4">
-    <div class="opal-glass px-3.5 py-1.5 rounded-full text-xs font-bold text-[#964F5B] flex items-center gap-1.5 shadow-md">
-      <span id="ptrIcon">↓</span>
-      <span id="ptrText">당겨서 새 상담실 확인</span>
+<header>
+  <h1>🎬 AI 쇼핑 쇼츠 메이커 <span class="badge-live">AI 전체모습 복원 ON</span></h1>
+  <button class="btn btn-sub btn-sm" id="btnResetAll">초기화</button>
+</header>
+
+<div class="wrap">
+  <!-- 좌측/상단: 9:16 캔버스 미리보기 -->
+  <div class="preview-card">
+    <div class="canvas-box">
+      <canvas id="shortsCanvas" width="1080" height="1920"></canvas>
+    </div>
+    <div class="duration-badge" id="totalDurationBadge">총 예상 영상 길이: 15.0초 (글자 수 자동 연동)</div>
+    <div class="scene-nav" id="sceneNav">
+      <button class="scene-pill active" data-idx="0">1장면</button>
+      <button class="scene-pill" data-idx="1">2장면</button>
+      <button class="scene-pill" data-idx="2">3장면</button>
+      <button class="scene-pill" data-idx="3">4장면</button>
+      <button class="scene-pill" data-idx="4">5장면</button>
+    </div>
+    <div class="quick-nav">
+      <button class="btn btn-sub btn-sm" style="flex:1" id="btnFirstScene">⏮ 첫 장면</button>
+      <button class="btn btn-sub btn-sm" style="flex:1" id="btnPrevScene">◀ 이전 장면</button>
+      <button class="btn btn-sub btn-sm" style="flex:1" id="btnStopPlay">⏹ 정지</button>
     </div>
   </div>
 
-  <!-- 1. 로그인 전 첫 화면 -->
-  <section id="authScreen" class="min-h-dvh flex flex-col justify-between max-w-md mx-auto px-4 py-5">
-    <div>
-      <header class="opal-glass rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 mb-6">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="w-8 h-8 rounded-full rose-gold-btn flex items-center justify-center text-xs font-bold shrink-0">✦</span>
-          <span class="font-display font-bold text-sm sm:text-base tracking-wide text-[#2D2430] whitespace-nowrap">ARCANA LIVE</span>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="app.openAuthTab('login')" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap">
-            로그인
-          </button>
-          <button type="button" onclick="app.openAuthTab('register')" class="rose-gold-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap">
-            회원가입
-          </button>
-        </div>
-      </header>
-
-      <div class="opal-glass rounded-3xl p-5 text-center mb-4">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF4F7] border border-[#B76E79]/25 text-[11px] font-semibold text-[#964F5B] mb-3 keep-all">
-          <span>✦</span>
-          <span>1:1 프라이빗 비주얼 타로 살롱</span>
-        </div>
-
-        <h1 class="text-2xl sm:text-[26px] font-bold leading-snug text-[#2D2430] mb-2 keep-all">
-          당신의 운명을 비추는 오팔빛 신비
-        </h1>
-        <p class="font-display text-sm tracking-wider text-[#B76E79] font-semibold mb-3">
-          Arcana Live Reading
-        </p>
-        <p class="text-xs sm:text-sm text-[#6B5E70] leading-relaxed mb-5 keep-all">
-          78장 라이더-웨이트-스미스 타로와 실시간 1:1 상담 공간을 제공합니다.
-          로그인 후 전용 로비와 리딩룸에 입장하실 수 있습니다.
-        </p>
-
-        <div class="space-y-2.5">
-          <button type="button" onclick="app.openAuthTab('register')" class="w-full rose-gold-btn py-3.5 rounded-2xl text-sm font-bold keep-all">
-            🔮 무료 심층 타로 리딩 시작하기
-          </button>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="app.triggerAppInstall()" class="w-full soft-pill-btn py-3 rounded-2xl text-xs sm:text-sm font-bold text-[#964F5B] keep-all">
-              📲 앱 다운로드
-            </button>
-            <button type="button" onclick="app.copyAppLink()" class="w-full soft-pill-btn py-3 rounded-2xl text-xs sm:text-sm font-semibold text-[#2D2430] keep-all">
-              🔗 링크 복사
-            </button>
-          </div>
-        </div>
+  <!-- 우측/하단: 입력 및 제어 -->
+  <div>
+    <!-- 1. 복사글 자동 분석 -->
+    <div class="card">
+      <div class="card-title">
+        <span>1. 쇼핑몰 복사글 자동 추출</span>
       </div>
-
-      <div id="authCard" class="opal-glass rounded-3xl p-5">
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#F7F3FC] mb-4">
-          <button id="tabLoginBtn" type="button" onclick="app.switchAuthMode('login')" class="py-2 rounded-xl text-xs font-bold bg-white text-[#964F5B] shadow-sm transition">
-            이메일 로그인
-          </button>
-          <button id="tabRegisterBtn" type="button" onclick="app.switchAuthMode('register')" class="py-2 rounded-xl text-xs font-bold text-[#6B5E70] transition">
-            정식 회원가입
-          </button>
-        </div>
-
-        <form id="loginForm" onsubmit="app.handleEmailLogin(event)" class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-[#6B5E70] mb-1">이메일</label>
-            <input id="loginEmail" type="email" required placeholder="name@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none focus:border-[#B76E79]" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-[#6B5E70] mb-1">비밀번호</label>
-            <input id="loginPassword" type="password" required placeholder="비밀번호를 입력하세요" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none focus:border-[#B76E79]" />
-          </div>
-          <button type="submit" class="w-full rose-gold-btn py-3 rounded-xl text-sm font-bold">
-            로그인하고 입장하기
-          </button>
-        </form>
-
-        <form id="registerForm" onsubmit="app.handleRegister(event)" class="space-y-3 hidden">
-          <div>
-            <label class="block text-xs font-semibold text-[#6B5E70] mb-1">가입 유형</label>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="roleClientBtn" onclick="app.selectRegisterRole('client')" class="py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]">
-                🙋 일반 내담자
-              </button>
-              <button type="button" id="roleCounselorBtn" onclick="app.selectRegisterRole('counselor')" class="py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#6B5E70]">
-                🎙️ 타로 상담사
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-[#6B5E70] mb-1">활동 닉네임</label>
-            <input id="regNickname" type="text" required placeholder="예: 달빛리더, 오팔내담자" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none focus:border-[#B76E79]" />
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-[#6B5E70] mb-1">이메일</label>
-            <input id="regEmail" type="email" required placeholder="name@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none focus:border-[#B76E79]" />
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-[#6B5E70] mb-1">비밀번호</label>
-            <input id="regPassword" type="password" required minlength="4" placeholder="4자리 이상 비밀번호" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none focus:border-[#B76E79]" />
-          </div>
-
-          <div id="counselorExtraFields" class="space-y-2.5 p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 hidden">
-            <div>
-              <label class="block text-[11px] font-semibold text-[#964F5B] mb-1">전문 타로 분야</label>
-              <input id="regSpecialty" type="text" placeholder="예: 연애운, 속마음, 진로·재회" class="w-full px-3 py-2 rounded-xl bg-white border border-[#B76E79]/20 text-xs outline-none" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-[#964F5B] mb-1">정산 계좌 정보 (최저 수수료 5.0%)</label>
-              <input id="regBank" type="text" placeholder="예: 카카오뱅크 3333-XX-XXXXXX (예금주)" class="w-full px-3 py-2 rounded-xl bg-white border border-[#B76E79]/20 text-xs outline-none" />
-            </div>
-          </div>
-
-          <button type="submit" class="w-full rose-gold-btn py-3 rounded-xl text-sm font-bold">
-            회원가입 완료하기
-          </button>
-        </form>
-
-        <div class="mt-4 pt-4 border-t border-[#B76E79]/15">
-          <p class="text-[11px] text-center text-[#6B5E70] mb-2.5">원탭 소셜 동의 로그인</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="app.openSocialModal('kakao')" class="py-2.5 px-3 rounded-xl bg-[#FEE500] text-[#2D2430] text-xs font-bold shadow-sm active:scale-[0.98] transition">
-              💛 카카오 원터치
-            </button>
-            <button type="button" onclick="app.openSocialModal('google')" class="py-2.5 px-3 rounded-xl bg-white border border-[#B76E79]/25 text-[#2D2430] text-xs font-bold shadow-sm active:scale-[0.98] transition">
-              🔴 구글 원터치
-            </button>
-          </div>
-        </div>
+      <div class="grid2">
+        <button class="btn btn-primary" id="btnClipboardPaste">📋 복사글 원터치 분석</button>
+        <button class="btn btn-sub" id="btnOpenPasteModal">✍️ 직접 붙여넣기</button>
       </div>
-    </div>
+      <div class="chips" id="extractedChips"></div>
 
-    <footer class="mt-6 pt-3 text-center">
-      <button type="button" onclick="app.openAdminPinModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[#6B5E70] hover:text-[#964F5B] transition">
-        <span>👑</span>
-        <span>대표 관리자 접속</span>
-      </button>
-    </footer>
-  </section>
+      <label>상품명</label>
+      <input type="text" id="inpTitle" placeholder="복사글 분석 시 자동 입력됩니다" />
 
-  <!-- 2. 로비 화면 -->
-  <section id="lobbyView" class="hidden min-h-dvh max-w-4xl mx-auto px-4 py-4 pb-16 transition-transform duration-150">
-    <header class="opal-glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 mb-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-9 h-9 rounded-full rose-gold-btn flex items-center justify-center text-sm font-bold shrink-0">✦</span>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <span class="font-display font-bold text-base text-[#2D2430] whitespace-nowrap">ARCANA LIVE</span>
-            <span id="lobbyRoleBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF4F7] text-[#964F5B] border border-[#B76E79]/25 whitespace-nowrap"></span>
-          </div>
-          <p id="lobbyUserSummary" class="text-xs text-[#6B5E70] truncate"></p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 flex-wrap">
-        <span class="px-3 py-1.5 rounded-xl bg-[#FFFDF7] border border-[#D4AF37]/40 text-xs font-bold text-[#2D2430] whitespace-nowrap">
-          🪙 <span id="lobbyCoinBalance">0</span> MC
-        </span>
-        <button type="button" onclick="app.openCoinChargeModal()" class="rose-gold-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap">
-          ➕ 코인 충전
-        </button>
-        <button type="button" onclick="app.triggerAppInstall()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-bold text-[#964F5B] whitespace-nowrap">
-          📲 앱 다운로드
-        </button>
-        <button type="button" onclick="app.copyAppLink()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap">
-          🔗 링크 복사
-        </button>
-        <button id="lobbyAdminConsoleBtn" type="button" onclick="app.openAdminConsole()" class="hidden rose-gold-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap">
-          👑 유진 대표 콘솔
-        </button>
-        <button type="button" onclick="app.logout()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-[#6B5E70] whitespace-nowrap">
-          로그아웃
-        </button>
-      </div>
-    </header>
-
-    <div id="dbStatusBar" class="opal-glass rounded-2xl px-3.5 py-2 mb-4 flex items-center justify-between gap-2 text-[11px] text-[#2D2430]">
-      <span id="dbStatusText" class="font-semibold truncate">공용 DB 상태 확인 중...</span>
-      <button type="button" onclick="app.refreshRoomsFromCloud(true)" class="soft-pill-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#964F5B] shrink-0">
-        DB 점검
-      </button>
-    </div>
-
-    <div id="counselorRoomCreator" class="hidden opal-glass rounded-3xl p-5 mb-5">
-      <div class="flex items-center justify-between gap-2 mb-3">
+      <div class="grid2">
         <div>
-          <h2 class="text-base font-bold text-[#2D2430]">🎙️ 내 타로 리딩룸 개설</h2>
-          <p class="text-xs text-[#6B5E70]">방 배경 사진과 카드 방향 모드를 설정하고 라이브 상담방을 여세요.</p>
-        </div>
-        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FDF4F7] text-[#964F5B]">수수료 5.0%</span>
-      </div>
-
-      <form onsubmit="app.createCounselorRoom(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-[#6B5E70] mb-1">리딩룸 제목</label>
-            <input id="roomTitleInput" type="text" required placeholder="예: 유진 대표의 오팔빛 연애·재회 1:1 리딩" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none" />
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-xs font-semibold text-[#6B5E70] mb-1">상담 주제</label>
-              <select id="roomCategoryInput" class="w-full px-3 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-xs font-semibold outline-none">
-                <option value="연애·재회">연애·재회</option>
-                <option value="속마음·관계">속마음·관계</option>
-                <option value="진로·금전운">진로·금전운</option>
-                <option value="종합 타로">종합 타로</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#6B5E70] mb-1">상담료 (MC / 1MC=100원)</label>
-              <input id="roomPriceInput" type="number" min="10" step="10" value="50" required class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm font-semibold outline-none" />
-            </div>
-          </div>
-
-          <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 flex items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-bold text-[#2D2430]">카드 방향 설정</p>
-              <p id="roomUprightHint" class="text-[11px] text-[#6B5E70]">현재: 정·역방향 모두 사용</p>
-            </div>
-            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-              <input id="roomUprightOnlyToggle" type="checkbox" onchange="app.updateUprightToggleLabel()" class="w-4 h-4 accent-[#B76E79]" />
-              <span class="text-xs font-bold text-[#964F5B] whitespace-nowrap">정방향만 보기</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-[#6B5E70] mb-1">방 배경 사진 업로드 (또는 밝은 프리셋 선택)</label>
-            <input id="roomBgFileInput" type="file" accept="image/*" onchange="app.handleRoomBgUpload(event)" class="block w-full text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="app.selectRoomPreset('opal')" class="py-2 px-2 rounded-xl bg-[#FDFBF7] border border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
-              오팔 아이보리
-            </button>
-            <button type="button" onclick="app.selectRoomPreset('lavender')" class="py-2 px-2 rounded-xl bg-[#F7F3FC] border border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
-              파스텔 라벤더
-            </button>
-            <button type="button" onclick="app.selectRoomPreset('rose')" class="py-2 px-2 rounded-xl bg-[#FDF4F7] border border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
-              로즈 샴페인
-            </button>
-          </div>
-
-          <div id="roomBgPreviewBox" class="h-24 rounded-2xl border border-[#B76E79]/25 flex items-center justify-center text-xs font-semibold text-[#6B5E70] bg-cover bg-center" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">
-            방 배경 미리보기
-          </div>
-
-          <button type="submit" class="w-full rose-gold-btn py-3 rounded-xl text-sm font-bold">
-            ✨ 내 타로 상담방 열기 (1:1 입장)
-          </button>
-        </div>
-      </form>
-    </div>
-
-    <div class="flex items-center justify-between gap-2 mb-3">
-      <div>
-        <h2 class="text-base font-bold text-[#2D2430]">✨ 실시간 1:1 타로 리딩룸</h2>
-        <p class="text-[11px] text-[#6B5E70]">새 상담실 실시간 반영 · 화면을 아래로 당겨 새로고침</p>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button type="button" onclick="app.refreshRoomsFromCloud(true)" class="soft-pill-btn px-2.5 py-1 rounded-lg text-[11px] font-bold">
-          새로고침
-        </button>
-        <span id="roomCountBadge" class="text-xs font-semibold text-[#6B5E70]"></span>
-      </div>
-    </div>
-    <div id="roomListGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
-  </section>
-
-  <!-- 3. 1:1 비주얼 타로 리딩룸 화면 -->
-  <section id="roomView" class="hidden min-h-dvh max-w-5xl mx-auto px-3 sm:px-5 py-4 pb-16">
-    <div id="activeRoomSurface" class="rounded-3xl p-4 sm:p-6 opal-glass transition-all" style="background: linear-gradient(155deg, rgba(253,251,247,0.95), rgba(247,243,252,0.92), rgba(253,244,247,0.95));">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#B76E79]/20">
-        <div class="flex items-center gap-2 min-w-0">
-          <button type="button" onclick="app.exitRoomToLobby()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap">
-            ← 로비로
-          </button>
-          <div class="min-w-0">
-            <h2 id="currentRoomTitle" class="text-sm sm:text-base font-bold text-[#2D2430] truncate"></h2>
-            <p id="currentRoomMeta" class="text-[11px] text-[#6B5E70]"></p>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="px-3 py-1.5 rounded-xl bg-white/90 border border-[#D4AF37]/45 text-xs font-bold text-[#2D2430] whitespace-nowrap">
-            🪙 <span id="roomCoinBalance">0</span> MC
-          </span>
-          <button type="button" onclick="app.openCoinChargeModal()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-bold text-[#964F5B] whitespace-nowrap">
-            ➕ 코인 충전
-          </button>
-          <button id="clientSpreadDeckBtn" type="button" onclick="app.shuffleAndSpreadDeck()" class="rose-gold-btn px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap">
-            🃏 78장 부채꼴 펼치기
-          </button>
-          <button id="clientClearBoardBtn" type="button" onclick="app.clearBoard()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap">
-            초기화
-          </button>
-        </div>
-      </div>
-
-      <div id="clientSpreadControls" class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="text-xs font-semibold text-[#6B5E70] mr-1">스프레드:</span>
-          <button type="button" onclick="app.setSpreadCount(1)" data-spread="1" class="spread-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]">1장</button>
-          <button type="button" onclick="app.setSpreadCount(3)" data-spread="3" class="spread-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]">3장</button>
-          <button type="button" onclick="app.setSpreadCount(5)" data-spread="5" class="spread-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]">5장</button>
-        </div>
-
-        <label class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 border border-[#B76E79]/25 text-xs font-semibold text-[#964F5B] cursor-pointer">
-          <input id="roomLiveUprightOnly" type="checkbox" onchange="app.toggleLiveUprightOnly(this.checked)" class="accent-[#B76E79]" />
-          <span>정방향만 보기</span>
-        </label>
-      </div>
-
-      <div class="spread-mat-bright rounded-3xl p-4 mb-5">
-        <div class="flex items-center justify-between text-xs text-[#6B5E70] mb-3">
-          <span id="spreadGuideText" class="font-semibold text-[#2D2430]">내담자가 선택한 카드가 이곳에 표시됩니다.</span>
-          <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-[#964F5B] border border-[#B76E79]/30">● 실시간 카드 보드</span>
-            <span id="remainingDeckCount">남은 카드: 78장</span>
-          </div>
-        </div>
-        <div id="drawnCardsBoard" class="grid grid-cols-1 sm:grid-cols-3 gap-4 min-h-[220px] items-center justify-items-center"></div>
-      </div>
-
-      <!-- 내담자 전용 부채꼴 덱 -->
-      <div id="clientFanDeckSection" class="mb-5">
-        <div class="flex items-center justify-between px-1 mb-1">
-          <span class="text-xs font-bold text-[#2D2430]">✦ 78장 라이더-웨이트-스미스 부채꼴 덱 (내담자 선택용)</span>
-          <span class="text-[11px] text-[#6B5E70]">좌우로 스크롤하며 카드를 선택하세요</span>
-        </div>
-        <div id="fanDeckContainer" class="fan-scroll-track rounded-2xl bg-white/60 border border-[#B76E79]/20"></div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="lg:col-span-2 opal-glass rounded-2xl p-4 flex flex-col">
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center gap-2">
-              <h3 class="text-xs font-bold text-[#2D2430]">💬 스푼 라이브 1:1 채팅</h3>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">● LIVE</span>
-            </div>
-            <span class="text-[11px] font-semibold text-[#6B5E70]">내담자 카드 선택·대화 실시간 반영</span>
-          </div>
-          <div id="chatLogBox" class="h-52 overflow-y-auto space-y-2 p-3 rounded-xl bg-[#FDFBF7] border border-[#B76E79]/15 mb-2.5 text-xs"></div>
-          <form onsubmit="app.sendChatMessage(event)" class="flex gap-2">
-            <input id="chatInput" type="text" autocomplete="off" placeholder="상담사·내담자와 실시간 대화를 나눠보세요..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-xs sm:text-sm outline-none focus:border-[#B76E79]" />
-            <button type="submit" class="rose-gold-btn px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap">전송</button>
-          </form>
-        </div>
-
-        <div class="opal-glass rounded-2xl p-4 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <h3 class="text-xs font-bold text-[#2D2430]">🪙 상담 코인 후원 & 정산</h3>
-              <button type="button" onclick="app.openCoinChargeModal()" class="text-[11px] font-bold text-[#964F5B] underline">코인 충전 신청</button>
-            </div>
-            <p class="text-[11px] text-[#6B5E70] mb-3 keep-all">
-              1 MC = 100원 기준 · 플랫폼 최저 수수료 5.0% 적용 (상담사 95.0% 정산)
-            </p>
-            <div class="grid grid-cols-3 gap-2 mb-3">
-              <button type="button" onclick="app.sendTipCoins(10)" class="soft-pill-btn py-2 rounded-xl text-xs font-bold">+10 MC</button>
-              <button type="button" onclick="app.sendTipCoins(30)" class="soft-pill-btn py-2 rounded-xl text-xs font-bold">+30 MC</button>
-              <button type="button" onclick="app.sendTipCoins(50)" class="rose-gold-btn py-2 rounded-xl text-xs font-bold">+50 MC</button>
-            </div>
-          </div>
-          <div class="p-3 rounded-xl bg-[#FDF4F7] border border-[#B76E79]/20 text-[11px] text-[#2D2430]">
-            카드를 클릭하면 확대 보기 및 정·역방향 해설을 확인할 수 있습니다.
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4. 소셜 원터치 동의 모달 -->
-  <div id="socialModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
-    <div class="opal-glass max-w-sm w-full rounded-3xl p-5">
-      <div class="flex items-center justify-between mb-3">
-        <h3 id="socialModalTitle" class="text-base font-bold text-[#2D2430]">소셜 원터치 로그인</h3>
-        <button type="button" onclick="app.closeSocialModal()" class="text-xs font-bold text-[#6B5E70] px-2 py-1">닫기</button>
-      </div>
-      <p class="text-xs text-[#6B5E70] mb-3 keep-all">
-        아르카나 라이브 이용을 위해 계정 유형과 프로필 동의 항목을 확인해 주세요.
-      </p>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-[#6B5E70] mb-1">닉네임</label>
-          <input id="socialNicknameInput" type="text" value="별빛내담자" class="w-full px-3 py-2 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none" />
+          <label>가격 / 할인 정보</label>
+          <input type="text" id="inpPrice" placeholder="예: 45% 29,900원" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-[#6B5E70] mb-1">계정 권한</label>
-          <select id="socialRoleSelect" class="w-full px-3 py-2 rounded-xl bg-white border border-[#B76E79]/25 text-xs font-semibold outline-none">
-            <option value="client">🙋 일반 내담자</option>
-            <option value="counselor">🎙️ 타로 상담사</option>
+          <label>핵심 혜택 배지</label>
+          <input type="text" id="inpBenefit" placeholder="예: 로켓배송 · 무료반품" />
+        </div>
+      </div>
+
+      <div class="grid3">
+        <div>
+          <label>장점 1</label>
+          <input type="text" id="inpPoint1" placeholder="핵심 특징 1" />
+        </div>
+        <div>
+          <label>장점 2</label>
+          <input type="text" id="inpPoint2" placeholder="핵심 특징 2" />
+        </div>
+        <div>
+          <label>장점 3</label>
+          <input type="text" id="inpPoint3" placeholder="핵심 특징 3" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 사진 업로드 & AI 전체 모습 복원 -->
+    <div class="card">
+      <div class="card-title">
+        <span>2. 상품 사진 & AI 전체 모습 복원</span>
+      </div>
+      <div class="grid2">
+        <button class="btn btn-sub" id="btnAddPhotos">🖼️ 사진 올리기 (1~5장)</button>
+        <button class="btn btn-sub" id="btnReplaceScenePhoto">🔄 현재 장면 사진교체</button>
+      </div>
+      <input type="file" id="filePhotos" accept="image/*" multiple hidden />
+      <input type="file" id="fileSinglePhoto" accept="image/*" hidden />
+      <div class="thumb-row" id="thumbRow"></div>
+
+      <div class="ai-box">
+        <div class="toggle-row">
+          <span>✨ 상품 전체보기 모드 (No-Crop + 외곽 스튜디오 확장)</span>
+          <input type="checkbox" id="chkFullView" checked style="width:18px;height:18px;accent-color:#00c6ff;" />
+        </div>
+        <div class="grid2">
+          <button class="btn btn-ai btn-sm" id="btnAiOutpaint">🪄 AI 잘린 부분 전체 복원</button>
+          <button class="btn btn-sub btn-sm" id="btnRevertOriginal">↩ 원본 사진으로 되돌리기</button>
+        </div>
+        <label style="margin-top:8px;">Gemini API 키 (잘린 사진 생성형 복원용 · 선택사항)</label>
+        <input type="password" id="inpGeminiKey" placeholder="AIza... 키 입력 시 잘린 상품 모서리를 생성형 AI가 실제 복원합니다" />
+        <div class="status-bar" id="aiImageStatus" style="margin-top:6px;">
+          기본 상태: 어떤 비율의 사진을 올려도 잘림 없이 <b>100% 전체 프레이밍</b>되며, API 키 입력 후 <b>[🪄 AI 잘린 부분 전체 복원]</b>을 누르면 잘려 찍힌 상품도 전신 풀샷으로 복원됩니다.
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 음성 & BGM -->
+    <div class="card">
+      <div class="card-title">
+        <span>3. AI 음성 · 직접 녹음 · BGM 믹싱</span>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label>자동 TTS 목소리 톤</label>
+          <select id="selVoiceGender">
+            <option value="female" selected>여성 톤 (기본)</option>
+            <option value="male">남성 톤</option>
           </select>
         </div>
-        <label class="flex items-center gap-2 text-xs text-[#2D2430] cursor-pointer">
-          <input id="socialAgreeCheck" type="checkbox" checked class="accent-[#B76E79]" />
-          <span>이용약관 및 개인정보 수집·이용에 동의합니다.</span>
-        </label>
-        <button type="button" onclick="app.confirmSocialLogin()" class="w-full rose-gold-btn py-3 rounded-xl text-sm font-bold">
-          동의하고 바로 시작하기
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 5. 대표 관리자 PIN 인증 모달 -->
-  <div id="adminPinModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
-    <div class="opal-glass max-w-xs w-full rounded-3xl p-5">
-      <div class="flex items-center justify-between mb-2">
-        <h3 class="text-sm font-bold text-[#2D2430]">👑 유진 대표 관리자 인증</h3>
-        <button type="button" onclick="app.closeAdminPinModal()" class="text-xs font-bold text-[#6B5E70]">닫기</button>
-      </div>
-      <p class="text-xs text-[#6B5E70] mb-3">관리자 PIN 번호를 입력하세요.</p>
-      <form onsubmit="app.verifyAdminPin(event)" class="space-y-3">
-        <input id="adminPinInput" type="password" inputmode="numeric" required placeholder="PIN 입력" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/30 text-sm text-center tracking-widest outline-none" />
-        <button type="submit" class="w-full rose-gold-btn py-2.5 rounded-xl text-xs font-bold">
-          관리자 콘솔 입장
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- 6. 유진 대표 관리자 콘솔 모달 -->
-  <div id="adminConsoleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-3 sm:p-5 overflow-y-auto">
-    <div class="opal-glass max-w-3xl w-full rounded-3xl p-5 my-auto max-h-[90dvh] overflow-y-auto">
-      <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[#B76E79]/20">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-[#2D2430]">👑 유진 대표 관리자 콘솔</h2>
-          <p class="text-xs text-[#6B5E70]">입금 계좌 설정 · 코인 충전 승인 · 회원 관리 · 5.0% 수수료 정산 · 수익 출금</p>
-        </div>
-        <button type="button" onclick="app.closeAdminConsole()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-bold">닫기</button>
-      </div>
-
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
-        <div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20">
-          <p class="text-[11px] text-[#6B5E70]">전체 회원</p>
-          <p id="kpiTotalUsers" class="text-base font-bold text-[#2D2430]">0명</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20">
-          <p class="text-[11px] text-[#6B5E70]">플랫폼 수수료율</p>
-          <p class="text-base font-bold text-[#964F5B]">5.0%</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20">
-          <p class="text-[11px] text-[#6B5E70]">유진 대표 누적 수익</p>
-          <p id="kpiCeoRevenue" class="text-base font-bold text-[#2D2430]">0 MC</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex flex-col justify-between">
-          <p class="text-[11px] text-[#6B5E70]">수익 출금</p>
-          <button type="button" onclick="app.withdrawCeoRevenue()" class="mt-1 rose-gold-btn py-1.5 rounded-lg text-[11px] font-bold">
-            전액 출금 신청
-          </button>
+          <label>배경음악 (BGM)</label>
+          <select id="selBgm">
+            <option value="trendy">트렌디 쇼츠 비트</option>
+            <option value="bright">산뜻한 언박싱</option>
+            <option value="warm">감성 리뷰 루프</option>
+            <option value="none">BGM 끄기</option>
+          </select>
         </div>
       </div>
 
-      <div class="p-4 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/25 mb-5">
-        <h3 class="text-xs font-bold text-[#2D2430] mb-1">🏦 문코인 충전 입금 계좌 안내 설정</h3>
-        <p class="text-[11px] text-[#6B5E70] mb-2.5 keep-all">
-          여기에 입력·저장한 내용이 회원 코인 충전 창에 그대로 노출됩니다. 계좌가 바뀌면 언제든 수정 저장하세요.
-        </p>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="adminDepositAccountInput" type="text" placeholder="예: 카카오뱅크 3333-XX-XXXXXX (예금주: 유진)" class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-[#B76E79]/25 text-xs outline-none focus:border-[#B76E79]" />
-          <button type="button" onclick="app.saveDepositAccount()" class="rose-gold-btn px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap">
-            계좌 저장하기
-          </button>
-        </div>
+      <div class="grid2" style="margin-top:10px;">
+        <button class="btn btn-sub btn-sm" id="btnTestTts">🔊 TTS 목소리 테스트</button>
+        <button class="btn btn-warn btn-sm" id="btnRecordMic">🔴 대본 보며 바로 녹음</button>
       </div>
-
-      <div class="mb-5">
-        <h3 class="text-xs font-bold text-[#2D2430] mb-2">🪙 문코인 충전 입금 확인 & 승인 (1 MC = 100원)</h3>
-        <div id="chargeRequestListBox" class="space-y-2 text-xs"></div>
+      <div class="grid2" style="margin-top:6px;">
+        <button class="btn btn-sub btn-sm" id="btnUploadAudio">📁 음성 파일 올리기</button>
+        <button class="btn btn-sub btn-sm" id="btnClearAudio">🗑️ 녹음/첨부 음성 해제</button>
       </div>
-
-      <div class="mb-5">
-        <h3 class="text-xs font-bold text-[#2D2430] mb-2">💳 상담사 정산 요청 (95.0% 지급 / 5.0% 수수료)</h3>
-        <div id="settlementListBox" class="space-y-2 text-xs"></div>
-      </div>
-
-      <div>
-        <div class="flex items-center justify-between mb-2">
-          <h3 class="text-xs font-bold text-[#2D2430]">👥 회원 목록 및 코인 관리</h3>
-          <button type="button" onclick="app.refreshAdminUsers()" class="soft-pill-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#964F5B]">
-            회원 DB 새로고침
-          </button>
-        </div>
-        <div id="adminUsersBox" class="space-y-2 text-xs"></div>
+      <input type="file" id="fileAudio" accept="audio/*" hidden />
+      <div class="status-bar" id="audioStatus">
+        현재 모드: <b>대본 글자 수 맞춤 자동 시간 배분 + 끊김 방지 TTS</b>
       </div>
     </div>
-  </div>
 
-  <!-- 7. 문코인 충전 신청 모달 -->
-  <div id="coinChargeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
-    <div class="opal-glass max-w-sm w-full rounded-3xl p-5">
-      <div class="flex items-center justify-between mb-2.5">
-        <h3 class="text-base font-bold text-[#2D2430]">🪙 문코인(MC) 충전 신청</h3>
-        <button type="button" onclick="app.closeCoinChargeModal()" class="text-xs font-bold text-[#6B5E70] px-2 py-1">닫기</button>
+    <!-- 4. 5개 장면 대본 -->
+    <div class="card">
+      <div class="card-title">
+        <span>4. 5개 장면 대본 (글자 길이에 맞춰 시간 자동 배분)</span>
+        <button class="btn btn-sub btn-sm" id="btnRebuildScript">대본 다시 생성</button>
       </div>
-      <p class="text-xs text-[#6B5E70] mb-3 keep-all">
-        1 MC = 100원 기준입니다. 충전 수량을 선택하고 입금자명을 입력하시면 입금 확인 후 즉시 지급됩니다.
-      </p>
-      <form onsubmit="app.submitCoinChargeRequest(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-[#6B5E70] mb-1.5">충전 수량 선택</label>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="app.selectChargeCoins(50)" data-charge="50" class="charge-pkg-btn py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]">
-              50 MC (5,000원)
-            </button>
-            <button type="button" onclick="app.selectChargeCoins(100)" data-charge="100" class="charge-pkg-btn py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]">
-              100 MC (10,000원)
-            </button>
-            <button type="button" onclick="app.selectChargeCoins(300)" data-charge="300" class="charge-pkg-btn py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]">
-              300 MC (30,000원)
-            </button>
-            <button type="button" onclick="app.selectChargeCoins(500)" data-charge="500" class="charge-pkg-btn py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]">
-              500 MC (50,000원)
-            </button>
-          </div>
-        </div>
-
-        <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 text-xs text-[#2D2430] space-y-1">
-          <p class="font-bold text-[#964F5B]">입금 계좌 안내</p>
-          <p id="chargeDepositAccountDisplay" class="text-xs font-bold text-[#2D2430] keep-all">관리자 콘솔에서 입금 계좌를 등록해 주세요.</p>
-          <p id="chargeSummaryText" class="text-[11px] text-[#6B5E70]">선택 금액: <strong>100 MC = 10,000원</strong></p>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-[#6B5E70] mb-1">실제 입금자명</label>
-          <input id="chargeDepositorInput" type="text" required placeholder="예: 홍길동 (계좌이체 성함)" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none focus:border-[#B76E79]" />
-        </div>
-
-        <button type="submit" class="w-full rose-gold-btn py-3 rounded-xl text-sm font-bold">
-          ✨ 충전 신청 접수하기
-        </button>
-      </form>
+      <div id="scenesContainer"></div>
     </div>
   </div>
+</div>
 
-  <!-- 8. 카드 확대 해석 모달 -->
-  <div id="cardDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
-    <div class="opal-glass max-w-md w-full rounded-3xl p-5">
-      <div class="flex items-center justify-between mb-3">
-        <span id="detailOrientationBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#FDF4F7] text-[#964F5B]"></span>
-        <button type="button" onclick="app.closeCardDetailModal()" class="text-xs font-bold text-[#6B5E70] px-2 py-1">닫기</button>
-      </div>
-      <div class="flex flex-col sm:flex-row gap-4 items-center mb-4">
-        <div id="detailCardArtFrame" class="w-32 h-48 rounded-xl border-2 border-[#D4AF37] bg-[#FFFDF8] overflow-hidden shrink-0 flex items-center justify-center"></div>
-        <div class="text-center sm:text-left">
-          <p id="detailCardArcana" class="text-[11px] font-semibold text-[#B76E79]"></p>
-          <h3 id="detailCardName" class="text-lg font-bold text-[#2D2430] mb-1"></h3>
-          <p id="detailCardKeywords" class="text-xs font-semibold text-[#964F5B]"></p>
-        </div>
-      </div>
-      <div class="p-3.5 rounded-2xl bg-white/90 border border-[#B76E79]/20 text-xs sm:text-sm text-[#2D2430] leading-relaxed keep-all" id="detailCardMeaning"></div>
+<!-- 하단 고정 실행 바 -->
+<div class="bottom-dock">
+  <button class="btn btn-primary" id="btnPreviewPlay">▶ 미리보기 재생</button>
+  <button class="btn btn-ok" id="btnExportVideo">⬇ 영상 생성·저장</button>
+</div>
+
+<!-- 직접 붙여넣기 모달 -->
+<div class="modal-bg" id="pasteModal">
+  <div class="modal">
+    <div class="card-title">
+      <span>쇼핑몰 상품글 붙여넣기</span>
+      <button class="btn btn-sub btn-sm" id="btnClosePasteModal">닫기</button>
+    </div>
+    <textarea id="rawPasteArea" style="min-height:150px;" placeholder="쿠팡, 스마트스토어, 11번가 등에서 복사한 상품 텍스트를 여기에 길게 눌러 붙여넣으세요."></textarea>
+    <div style="margin-top:10px;">
+      <button class="btn btn-primary btn-full" id="btnApplyRawPaste">상품명·가격·혜택·5장면 대본 자동 추출</button>
     </div>
   </div>
+</div>
 
-  <!-- 9. 스마트폰 앱 설치(홈 화면 추가) 안내 모달 -->
-  <div id="installGuideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
-    <div class="opal-glass max-w-sm w-full rounded-3xl p-5">
-      <div class="flex items-center justify-between mb-2.5">
-        <h3 class="text-base font-bold text-[#2D2430]">📲 아르카나 라이브 앱 설치</h3>
-        <button type="button" onclick="app.closeInstallGuideModal()" class="text-xs font-bold text-[#6B5E70] px-2 py-1">닫기</button>
-      </div>
-      <p class="text-xs text-[#6B5E70] leading-relaxed mb-3.5 keep-all">
-        홈 화면에 아이콘을 추가하면 주소창 없이 앱처럼 바로 실행할 수 있습니다.
-      </p>
-      <div class="space-y-2.5 text-xs text-[#2D2430] mb-4">
-        <div class="p-3 rounded-2xl bg-white/90 border border-[#B76E79]/20 keep-all">
-          <p class="font-bold text-[#964F5B] mb-1">🤖 안드로이드 (Chrome / 삼성 인터넷)</p>
-          <p class="text-[#6B5E70]">우측 상단 <strong>⋮(메뉴)</strong> → <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 누르세요.</p>
-        </div>
-        <div class="p-3 rounded-2xl bg-white/90 border border-[#B76E79]/20 keep-all">
-          <p class="font-bold text-[#964F5B] mb-1">🍎 아이폰 / 아이패드 (Safari)</p>
-          <p class="text-[#6B5E70]">하단 <strong>공유 버튼(□↑)</strong> → 아래로 스크롤해 <strong>홈 화면에 추가</strong>를 누르세요.</p>
-        </div>
-      </div>
-      <div class="flex gap-2">
-        <button type="button" onclick="app.copyAppLink()" class="flex-1 soft-pill-btn py-2.5 rounded-xl text-xs font-bold">
-          🔗 주소 복사
-        </button>
-        <button type="button" onclick="app.closeInstallGuideModal()" class="flex-1 rose-gold-btn py-2.5 rounded-xl text-xs font-bold">
-          확인
-        </button>
-      </div>
-    </div>
-  </div>
+<script>
+(() => {
+  const ANGLE_LABELS = [
+    "① 돌리 줌인 · 턴테이블 전체 뷰",
+    "② 매크로 디테일 틸트 패닝",
+    "③ 우측 입체 궤도 무빙",
+    "④ 스튜디오 와이드 아크 뷰",
+    "⑤ 스포트라이트 광택 피날레"
+  ];
 
-  <script>
-    const SUPABASE_URL = 'https://bjtbsvzwlaycudlhtmmx.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_gJ-ahT5BsPfJVFW7Ad9sNw_LQ_PKA5w';
-    const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-      : null;
+  const BOKEH_PARTICLES = Array.from({ length: 18 }, (_, i) => ({
+    x: ((i * 73) % 100) / 100,
+    y: ((i * 41) % 100) / 100,
+    r: 8 + (i % 5) * 7,
+    speed: 0.15 + (i % 4) * 0.08,
+    alpha: 0.08 + (i % 3) * 0.06
+  }));
 
-    function generateUuid() {
-      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-        return window.crypto.randomUUID();
-      }
-      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-        const r = Math.random() * 16 | 0;
-        const v = c === 'x' ? r : (r & 0x3 | 0x8);
-        return v.toString(16);
+  const state = {
+    title: "",
+    price: "",
+    benefit: "",
+    points: ["", "", ""],
+    scenes: ["", "", "", "", ""],
+    images: [],         // 현재 표시 이미지 (원본 또는 AI 전체복원 이미지)
+    originalImages: [], // 복원 전 원본 백업
+    aiRestoredFlags: [],// AI 복원 여부 플래그
+    currentScene: 0,
+    isPlaying: false,
+    isExporting: false,
+    playStartTime: 0,
+    sceneDurations: [3.0, 3.0, 3.0, 3.0, 3.0],
+    customAudioBuffer: null,
+    customAudioName: "",
+    mediaRecorder: null,
+    recChunks: [],
+    isRecordingMic: false
+  };
+
+  const canvas = document.getElementById("shortsCanvas");
+  const ctx = canvas.getContext("2d");
+  const inpGeminiKey = document.getElementById("inpGeminiKey");
+  const aiImageStatus = document.getElementById("aiImageStatus");
+
+  // 로컬 저장소 API 키 복원
+  try {
+    const savedKey = localStorage.getItem("gemini_shorts_api_key");
+    if (savedKey) inpGeminiKey.value = savedKey;
+  } catch (_) {}
+  inpGeminiKey.addEventListener("input", () => {
+    try { localStorage.setItem("gemini_shorts_api_key", inpGeminiKey.value.trim()); } catch (_) {}
+  });
+
+  // 글자 길이에 맞춰 각 장면 시간을 자동 계산 (해설 잘림 방지)
+  function recalcSceneDurations() {
+    if (state.customAudioBuffer) {
+      const totalChars = state.scenes.reduce((sum, s) => sum + Math.max(4, s.replace(/\s+/g, "").length), 0);
+      const totalDur = state.customAudioBuffer.duration;
+      state.sceneDurations = state.scenes.map(s => {
+        const weight = Math.max(4, s.replace(/\s+/g, "").length) / totalChars;
+        return Math.max(2.0, Number((totalDur * weight).toFixed(2)));
+      });
+    } else {
+      state.sceneDurations = state.scenes.map(s => {
+        const cleanLen = (s || "").replace(/\s+/g, "").length;
+        if (cleanLen === 0) return 3.0;
+        const sec = Math.max(3.0, (cleanLen / 4.6) + 1.25);
+        return Number(sec.toFixed(1));
       });
     }
+    updateDurationUI();
+  }
 
-    function isValidUuid(str) {
-      return typeof str === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(str);
+  function updateDurationUI() {
+    const total = state.sceneDurations.reduce((a, b) => a + b, 0);
+    document.getElementById("totalDurationBadge").textContent =
+      `총 예상 영상 길이: ${total.toFixed(1)}초 (대본 글자 수 맞춤 배분)`;
+    document.querySelectorAll(".sec-tag").forEach((el, idx) => {
+      el.textContent = `${state.sceneDurations[idx].toFixed(1)}초`;
+    });
+  }
+
+  // 5개 씬 입력창 렌더링
+  const scenesContainer = document.getElementById("scenesContainer");
+  function renderSceneInputs() {
+    scenesContainer.innerHTML = "";
+    for (let i = 0; i < 5; i++) {
+      const box = document.createElement("div");
+      box.className = "scene-box";
+      box.innerHTML = `
+        <div class="scene-head">
+          <span>장면 ${i + 1} <span class="sec-tag">${state.sceneDurations[i].toFixed(1)}초</span></span>
+          <span class="angle-tag">${ANGLE_LABELS[i]}</span>
+        </div>
+        <textarea data-scene="${i}" placeholder="장면 ${i + 1} 자막 및 내레이션 대본">${state.scenes[i] || ""}</textarea>
+      `;
+      scenesContainer.appendChild(box);
     }
+    scenesContainer.querySelectorAll("textarea").forEach(ta => {
+      ta.addEventListener("input", (e) => {
+        const idx = Number(e.target.dataset.scene);
+        state.scenes[idx] = e.target.value;
+        recalcSceneDurations();
+        drawFrame(state.currentScene, 0.5, performance.now());
+      });
+    });
+    updateDurationUI();
+  }
+  recalcSceneDurations();
+  renderSceneInputs();
 
-    (function setupDynamicManifest() {
-      try {
-        const svgIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#C87D88"/><stop offset="55%" stop-color="#B76E79"/><stop offset="100%" stop-color="#D4AF37"/></linearGradient></defs><rect width="192" height="192" rx="42" fill="#FDFBF7"/><circle cx="96" cy="96" r="64" fill="url(#g)"/><text x="96" y="114" text-anchor="middle" font-size="64" fill="#FFFFFF">✦</text></svg>';
-        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+  // 입력 필드 바인딩
+  const inpTitle = document.getElementById("inpTitle");
+  const inpPrice = document.getElementById("inpPrice");
+  const inpBenefit = document.getElementById("inpBenefit");
+  const inpPoint1 = document.getElementById("inpPoint1");
+  const inpPoint2 = document.getElementById("inpPoint2");
+  const inpPoint3 = document.getElementById("inpPoint3");
 
-        const appleLink = document.createElement('link');
-        appleLink.rel = 'apple-touch-icon';
-        appleLink.href = iconUrl;
-        document.head.appendChild(appleLink);
+  function syncInputsFromState() {
+    inpTitle.value = state.title;
+    inpPrice.value = state.price;
+    inpBenefit.value = state.benefit;
+    inpPoint1.value = state.points[0] || "";
+    inpPoint2.value = state.points[1] || "";
+    inpPoint3.value = state.points[2] || "";
+    recalcSceneDurations();
+    renderSceneInputs();
+    renderChips();
+    drawFrame(state.currentScene, 0.5, performance.now());
+  }
 
-        const manifest = {
-          name: '아르카나 라이브 (ARCANA LIVE)',
-          short_name: '아르카나라이브',
-          start_url: window.location.href.split('#')[0],
-          scope: './',
-          display: 'standalone',
-          background_color: '#FDFBF7',
-          theme_color: '#FDFBF7',
-          icons: [
-            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-          ]
-        };
-        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-        const manifestUrl = URL.createObjectURL(blob);
-        const manifestLink = document.createElement('link');
-        manifestLink.rel = 'manifest';
-        manifestLink.href = manifestUrl;
-        document.head.appendChild(manifestLink);
-      } catch (err) {}
-    })();
+  [inpTitle, inpPrice, inpBenefit, inpPoint1, inpPoint2, inpPoint3].forEach((el) => {
+    el.addEventListener("input", () => {
+      state.title = inpTitle.value.trim();
+      state.price = inpPrice.value.trim();
+      state.benefit = inpBenefit.value.trim();
+      state.points = [inpPoint1.value.trim(), inpPoint2.value.trim(), inpPoint3.value.trim()];
+      renderChips();
+      drawFrame(state.currentScene, 0.5, performance.now());
+    });
+  });
 
-    const COMMONS_FILEPATH = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+  function renderChips() {
+    const box = document.getElementById("extractedChips");
+    box.innerHTML = "";
+    const items = [];
+    if (state.title) items.push(`상품: ${state.title.slice(0, 18)}${state.title.length > 18 ? "…" : ""}`);
+    if (state.price) items.push(`가격: ${state.price}`);
+    if (state.benefit) items.push(`혜택: ${state.benefit}`);
+    items.forEach(txt => {
+      const span = document.createElement("span");
+      span.className = "chip";
+      span.textContent = txt;
+      box.appendChild(span);
+    });
+  }
 
-    const MAJOR_ARCANA = [
-      { id: 'maj-0', num: '0', en: 'The Fool', ko: '바보', file: 'RWS_Tarot_00_Fool.jpg', upright: '새로운 시작, 순수한 도전, 자유로운 여정과 가능성', reversed: '무모함, 부주의, 방향 상실, 섣부른 결정' },
-      { id: 'maj-1', num: 'I', en: 'The Magician', ko: '마법사', file: 'RWS_Tarot_01_Magician.jpg', upright: '의지력, 창조적 실행력, 자원 활용, 집중과 표현', reversed: '조작, 우유부단, 재능 낭비, 기만' },
-      { id: 'maj-2', num: 'II', en: 'The High Priestess', ko: '여사제', file: 'RWS_Tarot_02_High_Priestess.jpg', upright: '직관, 내면의 지혜, 신비, 비밀과 침착함', reversed: '숨겨진 동기, 직관 무시, 표면적 판단' },
-      { id: 'maj-3', num: 'III', en: 'The Empress', ko: '여황제', file: 'RWS_Tarot_03_Empress.jpg', upright: '풍요, 모성적 돌봄, 성장, 아름다움과 결실', reversed: '과보호, 정체, 창의성 막힘, 의존' },
-      { id: 'maj-4', num: 'IV', en: 'The Emperor', ko: '황제', file: 'RWS_Tarot_04_Emperor.jpg', upright: '질서, 리더십, 책임감, 구조와 안정', reversed: '독단, 경직됨, 통제 집착, 권위 충돌' },
-      { id: 'maj-5', num: 'V', en: 'The Hierophant', ko: '교황', file: 'RWS_Tarot_05_Hierophant.jpg', upright: '전통, 가르침, 멘토십, 원칙과 신뢰', reversed: '관습 탈피, 독자적 신념, 형식주의 경계' },
-      { id: 'maj-6', num: 'VI', en: 'The Lovers', ko: '연인', file: 'RWS_Tarot_06_Lovers.jpg', upright: '조화, 깊은 애정, 가치관 일치, 중요한 선택', reversed: '불균형, 갈등, 선택의 망설임, 소통 부족' },
-      { id: 'maj-7', num: 'VII', en: 'The Chariot', ko: '전차', file: 'RWS_Tarot_07_Chariot.jpg', upright: '돌파력, 승리, 목표 달성, 흔들리지 않는 추진력', reversed: '성급함, 방향 흔들림, 감정 제어 필요' },
-      { id: 'maj-8', num: 'VIII', en: 'Strength', ko: '힘', file: 'RWS_Tarot_08_Strength.jpg', upright: '부드러운 용기, 인내, 내면의 평온, 포용력', reversed: '자신감 저하, 조급함, 감정 소모' },
-      { id: 'maj-9', num: 'IX', en: 'The Hermit', ko: '은둔자', file: 'RWS_Tarot_09_Hermit.jpg', upright: '성찰, 고독 속의 깨달음, 신중함, 내면의 등불', reversed: '고립, 회피, 외로움 과다, 답답함' },
-      { id: 'maj-10', num: 'X', en: 'Wheel of Fortune', ko: '운명의 수레바퀴', file: 'RWS_Tarot_10_Wheel_of_Fortune.jpg', upright: '전환점, 행운의 흐름, 타이밍, 변화의 국면', reversed: '예상치 못한 변수, 지체, 흐름 저항' },
-      { id: 'maj-11', num: 'XI', en: 'Justice', ko: '정의', file: 'RWS_Tarot_11_Justice.jpg', upright: '공정함, 균형, 인과응보, 명확한 판단', reversed: '편파성, 불공평 느낌, 책임 회피' },
-      { id: 'maj-12', num: 'XII', en: 'The Hanged Man', ko: '매달린 사람', file: 'RWS_Tarot_12_Hanged_Man.jpg', upright: '관점 전환, 잠시 멈춤, 수용, 희생을 통한 통찰', reversed: '헛된 기다림, 희생 강요, 막힌 답답함' },
-      { id: 'maj-13', num: 'XIII', en: 'Death', ko: '죽음', file: 'RWS_Tarot_13_Death.jpg', upright: '끝과 새로운 시작, 탈피, 근본적 변화, 정리', reversed: '변화 거부, 미련, 마무리 지연' },
-      { id: 'maj-14', num: 'XIV', en: 'Temperance', ko: '절제', file: 'RWS_Tarot_14_Temperance.jpg', upright: '중용, 조율, 치유, 자연스러운 흐름', reversed: '과잉, 불균형, 조급한 타협' },
-      { id: 'maj-15', num: 'XV', en: 'The Devil', ko: '악마', file: 'RWS_Tarot_15_Devil.jpg', upright: '집착, 유혹, 속박 인식, 현실적 욕망', reversed: '속박에서 벗어남, 각성, 집착 완화' },
-      { id: 'maj-16', num: 'XVI', en: 'The Tower', ko: '탑', file: 'RWS_Tarot_16_Tower.jpg', upright: '급격한 변화, 고정관념 붕괴, 진실 드러남', reversed: '충격 완화, 내부적 동요, 변화 회피' },
-      { id: 'maj-17', num: 'XVII', en: 'The Star', ko: '별', file: 'RWS_Tarot_17_Star.jpg', upright: '희망, 영감, 치유, 맑은 비전과 믿음', reversed: '낙심, 기대 저하, 방향감 흐려짐' },
-      { id: 'maj-18', num: 'XVIII', en: 'The Moon', ko: '달', file: 'RWS_Tarot_18_Moon.jpg', upright: '무의식, 감정의 파도, 불확실성, 꿈과 직감', reversed: '오해 해소, 안개 걷힘, 불안 진정' },
-      { id: 'maj-19', num: 'XIX', en: 'The Sun', ko: '태양', file: 'RWS_Tarot_19_Sun.jpg', upright: '성공, 명랑함, 활력, 축복과 명확한 해답', reversed: '일시적 그늘, 컨디션 저하, 과신 주의' },
-      { id: 'maj-20', num: 'XX', en: 'Judgement', ko: '심판', file: 'RWS_Tarot_20_Judgement.jpg', upright: '각성, 부름, 재평가, 새로운 소명', reversed: '자기비판, 결단 미룸, 망설임' },
-      { id: 'maj-21', num: 'XXI', en: 'The World', ko: '세계', file: 'RWS_Tarot_21_World.jpg', upright: '완성, 성취, 통합, 원만한 마무리와 확장', reversed: '마무리 미완, 한 걸음 부족, 여운' }
-    ];
+  // 쇼핑몰 복사글 정밀 파싱
+  function parseShoppingCopy(raw) {
+    const cleaned = raw
+      .replace(/https?:\/\/\S+/gi, " ")
+      .replace(/\[.*?\]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
 
-    const SUITS = [
-      { key: 'Wands', filePrefix: 'Wands', koSuit: '완드', koElement: '불·열정·행동', uprightBase: '추진력과 열정', revBase: '에너지 소모와 지체' },
-      { key: 'Cups', filePrefix: 'Cups', koSuit: '컵', koElement: '감정·사랑·공감', uprightBase: '감정 교류와 애정', revBase: '감정 동요와 섭섭함' },
-      { key: 'Swords', filePrefix: 'Swords', koSuit: '소드', koElement: '생각·결단·진실', uprightBase: '명쾌한 판단과 소통', revBase: '말실수와 갈등 주의' },
-      { key: 'Pentacles', filePrefix: 'Pents', koSuit: '펜타클', koElement: '현실·물질·성과', uprightBase: '현실적 안정과 결실', revBase: '재정·실무 점검 필요' }
-    ];
+    const lines = raw
+      .split(/\r?\n/)
+      .map(l => l.replace(/https?:\/\/\S+/gi, "").trim())
+      .filter(l => l.length >= 2 && !/^(쿠팡|네이버|공유하기|장바구니|바로구매|리뷰|상품평|배송안내|판매자|문의|신고|찜하기)$/i.test(l));
 
-    const RANKS = [
-      { code: '01', label: 'Ace', ko: '에이스', kw: '새로운 씨앗과 기회' },
-      { code: '02', label: 'Two', ko: '2', kw: '균형과 선택의 기로' },
-      { code: '03', label: 'Three', ko: '3', kw: '협력과 초기 확장' },
-      { code: '04', label: 'Four', ko: '4', kw: '안정과 휴식·정비' },
-      { code: '05', label: 'Five', ko: '5', kw: '시련과 마찰 극복' },
-      { code: '06', label: 'Six', ko: '6', kw: '나눔과 회복·상생' },
-      { code: '07', label: 'Seven', ko: '7', kw: '인내와 전략적 방어' },
-      { code: '08', label: 'Eight', ko: '8', kw: '집중과 빠른 진행' },
-      { code: '09', label: 'Nine', ko: '9', kw: '단단한 경계와 성숙' },
-      { code: '10', label: 'Ten', ko: '10', kw: '국면의 정점과 마무리' },
-      { code: '11', label: 'Page', ko: '시종', kw: '호기심과 새로운 소식' },
-      { code: '12', label: 'Knight', ko: '기사', kw: '적극적 움직임과 돌진' },
-      { code: '13', label: 'Queen', ko: '여왕', kw: '성숙한 수용과 통찰' },
-      { code: '14', label: 'King', ko: '왕', kw: '총괄적 통솔과 확신' }
-    ];
-
-    function buildFull78Deck() {
-      const deck = MAJOR_ARCANA.map(m => ({
-        id: m.id,
-        arcana: '메이저 아르카나',
-        num: m.num,
-        nameEn: m.en,
-        nameKo: m.num + '. ' + m.ko,
-        img: COMMONS_FILEPATH + encodeURIComponent(m.file) + '?width=320',
-        keywords: m.upright.split(',').slice(0, 3).map(s => s.trim()).join(' · '),
-        uprightMeaning: m.ko + ' (' + m.en + ') 정방향: ' + m.upright + '.',
-        reversedMeaning: m.ko + ' (' + m.en + ') 역방향: ' + m.reversed + '.'
-      }));
-
-      for (const suit of SUITS) {
-        for (const rank of RANKS) {
-          const id = 'min-' + suit.key.toLowerCase() + '-' + rank.code;
-          const nameEn = rank.label + ' of ' + suit.key;
-          const nameKo = suit.koSuit + ' ' + rank.ko;
-          const fileName = suit.filePrefix + rank.code + '.jpg';
-          deck.push({
-            id: id,
-            arcana: '마이너 아르카나 (' + suit.koElement + ')',
-            num: rank.ko,
-            nameEn: nameEn,
-            nameKo: nameKo,
-            img: COMMONS_FILEPATH + encodeURIComponent(fileName) + '?width=320',
-            keywords: rank.kw + ' · ' + suit.koSuit,
-            uprightMeaning: nameKo + ' (' + nameEn + ') 정방향: ' + rank.kw + '을 바탕으로 ' + suit.uprightBase + '이 자연스럽게 이어집니다.',
-            reversedMeaning: nameKo + ' (' + nameEn + ') 역방향: ' + rank.kw + '의 흐름 속에서 ' + suit.revBase + '을 살필 시점입니다.'
-          });
-        }
-      }
-      return deck;
-    }
-
-    function buildCardArtworkHtml(card, isRev, large) {
-      const rotClass = isRev ? 'is-reversed' : '';
-      return (
-        '<img src="' + card.img + '" alt="' + card.nameKo + '" loading="eager" referrerpolicy="no-referrer" class="' + rotClass + '" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';" />' +
-        '<div class="hidden w-full h-full flex-col items-center justify-center p-2 text-center bg-gradient-to-b from-[#FFFDF8] to-[#F7F3FC]">' +
-          '<span class="font-display ' + (large ? 'text-sm' : 'text-xs') + ' font-bold text-[#964F5B]">' + card.num + '</span>' +
-          '<span class="' + (large ? 'text-xs' : 'text-[10px]') + ' font-bold text-[#2D2430] leading-tight mt-1">' + card.nameKo + '</span>' +
-          '<span class="' + (large ? 'text-[11px]' : 'text-[9px]') + ' text-[#6B5E70] leading-tight mt-0.5">' + card.nameEn + '</span>' +
-        '</div>'
-      );
-    }
-
-    const FULL_78_DECK = buildFull78Deck();
-    const DECK_MAP_BY_ID = new Map(FULL_78_DECK.map(c => [c.id, c]));
-
-    const STORAGE_KEY = 'arcana_live_state_v2026_11';
-    const CHAT_SYNC_PREFIX = 'arcana_room_chat_sync_v1_';
-    const TABLE_CAST_PREFIX = 'arcana_room_table_cast_v1_';
-    const ADMIN_PIN = '1984';
-
-    const DEFAULT_STATE = {
-      currentUser: null,
-      depositAccountInfo: '',
-      users: [
-        { id: '00000000-0000-4000-8000-000000000001', name: '유진 대표', email: 'ceo@arcanalave.kr', password: '', role: 'admin', coins: 1000, specialty: '총괄 운영', bank: '등록 완료' },
-        { id: '00000000-0000-4000-8000-000000000002', name: '루나 타로', email: 'luna@arcanalave.kr', password: '1234', role: 'counselor', coins: 0, specialty: '연애·재회·속마음', bank: '카카오뱅크 3333-01-987654 (루나)' },
-        { id: '00000000-0000-4000-8000-000000000003', name: '하늘빛 내담자', email: 'sky@arcanalave.kr', password: '1234', role: 'client', coins: 0, specialty: '', bank: '' }
-      ],
-      rooms: [],
-      ceoRevenueCoins: 0,
-      chargeRequests: [],
-      settlements: [],
-      chats: {}
-    };
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        const parsed = JSON.parse(raw);
-        const cleanRooms = Array.isArray(parsed.rooms)
-          ? parsed.rooms.filter(r => r && r.id !== 'room-1' && r.id !== 'room-2')
-          : [];
-        const cleanChats = { ...(parsed.chats || {}) };
-        delete cleanChats['room-1'];
-        delete cleanChats['room-2'];
-        return {
-          ...structuredClone(DEFAULT_STATE),
-          ...parsed,
-          rooms: cleanRooms,
-          chats: cleanChats
-        };
-      } catch (err) {
-        return structuredClone(DEFAULT_STATE);
+    let title = "";
+    for (const l of lines) {
+      if (!/^[0-9,.\s원%]+$/.test(l) && !/(무료배송|로켓배송|도착보장|카드할인|쿠폰적용)/.test(l) && l.length >= 4) {
+        title = l.slice(0, 42);
+        break;
       }
     }
 
-    function normalizeRoomRow(row) {
-      return {
-        id: row.id,
-        title: row.title,
-        hostName: row.host_name || row.hostName || '타로 리더',
-        hostId: row.host_id || row.hostId || '',
-        category: row.category || '종합 타로',
-        price: Number(row.price ?? 50),
-        uprightOnly: Boolean(row.upright_only ?? row.uprightOnly),
-        bgStyle: row.bg_style || row.bgStyle || 'linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%)',
-        bgImage: row.bg_image || row.bgImage || ''
+    const discountMatch = cleaned.match(/(\d{1,2})\s*%/);
+    const priceMatches = [...cleaned.matchAll(/(\d{1,3}(?:,\d{3})+)\s*원/g)].map(m => ({
+      str: m[1] + "원",
+      num: Number(m[1].replace(/,/g, ""))
+    })).filter(p => p.num >= 500);
+
+    let priceStr = "";
+    if (priceMatches.length > 0) {
+      priceMatches.sort((a, b) => a.num - b.num);
+      const lowest = priceMatches[0].str;
+      priceStr = discountMatch ? `${discountMatch[1]}% 특가 ${lowest}` : lowest;
+    } else if (discountMatch) {
+      priceStr = `${discountMatch[1]}% 특별 할인`;
+    }
+
+    const benefitKeywords = ["로켓배송", "무료배송", "오늘출발", "내일도착", "카드할인", "쿠폰할인", "사은품증정", "무료반품", "적립혜택"];
+    const foundBenefits = benefitKeywords.filter(k => cleaned.includes(k));
+    const benefitStr = foundBenefits.slice(0, 2).join(" · ");
+
+    const specCandidates = lines
+      .filter(l => l !== title && l.length >= 4 && l.length <= 34 && !/^\d[\d,.\s원%]*$/.test(l))
+      .slice(0, 3);
+
+    state.title = title;
+    state.price = priceStr;
+    state.benefit = benefitStr;
+    state.points = [
+      specCandidates[0] || "",
+      specCandidates[1] || "",
+      specCandidates[2] || ""
+    ];
+
+    buildScenesFromFields();
+    syncInputsFromState();
+  }
+
+  function buildScenesFromFields() {
+    const t = state.title || "이 상품";
+    const p = state.price ? `지금 ${state.price} 조건으로` : "지금 가장 좋은 조건으로";
+    const b = state.benefit ? `${state.benefit} 혜택까지 챙기세요.` : "실사용 만족도가 높은 핵심 포인트만 모았습니다.";
+    const p1 = state.points[0] || "디테일한 마감과 실용적인 구성";
+    const p2 = state.points[1] || "매일 쓰기 편한 직관적인 사용감";
+    const p3 = state.points[2] || "가성비와 활용도를 동시에 잡은 선택";
+
+    state.scenes = [
+      `요즘 많이 찾는 ${t}, 전체 모습부터 빠르게 보여드릴게요.`,
+      `첫 번째 포인트, ${p1}이 돋보입니다.`,
+      `두 번째로 ${p2}, 여기에 ${p3}까지 갖췄습니다.`,
+      `${p} 만나보실 수 있고, ${b}`,
+      `품절 전에 아래 링크에서 상세 옵션을 바로 확인해 보세요!`
+    ];
+  }
+
+  document.getElementById("btnRebuildScript").addEventListener("click", () => {
+    buildScenesFromFields();
+    recalcSceneDurations();
+    renderSceneInputs();
+    drawFrame(state.currentScene, 0.5, performance.now());
+  });
+
+  // 클립보드 원터치 분석
+  document.getElementById("btnClipboardPaste").addEventListener("click", async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text || !text.trim()) {
+        document.getElementById("pasteModal").classList.add("open");
+        return;
+      }
+      parseShoppingCopy(text);
+    } catch (e) {
+      document.getElementById("pasteModal").classList.add("open");
+    }
+  });
+
+  document.getElementById("btnOpenPasteModal").addEventListener("click", () => {
+    document.getElementById("pasteModal").classList.add("open");
+  });
+  document.getElementById("btnClosePasteModal").addEventListener("click", () => {
+    document.getElementById("pasteModal").classList.remove("open");
+  });
+  document.getElementById("btnApplyRawPaste").addEventListener("click", () => {
+    const val = document.getElementById("rawPasteArea").value;
+    if (val.trim()) parseShoppingCopy(val);
+    document.getElementById("pasteModal").classList.remove("open");
+  });
+
+  // 사진 업로드 & 썸네일
+  const filePhotos = document.getElementById("filePhotos");
+  const fileSinglePhoto = document.getElementById("fileSinglePhoto");
+  const thumbRow = document.getElementById("thumbRow");
+
+  document.getElementById("btnAddPhotos").addEventListener("click", () => filePhotos.click());
+  document.getElementById("btnReplaceScenePhoto").addEventListener("click", () => fileSinglePhoto.click());
+
+  function loadImageFile(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.src = e.target.result;
       };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function loadImageFromDataUrl(dataUrl) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = dataUrl;
+    });
+  }
+
+  filePhotos.addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 5);
+    if (!files.length) return;
+    const loaded = await Promise.all(files.map(loadImageFile));
+    state.images = [...loaded];
+    state.originalImages = [...loaded];
+    state.aiRestoredFlags = loaded.map(() => false);
+    renderThumbs();
+    drawFrame(state.currentScene, 0.5, performance.now());
+    filePhotos.value = "";
+  });
+
+  fileSinglePhoto.addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const img = await loadImageFile(file);
+    if (state.images.length === 0) {
+      state.images = [img];
+      state.originalImages = [img];
+      state.aiRestoredFlags = [false];
+    } else {
+      while (state.images.length <= state.currentScene) {
+        state.images.push(state.images[0]);
+        state.originalImages.push(state.originalImages[0]);
+        state.aiRestoredFlags.push(false);
+      }
+      state.images[state.currentScene] = img;
+      state.originalImages[state.currentScene] = img;
+      state.aiRestoredFlags[state.currentScene] = false;
+    }
+    renderThumbs();
+    drawFrame(state.currentScene, 0.5, performance.now());
+    fileSinglePhoto.value = "";
+  });
+
+  function renderThumbs() {
+    thumbRow.innerHTML = "";
+    state.images.forEach((img, idx) => {
+      const wrap = document.createElement("div");
+      wrap.className = "thumb-wrap";
+      const el = document.createElement("img");
+      el.src = img.src;
+      el.className = "thumb" + (idx === state.currentScene ? " active" : "");
+      el.onclick = () => selectScene(idx);
+      wrap.appendChild(el);
+      if (state.aiRestoredFlags[idx]) {
+        const badge = document.createElement("span");
+        badge.className = "thumb-badge";
+        badge.textContent = "AI복원";
+        wrap.appendChild(badge);
+      }
+      thumbRow.appendChild(wrap);
+    });
+  }
+
+  // AI 상품 전체 모습 복원 (Outpainting)
+  const btnAiOutpaint = document.getElementById("btnAiOutpaint");
+  const btnRevertOriginal = document.getElementById("btnRevertOriginal");
+
+  // 원본 사진을 중앙에 축소 배치하고 외곽 패딩을 준 캔버스 데이터 생성 (AI Outpainting 입력용)
+  function createPaddedOutpaintInput(img) {
+    const size = 1024;
+    const off = document.createElement("canvas");
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext("2d");
+
+    // 배경을 원본 이미지 블러 확장으로 채워 AI가 자연스럽게 이어 그리도록 유도
+    octx.save();
+    octx.filter = "blur(28px) brightness(0.85)";
+    const coverScale = Math.max(size / img.width, size / img.height) * 1.1;
+    octx.drawImage(img, (size - img.width * coverScale) / 2, (size - img.height * coverScale) / 2, img.width * coverScale, img.height * coverScale);
+    octx.restore();
+
+    // 원본 상품을 중앙 68% 영역에 배치해 사방 여백 확보
+    const targetBox = size * 0.68;
+    const fitScale = Math.min(targetBox / img.width, targetBox / img.height);
+    const dw = img.width * fitScale;
+    const dh = img.height * fitScale;
+    octx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+
+    return off.toDataURL("image/jpeg", 0.92).split(",")[1];
+  }
+
+  // API 키 없을 때 로컬 스마트 외곽 확장 스튜디오 이미지 생성
+  function createSmartExpandedStudioImage(img) {
+    const size = 1080;
+    const off = document.createElement("canvas");
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext("2d");
+
+    // 외곽 색상 샘플링 기반 스튜디오 배경
+    octx.save();
+    octx.filter = "blur(45px) brightness(0.75) saturate(1.1)";
+    const coverScale = Math.max(size / img.width, size / img.height) * 1.25;
+    octx.drawImage(img, (size - img.width * coverScale) / 2, (size - img.height * coverScale) / 2, img.width * coverScale, img.height * coverScale);
+    octx.restore();
+
+    // 스튜디오 비네팅 및 하단 테이블 그라데이션
+    const grad = octx.createRadialGradient(size / 2, size / 2, size * 0.15, size / 2, size / 2, size * 0.72);
+    grad.addColorStop(0, "rgba(255,255,255,0.06)");
+    grad.addColorStop(1, "rgba(10,14,22,0.55)");
+    octx.fillStyle = grad;
+    octx.fillRect(0, 0, size, size);
+
+    // 원본 상품 전체 모습을 중앙 76% 영역에 완전 보존 배치
+    const fitScale = Math.min((size * 0.76) / img.width, (size * 0.76) / img.height);
+    const dw = img.width * fitScale;
+    const dh = img.height * fitScale;
+    octx.save();
+    octx.shadowColor = "rgba(0,0,0,0.45)";
+    octx.shadowBlur = 32;
+    octx.shadowOffsetY = 16;
+    octx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    octx.restore();
+
+    return off.toDataURL("image/png");
+  }
+
+  btnAiOutpaint.addEventListener("click", async () => {
+    if (state.images.length === 0) {
+      aiImageStatus.innerHTML = `⚠️ 먼저 <b>[🖼️ 사진 올리기]</b>로 상품 사진을 1장 이상 등록해 주세요.`;
+      return;
     }
 
-    const app = {
-      state: loadState(),
-      registerRole: 'client',
-      socialProvider: 'kakao',
-      selectedChargeAmount: 100,
-      selectedBgStyle: 'linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%)',
-      selectedBgImage: '',
-      currentRoomId: null,
-      spreadCount: 3,
-      drawnCards: [],
-      availableDeck: [],
-      activeDetailIndex: null,
-      deferredInstallPrompt: null,
-      roomsChannel: null,
-      chatChannel: null,
-      liveSyncTimer: null,
-      _lastTableTs: 0,
-      dbStatusSummary: '확인 전',
-      _ptrStartY: 0,
-      _ptrPulling: false,
-      _ptrReady: false,
+    const idx = Math.min(state.currentScene, state.images.length - 1);
+    const srcImg = state.originalImages[idx] || state.images[idx];
+    const apiKey = inpGeminiKey.value.trim();
 
-      save() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
-      },
+    btnAiOutpaint.disabled = true;
+    btnAiOutpaint.textContent = "⏳ AI 전체 모습 복원 중...";
 
-      setDbStatus(msg) {
-        this.dbStatusSummary = msg;
-        const el = document.getElementById('dbStatusText');
-        if (el) el.textContent = msg;
-      },
+    try {
+      if (apiKey) {
+        aiImageStatus.innerHTML = `🪄 <b>Gemini AI 이미지 복원 엔진 가동 중...</b> 잘린 상품의 외곽과 전체 형태를 자연스럽게 생성하고 있습니다.`;
+        const base64Img = createPaddedOutpaintInput(srcImg);
+        const promptText = `Zoom out and seamlessly outpaint the product in the center so the entire product is fully visible from head to toe without any cropped edges. Keep the exact product design, colors, logos, and realistic photographic texture completely faithful to the original item, placed cleanly in a bright commercial studio setting.`;
 
-      toast(msg) {
-        const box = document.getElementById('toastBox');
-        const txt = document.getElementById('toastMsg');
-        txt.textContent = msg;
-        box.classList.remove('opacity-0', '-translate-y-2');
-        box.classList.add('opacity-100', 'translate-y-0');
-        clearTimeout(this._toastTimer);
-        this._toastTimer = setTimeout(() => {
-          box.classList.remove('opacity-100', 'translate-y-0');
-          box.classList.add('opacity-0', '-translate-y-2');
-        }, 2600);
-      },
-
-      isStandaloneMode() {
-        return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      },
-
-      openInstallGuideModal() {
-        const modal = document.getElementById('installGuideModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      },
-
-      closeInstallGuideModal() {
-        const modal = document.getElementById('installGuideModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      },
-
-      async triggerAppInstall() {
-        if (this.isStandaloneMode()) {
-          this.toast('이미 앱(홈 화면)으로 실행 중입니다.');
-          return;
-        }
-        if (this.deferredInstallPrompt) {
-          this.deferredInstallPrompt.prompt();
-          const { outcome } = await this.deferredInstallPrompt.userChoice;
-          this.deferredInstallPrompt = null;
-          if (outcome === 'accepted') {
-            this.toast('📲 아르카나 라이브 앱 설치가 시작되었습니다.');
-          } else {
-            this.openInstallGuideModal();
-          }
-          return;
-        }
-        this.openInstallGuideModal();
-      },
-
-      copyAppLink() {
-        const url = window.location.href.startsWith('http')
-          ? window.location.href
-          : 'https://majestic-swan-9cefb4.netlify.app';
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(url).catch(() => {});
-        }
-        this.toast("✨ '아르카나 라이브 링크' 주소가 복사되었습니다");
-      },
-
-      openAuthTab(mode) {
-        this.switchAuthMode(mode);
-        document.getElementById('authCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      },
-
-      switchAuthMode(mode) {
-        const isLogin = mode === 'login';
-        document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
-        document.getElementById('registerForm').classList.toggle('hidden', isLogin);
-        document.getElementById('tabLoginBtn').className = isLogin
-          ? 'py-2 rounded-xl text-xs font-bold bg-white text-[#964F5B] shadow-sm transition'
-          : 'py-2 rounded-xl text-xs font-bold text-[#6B5E70] transition';
-        document.getElementById('tabRegisterBtn').className = !isLogin
-          ? 'py-2 rounded-xl text-xs font-bold bg-white text-[#964F5B] shadow-sm transition'
-          : 'py-2 rounded-xl text-xs font-bold text-[#6B5E70] transition';
-      },
-
-      selectRegisterRole(role) {
-        this.registerRole = role;
-        const isCounselor = role === 'counselor';
-        document.getElementById('counselorExtraFields').classList.toggle('hidden', !isCounselor);
-        document.getElementById('roleClientBtn').className = !isCounselor
-          ? 'py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]'
-          : 'py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#6B5E70]';
-        document.getElementById('roleCounselorBtn').className = isCounselor
-          ? 'py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]'
-          : 'py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#6B5E70]';
-      },
-
-      async handleEmailLogin(e) {
-        e.preventDefault();
-        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-        const pw = document.getElementById('loginPassword').value.trim();
-
-        await this.loadUsersFromCloud();
-        const found = this.state.users.find(u => (u.email || '').toLowerCase() === email);
-        if (!found) {
-          this.toast('등록된 이메일이 없습니다. 정식 회원가입을 먼저 진행해 주세요.');
-          return;
-        }
-        if (found.password && found.password !== pw) {
-          this.toast('비밀번호를 다시 확인해 주세요.');
-          return;
-        }
-        this.loginAsUser(found);
-      },
-
-      async handleRegister(e) {
-        e.preventDefault();
-        const nickname = document.getElementById('regNickname').value.trim();
-        const email = document.getElementById('regEmail').value.trim().toLowerCase();
-        const pw = document.getElementById('regPassword').value.trim();
-        const specialty = document.getElementById('regSpecialty').value.trim() || '종합 타로';
-        const bank = document.getElementById('regBank').value.trim() || '정산 계좌 등록 예정';
-
-        if (!nickname || !email || !pw) return;
-
-        const existing = this.state.users.find(u => (u.email || '').toLowerCase() === email);
-        if (existing) {
-          this.toast('이미 가입된 이메일입니다. 로그인해 주세요.');
-          this.switchAuthMode('login');
-          document.getElementById('loginEmail').value = email;
-          return;
-        }
-
-        const newUser = {
-          id: generateUuid(),
-          name: nickname,
-          email,
-          password: pw,
-          role: this.registerRole,
-          coins: 0,
-          specialty: this.registerRole === 'counselor' ? specialty : '',
-          bank: this.registerRole === 'counselor' ? bank : ''
-        };
-
-        this.state.users.push(newUser);
-        this.save();
-        await this.syncUserToCloud(newUser);
-        this.toast('✨ ' + nickname + '님, 회원가입이 완료되었습니다. (시작 코인: 0 MC)');
-        this.loginAsUser(newUser);
-      },
-
-      openSocialModal(provider) {
-        this.socialProvider = provider;
-        document.getElementById('socialModalTitle').textContent =
-          provider === 'kakao' ? '💛 카카오 원터치 로그인' : '🔴 구글 원터치 로그인';
-        const modal = document.getElementById('socialModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      },
-
-      closeSocialModal() {
-        const modal = document.getElementById('socialModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      },
-
-      async confirmSocialLogin() {
-        const agreed = document.getElementById('socialAgreeCheck').checked;
-        if (!agreed) {
-          this.toast('필수 약관 동의 후 진행할 수 있습니다.');
-          return;
-        }
-        const nick = document.getElementById('socialNicknameInput').value.trim() || '오팔내담자';
-        const role = document.getElementById('socialRoleSelect').value;
-        const email = this.socialProvider + '_' + Date.now() + '@social.arcanalave.kr';
-
-        const user = {
-          id: generateUuid(),
-          name: nick,
-          email,
-          password: '',
-          role,
-          coins: 0,
-          specialty: role === 'counselor' ? '연애·속마음·운세' : '',
-          bank: role === 'counselor' ? '소셜 간편 정산 등록' : ''
-        };
-
-        this.state.users.push(user);
-        this.save();
-        await this.syncUserToCloud(user);
-        this.closeSocialModal();
-        this.loginAsUser(user);
-      },
-
-      openAdminPinModal() {
-        document.getElementById('adminPinInput').value = '';
-        const modal = document.getElementById('adminPinModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      },
-
-      closeAdminPinModal() {
-        const modal = document.getElementById('adminPinModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      },
-
-      async verifyAdminPin(e) {
-        e.preventDefault();
-        const pin = document.getElementById('adminPinInput').value.trim();
-        if (pin !== ADMIN_PIN) {
-          this.toast('관리자 PIN 번호가 일치하지 않습니다.');
-          return;
-        }
-        this.closeAdminPinModal();
-        const ceo = this.state.users.find(u => u.role === 'admin') || {
-          id: '00000000-0000-4000-8000-000000000001',
-          name: '유진 대표',
-          email: 'ceo@arcanalave.kr',
-          role: 'admin',
-          coins: 1000
-        };
-        this.loginAsUser(ceo);
-        await this.openAdminConsole();
-      },
-
-      loginAsUser(user) {
-        this.state.currentUser = user.id;
-        this.save();
-        document.getElementById('authScreen').classList.add('hidden');
-        document.getElementById('roomView').classList.add('hidden');
-        document.getElementById('lobbyView').classList.remove('hidden');
-        this.renderLobby();
-        this.refreshRoomsFromCloud(false);
-        this.subscribeRoomsRealtime();
-        this.toast(user.name + '님, 환영합니다.');
-      },
-
-      async cleanupCounselorRoomsOnLeave(user) {
-        if (!user || (user.role !== 'counselor' && user.role !== 'admin')) return;
-        const removableRooms = (this.state.rooms || []).filter(r =>
-          (r.hostId && r.hostId === user.id) || (r.hostName && r.hostName === user.name)
-        );
-        if (removableRooms.length === 0) return;
-
-        const removableIds = new Set(removableRooms.map(r => r.id));
-        this.state.rooms = (this.state.rooms || []).filter(r => !removableIds.has(r.id));
-        removableIds.forEach(id => {
-          if (this.state.chats && this.state.chats[id]) {
-            delete this.state.chats[id];
-          }
-          localStorage.removeItem(CHAT_SYNC_PREFIX + id);
-          localStorage.removeItem(TABLE_CAST_PREFIX + id);
-        });
-        this.save();
-
-        if (supabaseClient) {
-          for (const id of removableIds) {
-            try {
-              await supabaseClient.from('rooms').delete().eq('id', id);
-              await supabaseClient.from('room_chats').delete().eq('room_id', id);
-            } catch (err) {}
-          }
-        }
-      },
-
-      async logout() {
-        const leavingUser = this.getCurrentUser();
-        if (this.currentRoomId && leavingUser) {
-          await this.pushChatMessage({
-            sender: '시스템',
-            senderRole: 'system',
-            msgType: 'notice',
-            text: leavingUser.name + '님이 퇴장하셨습니다.',
-            time: this.formatNowTime()
-          }, true);
-        }
-        await this.cleanupCounselorRoomsOnLeave(leavingUser);
-        this.stopRoomAutoSync();
-        this.state.currentUser = null;
-        this.currentRoomId = null;
-        this.save();
-        document.getElementById('lobbyView').classList.add('hidden');
-        document.getElementById('roomView').classList.add('hidden');
-        document.getElementById('authScreen').classList.remove('hidden');
-        this.toast('로그아웃되었습니다.');
-      },
-
-      getCurrentUser() {
-        return this.state.users.find(u => u.id === this.state.currentUser) || null;
-      },
-
-      isClientUser() {
-        const u = this.getCurrentUser();
-        return !u || u.role === 'client';
-      },
-
-      applyRoomRoleLayout() {
-        const isClient = this.isClientUser();
-        const fanSec = document.getElementById('clientFanDeckSection');
-        const deckBtn = document.getElementById('clientSpreadDeckBtn');
-        const clearBtn = document.getElementById('clientClearBoardBtn');
-        const spreadCtrl = document.getElementById('clientSpreadControls');
-        const guideEl = document.getElementById('spreadGuideText');
-
-        if (fanSec) fanSec.classList.toggle('hidden', !isClient);
-        if (deckBtn) deckBtn.classList.toggle('hidden', !isClient);
-        if (clearBtn) clearBtn.classList.toggle('hidden', !isClient);
-        if (spreadCtrl) spreadCtrl.classList.toggle('hidden', !isClient);
-        if (guideEl) {
-          guideEl.textContent = isClient
-            ? (this.spreadCount + '장 스프레드 (' + this.drawnCards.length + '/' + this.spreadCount + '장 선택됨)')
-            : '내담자가 뽑은 카드가 실시간으로 표시됩니다.';
-        }
-      },
-
-      isRoomCounselorOnline(room) {
-        const user = this.getCurrentUser();
-        if (!user) return false;
-        const isStaff = user.role === 'counselor' || user.role === 'admin';
-        if (!isStaff) return false;
-        const matchesHost =
-          (room.hostId && room.hostId === user.id) ||
-          (room.hostName && room.hostName === user.name);
-        if (matchesHost) return true;
-        if (this.currentRoomId === room.id && isStaff) return true;
-        return false;
-      },
-
-      saveDepositAccount() {
-        const input = document.getElementById('adminDepositAccountInput');
-        if (!input) return;
-        const val = input.value.trim();
-        this.state.depositAccountInfo = val;
-        this.save();
-        this.renderDepositAccountDisplay();
-        this.toast(val ? '🏦 입금 계좌 안내가 저장되었습니다.' : '입금 계좌 안내가 초기화되었습니다.');
-      },
-
-      renderDepositAccountDisplay() {
-        const displayEl = document.getElementById('chargeDepositAccountDisplay');
-        if (!displayEl) return;
-        const info = (this.state.depositAccountInfo || '').trim();
-        displayEl.textContent = info || '관리자 콘솔에서 입금 계좌를 등록해 주세요.';
-      },
-
-      openCoinChargeModal() {
-        const user = this.getCurrentUser();
-        if (!user) {
-          this.toast('로그인 후 코인 충전을 신청할 수 있습니다.');
-          return;
-        }
-        this.selectChargeCoins(this.selectedChargeAmount || 100);
-        this.renderDepositAccountDisplay();
-        document.getElementById('chargeDepositorInput').value = user.name || '';
-        const modal = document.getElementById('coinChargeModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      },
-
-      closeCoinChargeModal() {
-        const modal = document.getElementById('coinChargeModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      },
-
-      selectChargeCoins(amount) {
-        this.selectedChargeAmount = amount;
-        document.querySelectorAll('.charge-pkg-btn').forEach(btn => {
-          const active = Number(btn.dataset.charge) === amount;
-          btn.className = active
-            ? 'charge-pkg-btn py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]'
-            : 'charge-pkg-btn py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]';
-        });
-        const krw = amount * 100;
-        const summaryEl = document.getElementById('chargeSummaryText');
-        if (summaryEl) {
-          summaryEl.innerHTML = '선택 금액: <strong>' + amount + ' MC = ' + krw.toLocaleString() + '원</strong>';
-        }
-      },
-
-      submitCoinChargeRequest(e) {
-        e.preventDefault();
-        const user = this.getCurrentUser();
-        if (!user) return;
-        const depositor = document.getElementById('chargeDepositorInput').value.trim();
-        if (!depositor) return;
-
-        const amount = this.selectedChargeAmount || 100;
-        const krw = amount * 100;
-        if (!Array.isArray(this.state.chargeRequests)) {
-          this.state.chargeRequests = [];
-        }
-
-        this.state.chargeRequests.unshift({
-          id: 'chg-' + Date.now(),
-          userId: user.id,
-          userName: user.name,
-          depositorName: depositor,
-          coins: amount,
-          krw,
-          status: 'pending',
-          createdAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
-        });
-        this.save();
-        this.closeCoinChargeModal();
-        this.toast('✨ ' + amount + ' MC (' + krw.toLocaleString() + '원) 충전 신청이 접수되었습니다.');
-      },
-
-      approveChargeRequest(reqId) {
-        if (!Array.isArray(this.state.chargeRequests)) return;
-        const req = this.state.chargeRequests.find(r => r.id === reqId);
-        if (!req || req.status === 'approved') return;
-
-        req.status = 'approved';
-        const targetUser = this.state.users.find(u => u.id === req.userId || u.name === req.userName);
-        if (targetUser) {
-          targetUser.coins = Math.round((Number(targetUser.coins || 0) + Number(req.coins || 0)) * 10) / 10;
-          this.syncUserToCloud(targetUser);
-        }
-
-        this.save();
-        this.renderAdminConsole();
-
-        const me = this.getCurrentUser();
-        if (me) {
-          document.getElementById('lobbyCoinBalance').textContent = me.coins;
-          document.getElementById('roomCoinBalance').textContent = me.coins;
-        }
-        this.toast('🪙 ' + req.userName + '님에게 ' + req.coins + ' MC 충전 승인 완료!');
-      },
-
-      async syncUserToCloud(user) {
-        if (!supabaseClient || !user) return;
-        try {
-          const dbId = isValidUuid(user.id) ? user.id : generateUuid();
-          if (dbId !== user.id) {
-            const oldId = user.id;
-            user.id = dbId;
-            if (this.state.currentUser === oldId) this.state.currentUser = dbId;
-            this.save();
-          }
-          await supabaseClient.from('profiles').upsert([{
-            id: dbId,
-            email: user.email || (dbId + '@arcanalave.kr'),
-            nickname: user.name,
-            role: user.role || 'client',
-            coins: Number(user.coins ?? 0),
-            specialty: user.specialty || '',
-            bank: user.bank || ''
-          }], { onConflict: 'id' });
-        } catch (err) {}
-      },
-
-      async loadUsersFromCloud() {
-        if (supabaseClient) {
-          try {
-            const { data, error } = await supabaseClient.from('profiles').select('*');
-            if (!error && Array.isArray(data) && data.length > 0) {
-              const map = new Map(this.state.users.map(u => [u.id, u]));
-              data.forEach(row => {
-                const id = row.id;
-                const name = row.nickname || row.name || (row.email ? row.email.split('@')[0] : '회원');
-                const existing = map.get(id) || {};
-                const inferredRole = row.role || existing.role || (name.includes('유진') ? 'admin' : 'client');
-                map.set(id, {
-                  id,
-                  name,
-                  email: row.email || existing.email || '',
-                  password: existing.password || '',
-                  role: inferredRole,
-                  coins: Number(row.coins ?? existing.coins ?? 0),
-                  specialty: row.specialty || existing.specialty || '',
-                  bank: row.bank || existing.bank || ''
-                });
-              });
-              this.state.users = Array.from(map.values());
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inlineData: { mimeType: "image/jpeg", data: base64Img } }
+              ]
+            }],
+            generationConfig: {
+              responseModalities: ["IMAGE"]
             }
-          } catch (err) {}
-        }
-
-        (this.state.rooms || []).forEach(room => {
-          const hostName = (room.hostName || '').trim();
-          if (!hostName) return;
-          const alreadyExists = this.state.users.some(u =>
-            (room.hostId && u.id === room.hostId) || u.name === hostName
-          );
-          if (!alreadyExists) {
-            const recoveredUser = {
-              id: isValidUuid(room.hostId) ? room.hostId : generateUuid(),
-              name: hostName,
-              email: 'counselor_' + Date.now().toString().slice(-4) + '@arcanalave.kr',
-              password: '',
-              role: 'counselor',
-              coins: 0,
-              specialty: room.category || '종합 타로',
-              bank: '정산 계좌 등록 예정'
-            };
-            this.state.users.push(recoveredUser);
-            this.syncUserToCloud(recoveredUser);
-          }
+          })
         });
 
-        this.save();
-      },
-
-      subscribeRoomsRealtime() {
-        if (!supabaseClient || this.roomsChannel) return;
-        try {
-          this.roomsChannel = supabaseClient
-            .channel('rooms-realtime-channel')
-            .on(
-              'postgres_changes',
-              { event: '*', schema: 'public', table: 'rooms' },
-              (payload) => {
-                if (payload.eventType === 'INSERT' && payload.new) {
-                  const incoming = normalizeRoomRow(payload.new);
-                  const exists = this.state.rooms.some(r => r.id === incoming.id);
-                  if (!exists) {
-                    this.state.rooms.unshift(incoming);
-                    if (!this.state.chats[incoming.id]) {
-                      this.state.chats[incoming.id] = [
-                        { sender: '시스템', senderRole: 'system', msgType: 'notice', text: "'" + incoming.title + "' 리딩룸이 열렸습니다.", time: '방금 전' }
-                      ];
-                    }
-                    this.save();
-                    if (!document.getElementById('lobbyView').classList.contains('hidden')) {
-                      this.renderLobby();
-                    }
-                    this.toast("✨ 새 상담실 '" + incoming.title + "'이 열렸습니다.");
-                  }
-                } else if (payload.eventType === 'UPDATE' && payload.new) {
-                  const updated = normalizeRoomRow(payload.new);
-                  this.state.rooms = this.state.rooms.map(r => (r.id === updated.id ? { ...r, ...updated } : r));
-                  this.save();
-                  if (!document.getElementById('lobbyView').classList.contains('hidden')) {
-                    this.renderLobby();
-                  }
-                } else if (payload.eventType === 'DELETE' && payload.old && payload.old.id) {
-                  this.state.rooms = this.state.rooms.filter(r => r.id !== payload.old.id);
-                  this.save();
-                  if (!document.getElementById('lobbyView').classList.contains('hidden')) {
-                    this.renderLobby();
-                  }
-                  if (this.currentRoomId === payload.old.id) {
-                    this.exitRoomToLobby();
-                    this.toast('상담사가 퇴장하여 리딩룸이 종료되었습니다.');
-                  }
-                }
-              }
-            )
-            .subscribe();
-        } catch (err) {}
-      },
-
-      async refreshRoomsFromCloud(showNotice = false) {
-        const hostName = window.location.hostname || 'local';
-        if (!supabaseClient) {
-          this.setDbStatus('[' + hostName + '] ❌ Supabase 미연결');
-          this.renderLobby();
-          if (showNotice) this.toast(this.dbStatusSummary);
-          return;
-        }
-        try {
-          const { data, error } = await supabaseClient
-            .from('rooms')
-            .select('*')
-            .order('created_at', { ascending: false });
-
-          if (error) {
-            this.setDbStatus('[' + hostName + '] ❌ 조회오류: ' + error.message);
-            this.renderLobby();
-            if (showNotice) this.toast(this.dbStatusSummary);
-            return;
-          }
-
-          const rows = Array.isArray(data) ? data : [];
-          const cloudRooms = rows
-            .map(normalizeRoomRow)
-            .filter(r => r.id !== 'room-1' && r.id !== 'room-2');
-          this.state.rooms = cloudRooms;
-          this.save();
-          this.setDbStatus('[' + hostName + '] ✅ 공용DB 방 ' + cloudRooms.length + '개');
-          this.renderLobby();
-
-          if (showNotice) {
-            this.toast('[' + hostName + '] 공용 DB 방 ' + cloudRooms.length + '개 확인 완료');
-          }
-        } catch (err) {
-          this.setDbStatus('[' + hostName + '] ❌ 통신오류: ' + (err.message || err));
-          if (showNotice) this.toast(this.dbStatusSummary);
-        }
-      },
-
-      setupPullToRefresh() {
-        const ptrBox = document.getElementById('ptrIndicator');
-        const ptrIcon = document.getElementById('ptrIcon');
-        const ptrText = document.getElementById('ptrText');
-        const lobbyEl = document.getElementById('lobbyView');
-        const threshold = 78;
-
-        const resetPtr = () => {
-          this._ptrPulling = false;
-          this._ptrReady = false;
-          if (lobbyEl) lobbyEl.style.transform = '';
-          if (ptrBox) {
-            ptrBox.classList.add('opacity-0', '-translate-y-4');
-            ptrBox.classList.remove('opacity-100', 'translate-y-0');
-          }
-        };
-
-        window.addEventListener('touchstart', (e) => {
-          if (!lobbyEl || lobbyEl.classList.contains('hidden')) return;
-          if (window.scrollY > 4) return;
-          if (!e.touches || e.touches.length !== 1) return;
-          this._ptrStartY = e.touches[0].clientY;
-          this._ptrPulling = true;
-          this._ptrReady = false;
-        }, { passive: true });
-
-        window.addEventListener('touchmove', (e) => {
-          if (!this._ptrPulling || !lobbyEl || lobbyEl.classList.contains('hidden')) return;
-          if (window.scrollY > 4) {
-            resetPtr();
-            return;
-          }
-          const dy = e.touches[0].clientY - this._ptrStartY;
-          if (dy <= 8) return;
-
-          const pull = Math.min(110, dy * 0.55);
-          lobbyEl.style.transform = 'translateY(' + Math.round(pull) + 'px)';
-          ptrBox.classList.remove('opacity-0', '-translate-y-4');
-          ptrBox.classList.add('opacity-100', 'translate-y-0');
-
-          if (dy >= threshold) {
-            this._ptrReady = true;
-            ptrIcon.textContent = '↻';
-            ptrText.textContent = '놓으면 상담실 새로고침';
-          } else {
-            this._ptrReady = false;
-            ptrIcon.textContent = '↓';
-            ptrText.textContent = '당겨서 새 상담실 확인';
-          }
-        }, { passive: true });
-
-        window.addEventListener('touchend', async () => {
-          if (!this._ptrPulling) return;
-          const shouldRefresh = this._ptrReady;
-          resetPtr();
-          if (shouldRefresh) {
-            await this.refreshRoomsFromCloud(true);
-          }
-        }, { passive: true });
-      },
-
-      async saveRoomToCloud(room) {
-        const hostName = window.location.hostname || 'local';
-        if (!supabaseClient) {
-          this.setDbStatus('[' + hostName + '] ❌ Supabase 미연결');
-          return { ok: false };
-        }
-        try {
-          const safeBgImage = (room.bgImage && room.bgImage.length < 250000) ? room.bgImage : '';
-          const payload = {
-            id: room.id,
-            title: room.title,
-            host_name: room.hostName,
-            host_id: room.hostId,
-            category: room.category,
-            price: room.price,
-            upright_only: room.uprightOnly,
-            bg_style: room.bgStyle,
-            bg_image: safeBgImage
-          };
-          const { error } = await supabaseClient.from('rooms').insert([payload]);
-          if (error) {
-            this.setDbStatus('[' + hostName + '] ❌ 저장오류: ' + error.message);
-            return { ok: false, error };
-          }
-          await this.refreshRoomsFromCloud(false);
-          return { ok: true };
-        } catch (error) {
-          this.setDbStatus('[' + hostName + '] ❌ 전송예외: ' + (error.message || error));
-          return { ok: false, error };
-        }
-      },
-
-      renderLobby() {
-        const user = this.getCurrentUser();
-        if (!user) return;
-
-        const roleLabel =
-          user.role === 'admin' ? '👑 유진 대표' :
-          user.role === 'counselor' ? '🎙️ 타로 상담사' : '🙋 일반 내담자';
-
-        document.getElementById('lobbyRoleBadge').textContent = roleLabel;
-        document.getElementById('lobbyUserSummary').textContent = user.name + ' · ' + user.email;
-        document.getElementById('lobbyCoinBalance').textContent = user.coins;
-        document.getElementById('dbStatusText').textContent = this.dbStatusSummary;
-
-        const canCreateRoom = user.role === 'counselor' || user.role === 'admin';
-        document.getElementById('counselorRoomCreator').classList.toggle('hidden', !canCreateRoom);
-        document.getElementById('lobbyAdminConsoleBtn').classList.toggle('hidden', user.role !== 'admin');
-
-        document.getElementById('roomCountBadge').textContent = '총 ' + this.state.rooms.length + '개 방 운영중';
-        const grid = document.getElementById('roomListGrid');
-
-        if (!this.state.rooms || this.state.rooms.length === 0) {
-          grid.innerHTML =
-            '<div class="col-span-full opal-glass rounded-3xl p-6 text-center">' +
-              '<p class="text-sm font-bold text-[#2D2430] mb-1">현재 열린 1:1 타로 상담방이 없습니다.</p>' +
-              '<p class="text-xs text-[#6B5E70]">상담사가 방을 개설하면 이곳에 실시간으로 표시됩니다.</p>' +
-            '</div>';
-          return;
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.error?.message || "Gemini 이미지 API 응답 오류");
         }
 
-        grid.innerHTML = this.state.rooms.map(room => {
-          const bgCss = room.bgImage
-            ? 'background-image: linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88)), url(\'' + room.bgImage + '\'); background-size: cover; background-position: center;'
-            : 'background: ' + room.bgStyle + ';';
-
-          const online = this.isRoomCounselorOnline(room);
-          const statusBadge = online
-            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-300 whitespace-nowrap">● 접속중</span>'
-            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/80 text-[#6B5E70] border border-[#B76E79]/20 whitespace-nowrap">대기중</span>';
-
-          return (
-            '<div class="opal-glass rounded-3xl p-4 flex flex-col justify-between" style="' + bgCss + '">' +
-              '<div>' +
-                '<div class="flex items-center justify-between gap-2 mb-2">' +
-                  '<div class="flex items-center gap-1.5 flex-wrap">' +
-                    '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/90 text-[#964F5B] border border-[#B76E79]/25">' + room.category + '</span>' +
-                    statusBadge +
-                  '</div>' +
-                  '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFDF7] text-[#2D2430] border border-[#D4AF37]/40">🪙 ' + room.price + ' MC</span>' +
-                '</div>' +
-                '<h3 class="text-sm sm:text-base font-bold text-[#2D2430] mb-1 keep-all">' + room.title + '</h3>' +
-                '<p class="text-xs text-[#6B5E70] mb-3">리더: <strong class="text-[#2D2430]">' + room.hostName + '</strong> · ' + (room.uprightOnly ? '정방향 전용 모드' : '정·역방향 모드') + '</p>' +
-              '</div>' +
-              '<button type="button" onclick="app.enterRoom(\'' + room.id + '\')" class="w-full rose-gold-btn py-2.5 rounded-xl text-xs font-bold">1:1 타로 상담방 입장하기</button>' +
-            '</div>'
-          );
-        }).join('');
-      },
-
-      updateUprightToggleLabel() {
-        const checked = document.getElementById('roomUprightOnlyToggle').checked;
-        document.getElementById('roomUprightHint').textContent = checked
-          ? '현재: 정방향만 보기 (역방향 미출현)'
-          : '현재: 정·역방향 모두 사용';
-      },
-
-      selectRoomPreset(preset) {
-        this.selectedBgImage = '';
-        if (preset === 'opal') {
-          this.selectedBgStyle = 'linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%)';
-        } else if (preset === 'lavender') {
-          this.selectedBgStyle = 'linear-gradient(135deg, #F7F3FC 0%, #FDFBF7 60%, #EDE7FA 100%)';
-        } else {
-          this.selectedBgStyle = 'linear-gradient(135deg, #FDF4F7 0%, #FFFDF9 55%, #FCE8EE 100%)';
-        }
-        const box = document.getElementById('roomBgPreviewBox');
-        box.style.backgroundImage = 'none';
-        box.style.background = this.selectedBgStyle;
-        box.textContent = '선택된 밝은 배경 프리셋 적용됨';
-      },
-
-      handleRoomBgUpload(e) {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          this.selectedBgImage = reader.result;
-          const box = document.getElementById('roomBgPreviewBox');
-          box.style.backgroundImage = 'url(\'' + this.selectedBgImage + '\')';
-          box.style.backgroundSize = 'cover';
-          box.style.backgroundPosition = 'center';
-          box.textContent = '';
-          this.toast('방 배경 사진이 업로드되었습니다.');
-        };
-        reader.readAsDataURL(file);
-      },
-
-      async createCounselorRoom(e) {
-        e.preventDefault();
-        const user = this.getCurrentUser();
-        if (!user) return;
-
-        await this.syncUserToCloud(user);
-
-        const title = document.getElementById('roomTitleInput').value.trim();
-        const category = document.getElementById('roomCategoryInput').value;
-        const price = Math.max(10, Number(document.getElementById('roomPriceInput').value) || 50);
-        const uprightOnly = document.getElementById('roomUprightOnlyToggle').checked;
-
-        const newRoom = {
-          id: 'room-' + Date.now(),
-          title,
-          hostName: user.name,
-          hostId: user.id,
-          category,
-          price,
-          uprightOnly,
-          bgStyle: this.selectedBgStyle,
-          bgImage: this.selectedBgImage
-        };
-
-        this.state.rooms.unshift(newRoom);
-        this.state.chats[newRoom.id] = [
-          { sender: '시스템', senderRole: 'system', msgType: 'notice', text: user.name + ' 리더가 \'' + title + '\' 방을 열었습니다.', time: '방금 전' }
-        ];
-        this.save();
-
-        const syncRes = await this.saveRoomToCloud(newRoom);
-        document.getElementById('roomTitleInput').value = '';
-
-        if (syncRes.ok) {
-          this.toast('✨ 새 타로 상담방이 개설되고 공용 DB에 동기화되었습니다.');
-        } else {
-          this.toast('✨ 로컬 저장 완료 · ' + this.dbStatusSummary);
-        }
-        this.enterRoom(newRoom.id);
-      },
-
-      async enterRoom(roomId) {
-        const room = this.state.rooms.find(r => r.id === roomId);
-        const user = this.getCurrentUser();
-        if (!room || !user) return;
-
-        this.currentRoomId = room.id;
-        this._lastTableTs = 0;
-        this.activeDetailIndex = null;
-        document.getElementById('lobbyView').classList.add('hidden');
-        document.getElementById('roomView').classList.remove('hidden');
-
-        document.getElementById('currentRoomTitle').textContent = room.title;
-        document.getElementById('currentRoomMeta').textContent = '리더: ' + room.hostName + ' · ' + room.category + ' · ' + room.price + ' MC';
-        document.getElementById('roomCoinBalance').textContent = user.coins;
-        document.getElementById('roomLiveUprightOnly').checked = !!room.uprightOnly;
-
-        const surface = document.getElementById('activeRoomSurface');
-        if (room.bgImage) {
-          surface.style.background = 'linear-gradient(155deg, rgba(253,251,247,0.88), rgba(247,243,252,0.86), rgba(253,244,247,0.88)), url(\'' + room.bgImage + '\') center/cover no-repeat';
-        } else {
-          surface.style.background = room.bgStyle || 'linear-gradient(155deg, rgba(253,251,247,0.95), rgba(247,243,252,0.92), rgba(253,244,247,0.95))';
+        const parts = data.candidates?.[0]?.content?.parts || [];
+        const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
+        if (!imgPart) {
+          throw new Error("AI 이미지 데이터가 반환되지 않았습니다.");
         }
 
-        this.resetLocalDeckOnly();
-        this.applyRoomRoleLayout();
-        this.pullSavedChatsOnly(room.id);
-        this.pullSavedTableCast(room.id);
-        this.renderChat();
-        this.subscribeChatRealtime(room.id);
-        this.startRoomAutoSync();
-        await this.pushChatMessage({
-          sender: '시스템',
-          senderRole: 'system',
-          msgType: 'notice',
-          text: user.name + '님이 입장하셨습니다.',
-          time: this.formatNowTime()
-        }, true);
-      },
+        const restoredUrl = `data:${imgPart.inlineData.mimeType || "image/png"};base64,${imgPart.inlineData.data}`;
+        const restoredImg = await loadImageFromDataUrl(restoredUrl);
+        state.images[idx] = restoredImg;
+        state.aiRestoredFlags[idx] = true;
+        renderThumbs();
+        drawFrame(state.currentScene, 0.5, performance.now());
+        aiImageStatus.innerHTML = `✅ <b>AI 전체 모습 복원 완료!</b> 잘린 부분까지 자연스럽게 확장된 풀샷 상품 이미지가 적용되었습니다.`;
+      } else {
+        // API 키 미입력 시 즉시 스튜디오 풀뷰 확장 적용
+        const expandedUrl = createSmartExpandedStudioImage(srcImg);
+        const expandedImg = await loadImageFromDataUrl(expandedUrl);
+        state.images[idx] = expandedImg;
+        state.aiRestoredFlags[idx] = true;
+        renderThumbs();
+        drawFrame(state.currentScene, 0.5, performance.now());
+        aiImageStatus.innerHTML = `✅ <b>스튜디오 풀샷 확장 완료!</b> (사진이 잘려 찍힌 경우 상단에 Gemini API 키를 입력하고 다시 누르면 AI가 잘린 모서리까지 직접 그려 복원합니다.)`;
+      }
+    } catch (err) {
+      aiImageStatus.innerHTML = `⚠️ 복원 중 오류: ${err.message} (API 키 및 네트워크 상태를 확인해 주세요)`;
+    } finally {
+      btnAiOutpaint.disabled = false;
+      btnAiOutpaint.textContent = "🪄 AI 잘린 부분 전체 복원";
+    }
+  });
 
-      pullSavedChatsOnly(roomId) {
-        if (!roomId) return;
-        try {
-          const chatRaw = localStorage.getItem(CHAT_SYNC_PREFIX + roomId);
-          if (chatRaw) {
-            const parsed = JSON.parse(chatRaw);
-            if (Array.isArray(parsed)) {
-              this.state.chats[roomId] = parsed;
-            }
-          }
-        } catch (err) {}
-      },
+  btnRevertOriginal.addEventListener("click", () => {
+    if (!state.originalImages.length) return;
+    const idx = Math.min(state.currentScene, state.images.length - 1);
+    state.images[idx] = state.originalImages[idx];
+    state.aiRestoredFlags[idx] = false;
+    renderThumbs();
+    drawFrame(state.currentScene, 0.5, performance.now());
+    aiImageStatus.innerHTML = `↩ 원본 상품 사진으로 되돌렸습니다.`;
+  });
 
-      makeTableSnapshot(detailIdx = this.activeDetailIndex) {
-        return {
-          ts: Date.now(),
-          spreadCount: this.spreadCount,
-          cards: this.drawnCards.map(c => ({ id: c.id, isReversed: Boolean(c.isReversed) })),
-          detailIndex: typeof detailIdx === 'number' ? detailIdx : null
-        };
-      },
+  document.getElementById("chkFullView").addEventListener("change", () => {
+    drawFrame(state.currentScene, 0.5, performance.now());
+  });
 
-      applyWholeTableState(tableObj) {
-        if (!tableObj || typeof tableObj !== 'object') return;
-        if (tableObj.ts && tableObj.ts <= this._lastTableTs) return;
-        if (tableObj.ts) this._lastTableTs = tableObj.ts;
+  // 장면 이동
+  function selectScene(idx) {
+    state.currentScene = Math.max(0, Math.min(4, idx));
+    document.querySelectorAll(".scene-pill").forEach((p, i) => {
+      p.classList.toggle("active", i === state.currentScene);
+    });
+    renderThumbs();
+    drawFrame(state.currentScene, 0.5, performance.now());
+  }
+  document.querySelectorAll(".scene-pill").forEach(btn => {
+    btn.addEventListener("click", () => selectScene(Number(btn.dataset.idx)));
+  });
+  document.getElementById("btnFirstScene").addEventListener("click", () => selectScene(0));
+  document.getElementById("btnPrevScene").addEventListener("click", () => selectScene(state.currentScene - 1));
 
-        if (typeof tableObj.spreadCount === 'number' && [1, 3, 5].includes(tableObj.spreadCount)) {
-          this.spreadCount = tableObj.spreadCount;
-          document.querySelectorAll('.spread-mode-btn').forEach(btn => {
-            const active = Number(btn.dataset.spread) === this.spreadCount;
-            btn.className = active
-              ? 'spread-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]'
-              : 'spread-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]';
-          });
+  function easeInOutSine(t) {
+    return -(Math.cos(Math.PI * t) - 1) / 2;
+  }
+
+  function wrapTextLines(context, text, maxWidth) {
+    if (!text) return [];
+    const words = text.split(" ");
+    const lines = [];
+    let current = "";
+    for (const w of words) {
+      const test = current ? current + " " + w : w;
+      if (context.measureText(test).width <= maxWidth) {
+        current = test;
+      } else {
+        if (current) lines.push(current);
+        current = w;
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
+  function drawRoundedRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  // 실제 촬영 상품 영상 같은 시네마틱 렌더링 + 100% 전체모습(No-Crop) 보장
+  function drawFrame(sceneIdx, progress, nowMs = 0) {
+    const W = 1080, H = 1920;
+    const ease = easeInOutSine(Math.max(0, Math.min(1, progress)));
+    const tSec = nowMs / 1000;
+    const fullViewOn = document.getElementById("chkFullView").checked;
+
+    ctx.clearRect(0, 0, W, H);
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, "#121622");
+    bgGrad.addColorStop(0.5, "#0b0e16");
+    bgGrad.addColorStop(1, "#06080d");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const img = state.images.length > 0
+      ? state.images[Math.min(sceneIdx, state.images.length - 1)]
+      : null;
+
+    if (img) {
+      // 1) 앰비언트 스튜디오 배경 드리프트
+      ctx.save();
+      ctx.filter = "blur(52px) brightness(0.42) saturate(1.2)";
+      const bgScale = Math.max(W / img.width, H / img.height) * 1.24;
+      const bw = img.width * bgScale;
+      const bh = img.height * bgScale;
+      const bgDriftX = Math.sin(ease * Math.PI + sceneIdx) * 38;
+      const bgDriftY = Math.cos(ease * Math.PI + sceneIdx) * 28;
+      ctx.drawImage(img, (W - bw) / 2 + bgDriftX, (H - bh) / 2 + bgDriftY, bw, bh);
+      ctx.restore();
+
+      // 2) 스튜디오 보케 빛 입자
+      ctx.save();
+      BOKEH_PARTICLES.forEach((pt, idx) => {
+        const px = ((pt.x + tSec * pt.speed * 0.08 + idx * 0.03) % 1) * W;
+        const py = ((pt.y - tSec * pt.speed * 0.05 + 1) % 1) * H;
+        const grad = ctx.createRadialGradient(px, py, 0, px, py, pt.r * 2.2);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${pt.alpha})`);
+        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(px, py, pt.r * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      // 3) 전체모습(No-Crop) 안전 영역 계산
+      const safeTop = 355;
+      const safeBottom = 1350;
+      const safeH = safeBottom - safeTop;
+      const safeW = fullViewOn ? 880 : 940;
+      const baseScale = Math.min(safeW / img.width, safeH / img.height);
+      const drawW = img.width * baseScale;
+      const drawH = img.height * baseScale;
+      const centerY = safeTop + safeH / 2;
+
+      let scale = 1.0;
+      let tx = 0;
+      let ty = 0;
+      let rot = 0;
+      let skewX = 0;
+
+      const microX = Math.sin(tSec * 2.4 + sceneIdx) * 4.0;
+      const microY = Math.cos(tSec * 1.9 + sceneIdx) * 5.0;
+
+      // 전체보기 모드일 때는 모서리가 밖으로 잘리지 않도록 스케일 상한을 1.0 이내로 안전 제한
+      if (sceneIdx === 0) {
+        scale = fullViewOn ? (0.86 + ease * 0.11) : (0.92 + ease * 0.12);
+        ty = 16 - ease * 20;
+        skewX = (-0.03 + ease * 0.06);
+      } else if (sceneIdx === 1) {
+        scale = fullViewOn ? (0.90 + ease * 0.07) : (1.03 + ease * 0.08);
+        tx = 24 - ease * 48;
+        ty = 20 - ease * 28;
+        rot = (-2.1 + ease * 1.6) * Math.PI / 180;
+        skewX = 0.022 - ease * 0.044;
+      } else if (sceneIdx === 2) {
+        scale = fullViewOn ? (0.91 + ease * 0.07) : (1.04 + ease * 0.08);
+        tx = -26 + ease * 52;
+        ty = -18 + ease * 30;
+        rot = (2.1 - ease * 1.6) * Math.PI / 180;
+        skewX = -0.022 + ease * 0.044;
+      } else if (sceneIdx === 3) {
+        scale = fullViewOn ? (0.97 - ease * 0.09) : (1.08 - ease * 0.11);
+        tx = Math.sin(ease * Math.PI) * 28;
+        ty = -14 + ease * 22;
+        rot = Math.sin(ease * Math.PI) * 0.02;
+      } else {
+        scale = fullViewOn ? (0.88 + ease * 0.09) : (0.94 + ease * 0.10);
+        ty = 10 - ease * 14;
+      }
+
+      // 하단 스튜디오 테이블 반사 그림자
+      ctx.save();
+      const shadowY = centerY + (drawH * scale) / 2 + 28 + ty;
+      const shadowGrad = ctx.createRadialGradient(W / 2 + tx, shadowY, 10, W / 2 + tx, shadowY, drawW * 0.55);
+      shadowGrad.addColorStop(0, "rgba(0, 0, 0, 0.72)");
+      shadowGrad.addColorStop(0.6, "rgba(0, 210, 255, 0.14)");
+      shadowGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = shadowGrad;
+      ctx.beginPath();
+      ctx.ellipse(W / 2 + tx, shadowY, drawW * 0.48, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 메인 상품 프레임
+      ctx.save();
+      ctx.translate(W / 2 + tx + microX, centerY + ty + microY);
+      ctx.rotate(rot);
+      ctx.transform(1, 0, skewX, 1, 0, 0);
+      ctx.scale(scale, scale);
+
+      ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+      ctx.shadowBlur = 48;
+      ctx.shadowOffsetY = 22;
+      drawRoundedRect(ctx, -drawW / 2 - 8, -drawH / 2 - 8, drawW + 16, drawH + 16, 32);
+      const rimGrad = ctx.createLinearGradient(-drawW / 2, -drawH / 2, drawW / 2, drawH / 2);
+      rimGrad.addColorStop(0, "rgba(255, 255, 255, 0.35)");
+      rimGrad.addColorStop(0.5, "rgba(255, 255, 255, 0.06)");
+      rimGrad.addColorStop(1, "rgba(0, 210, 255, 0.32)");
+      ctx.fillStyle = rimGrad;
+      ctx.fill();
+
+      ctx.shadowColor = "transparent";
+      drawRoundedRect(ctx, -drawW / 2, -drawH / 2, drawW, drawH, 26);
+      ctx.clip();
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+
+      // 라이브 조명 광택 스윕
+      const sweepPos = -drawW * 1.2 + ease * drawW * 2.4;
+      const gloss = ctx.createLinearGradient(sweepPos - 160, -drawH / 2, sweepPos + 160, drawH / 2);
+      gloss.addColorStop(0, "rgba(255,255,255,0)");
+      gloss.addColorStop(0.5, sceneIdx === 4 ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.13)");
+      gloss.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = gloss;
+      ctx.fillRect(-drawW / 2, -drawH / 2, drawW, drawH);
+
+      ctx.restore();
+    } else {
+      ctx.save();
+      drawRoundedRect(ctx, 110, 480, 860, 740, 36);
+      ctx.fillStyle = "rgba(255,255,255,0.04)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.14)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = "#9aa5be";
+      ctx.font = "700 38px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("상품 사진 1장만 올리면", W / 2, 810);
+      ctx.fillText("전체 모습 보존 + 실제 영상처럼 연출됩니다", W / 2, 875);
+      ctx.restore();
+    }
+
+    // 상단 상품 배너
+    if (state.title || state.price || state.benefit) {
+      ctx.save();
+      drawRoundedRect(ctx, 64, 95, 952, 220, 28);
+      ctx.fillStyle = "rgba(12, 15, 24, 0.85)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      if (state.benefit) {
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "800 30px sans-serif";
+        ctx.fillText(state.benefit, 102, 152);
+      }
+      if (state.title) {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 42px sans-serif";
+        const tCut = state.title.length > 22 ? state.title.slice(0, 22) + "…" : state.title;
+        ctx.fillText(tCut, 102, 212);
+      }
+      if (state.price) {
+        ctx.fillStyle = "#ff5c77";
+        ctx.font = "900 44px sans-serif";
+        ctx.fillText(state.price, 102, 275);
+      }
+      ctx.restore();
+    }
+
+    // 하단 자막 박스
+    const scriptText = state.scenes[sceneIdx] || "";
+    if (scriptText) {
+      ctx.save();
+      drawRoundedRect(ctx, 64, 1405, 952, 345, 32);
+      ctx.fillStyle = "rgba(10, 12, 18, 0.88)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 59, 92, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 46px sans-serif";
+      ctx.textAlign = "center";
+      const lines = wrapTextLines(ctx, scriptText, 860).slice(0, 4);
+      const startY = 1580 - ((lines.length - 1) * 32);
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, W / 2, startY + idx * 66);
+      });
+      ctx.restore();
+    }
+
+    // 상단 진행 바
+    const totalW = 952;
+    const segW = (totalW - 32) / 5;
+    for (let i = 0; i < 5; i++) {
+      const sx = 64 + i * (segW + 8);
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      drawRoundedRect(ctx, sx, 56, segW, 10, 5);
+      ctx.fill();
+      if (i < sceneIdx || (i === sceneIdx && progress > 0)) {
+        const fillRatio = i < sceneIdx ? 1 : progress;
+        ctx.fillStyle = "#ff3b5c";
+        drawRoundedRect(ctx, sx, 56, segW * fillRatio, 10, 5);
+        ctx.fill();
+      }
+    }
+  }
+  drawFrame(0, 0.5, performance.now());
+
+  // 오디오 엔진
+  let audioCtx = null;
+  let bgmTimer = null;
+
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function startBgm(destNode) {
+    stopBgm();
+    const mode = document.getElementById("selBgm").value;
+    if (mode === "none") return;
+    const ac = ensureAudioCtx();
+    const notesMap = {
+      trendy: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63],
+      bright: [349.23, 440.0, 523.25, 659.25, 523.25, 440.0],
+      warm: [220.0, 261.63, 329.63, 392.0, 329.63, 261.63]
+    };
+    const seq = notesMap[mode] || notesMap.trendy;
+    let step = 0;
+
+    bgmTimer = setInterval(() => {
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = mode === "warm" ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(seq[step % seq.length], now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.048, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      if (destNode) gain.connect(destNode);
+      osc.start(now);
+      osc.stop(now + 0.38);
+      step++;
+    }, 420);
+  }
+
+  function stopBgm() {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
+  function pickKoreanVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const koVoices = voices.filter(v => /ko/i.test(v.lang));
+    if (!koVoices.length) return null;
+    const gender = document.getElementById("selVoiceGender").value;
+    if (gender === "female") {
+      return koVoices.find(v => /female|woman|유나|서연|선히|heami|yuna/i.test(v.name)) || koVoices[0];
+    }
+    return koVoices.find(v => /male|man|민수|준호|injoon|hyun/i.test(v.name)) || koVoices[koVoices.length - 1];
+  }
+
+  let currentUtterance = null;
+  function speakTtsLine(text, forceCancel = false) {
+    if (!text || !("speechSynthesis" in window)) return;
+    if (forceCancel) {
+      window.speechSynthesis.cancel();
+    }
+    window.speechSynthesis.resume();
+
+    const u = new SpeechSynthesisUtterance(text);
+    currentUtterance = u;
+    u.lang = "ko-KR";
+    const v = pickKoreanVoice();
+    if (v) u.voice = v;
+    u.pitch = document.getElementById("selVoiceGender").value === "female" ? 1.06 : 0.92;
+    u.rate = 1.02;
+    window.speechSynthesis.speak(u);
+  }
+
+  document.getElementById("btnTestTts").addEventListener("click", () => {
+    ensureAudioCtx();
+    const sample = state.scenes[0] || "안녕하세요, AI 전체 모습 복원과 자동 시간 배분이 적용된 쇼핑 쇼츠 음성입니다.";
+    speakTtsLine(sample, true);
+  });
+
+  // 마이크 직접 녹음 & 오디오 파일 첨부
+  const audioStatus = document.getElementById("audioStatus");
+  const btnRecordMic = document.getElementById("btnRecordMic");
+
+  btnRecordMic.addEventListener("click", async () => {
+    if (state.isRecordingMic && state.mediaRecorder) {
+      state.mediaRecorder.stop();
+      return;
+    }
+    try {
+      ensureAudioCtx();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      state.recChunks = [];
+      const mr = new MediaRecorder(stream);
+      state.mediaRecorder = mr;
+      state.isRecordingMic = true;
+      btnRecordMic.innerHTML = `<span class="rec-dot"></span> 녹음 완료 (터치 시 저장)`;
+      audioStatus.innerHTML = `🎙️ <b>녹음 중...</b> 아래 4번 대본을 순서대로 읽은 뒤 버튼을 다시 누르세요.`;
+
+      mr.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) state.recChunks.push(e.data);
+      };
+      mr.onstop = async () => {
+        state.isRecordingMic = false;
+        btnRecordMic.innerHTML = `🔴 대본 보며 바로 녹음`;
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(state.recChunks, { type: mr.mimeType || "audio/webm" });
+        const arr = await blob.arrayBuffer();
+        const ac = ensureAudioCtx();
+        state.customAudioBuffer = await ac.decodeAudioData(arr);
+        state.customAudioName = `직접 녹음 (${state.customAudioBuffer.duration.toFixed(1)}초)`;
+        recalcSceneDurations();
+        renderSceneInputs();
+        audioStatus.innerHTML = `✅ <b>${state.customAudioName}</b> 연결 완료! 글자 비율에 맞춰 5개 장면 시간이 자동 동기화되었습니다.`;
+      };
+      mr.start();
+    } catch (err) {
+      audioStatus.innerHTML = `⚠️ 마이크 권한이 차단된 환경입니다. 스마트폰 기본 녹음기로 녹음 후 <b>[📁 음성 파일 올리기]</b>를 사용해 주세요.`;
+    }
+  });
+
+  const fileAudio = document.getElementById("fileAudio");
+  document.getElementById("btnUploadAudio").addEventListener("click", () => fileAudio.click());
+  fileAudio.addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const ac = ensureAudioCtx();
+    const arr = await file.arrayBuffer();
+    state.customAudioBuffer = await ac.decodeAudioData(arr);
+    state.customAudioName = `${file.name} (${state.customAudioBuffer.duration.toFixed(1)}초)`;
+    recalcSceneDurations();
+    renderSceneInputs();
+    audioStatus.innerHTML = `✅ <b>${state.customAudioName}</b> 연결 완료! 저장 영상 내부에도 목소리+BGM이 함께 녹음됩니다.`;
+    fileAudio.value = "";
+  });
+
+  document.getElementById("btnClearAudio").addEventListener("click", () => {
+    state.customAudioBuffer = null;
+    state.customAudioName = "";
+    recalcSceneDurations();
+    renderSceneInputs();
+    audioStatus.innerHTML = `현재 모드: <b>대본 글자 수 맞춤 자동 시간 배분 + 끊김 방지 TTS</b>`;
+  });
+
+  // 재생 및 영상 내보내기
+  let animRaf = null;
+  let customSourceNode = null;
+
+  function stopPlayback() {
+    state.isPlaying = false;
+    state.isExporting = false;
+    if (animRaf) cancelAnimationFrame(animRaf);
+    stopBgm();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (customSourceNode) {
+      try { customSourceNode.stop(); } catch (_) {}
+      customSourceNode = null;
+    }
+  }
+  document.getElementById("btnStopPlay").addEventListener("click", stopPlayback);
+
+  function startSequence(exportMode) {
+    stopPlayback();
+    recalcSceneDurations();
+    const ac = ensureAudioCtx();
+    state.isPlaying = true;
+    state.isExporting = exportMode;
+    state.playStartTime = performance.now();
+
+    let destNode = null;
+    let videoRecorder = null;
+    const recordedChunks = [];
+
+    if (exportMode) {
+      destNode = ac.createMediaStreamDestination();
+      const canvasStream = canvas.captureStream(30);
+      const mixedTracks = [
+        ...canvasStream.getVideoTracks(),
+        ...destNode.stream.getAudioTracks()
+      ];
+      const mixedStream = new MediaStream(mixedTracks);
+      const mime = MediaRecorder.isTypeSupported("video/mp4")
+        ? "video/mp4"
+        : (MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus") ? "video/webm;codecs=vp9,opus" : "video/webm");
+      videoRecorder = new MediaRecorder(mixedStream, { mimeType: mime });
+      videoRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+      videoRecorder.onstop = () => {
+        const ext = mime.includes("mp4") ? "mp4" : "webm";
+        const blob = new Blob(recordedChunks, { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `shopping_shorts_${Date.now()}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        audioStatus.innerHTML = `🎉 <b>쇼츠 영상 저장 완료!</b> 스마트폰 갤러리/다운로드 폴더를 확인하세요.`;
+      };
+      videoRecorder.start();
+      audioStatus.innerHTML = `⏳ <b>9:16 쇼츠 영상 렌더링 및 녹음 중...</b> 완료될 때까지 화면을 유지해 주세요.`;
+    }
+
+    startBgm(destNode);
+
+    if (state.customAudioBuffer) {
+      customSourceNode = ac.createBufferSource();
+      customSourceNode.buffer = state.customAudioBuffer;
+      customSourceNode.connect(ac.destination);
+      if (destNode) customSourceNode.connect(destNode);
+      customSourceNode.start();
+    }
+
+    let lastSpokenScene = -1;
+    const durations = state.sceneDurations;
+    const totalSec = durations.reduce((a, b) => a + b, 0);
+
+    function tick(now) {
+      if (!state.isPlaying) return;
+      const elapsed = (now - state.playStartTime) / 1000;
+      if (elapsed >= totalSec) {
+        drawFrame(4, 1, now);
+        stopPlayback();
+        if (videoRecorder && videoRecorder.state !== "inactive") {
+          videoRecorder.stop();
         }
+        return;
+      }
 
-        if (Array.isArray(tableObj.cards)) {
-          this.drawnCards = tableObj.cards
-            .map(item => {
-              const base = DECK_MAP_BY_ID.get(item.id);
-              if (!base) return null;
-              return { ...base, isReversed: Boolean(item.isReversed) };
-            })
-            .filter(Boolean);
-
-          const pickedIds = new Set(this.drawnCards.map(c => c.id));
-          this.availableDeck = FULL_78_DECK.filter(c => !pickedIds.has(c.id));
-          this.renderBoard();
-          if (this.isClientUser()) {
-            this.renderFanDeck();
-          }
+      let acc = 0;
+      let activeIdx = 0;
+      let localProgress = 0;
+      for (let i = 0; i < 5; i++) {
+        if (elapsed < acc + durations[i]) {
+          activeIdx = i;
+          localProgress = (elapsed - acc) / durations[i];
+          break;
         }
+        acc += durations[i];
+      }
 
-        if (typeof tableObj.detailIndex === 'number' && this.drawnCards[tableObj.detailIndex]) {
-          this.activeDetailIndex = tableObj.detailIndex;
-          this.renderDetailModalOnly(tableObj.detailIndex);
-        } else if (tableObj.detailIndex === null) {
-          this.activeDetailIndex = null;
-          this.hideDetailModalOnly();
-        }
-      },
-
-      pullSavedTableCast(roomId) {
-        if (!roomId) return;
-        try {
-          const raw = localStorage.getItem(TABLE_CAST_PREFIX + roomId);
-          if (raw) {
-            this.applyWholeTableState(JSON.parse(raw));
-          }
-        } catch (err) {}
-      },
-
-      async publishWholeTable(noticeText, detailIdx = this.activeDetailIndex) {
-        if (!this.currentRoomId) return;
-        const snap = this.makeTableSnapshot(detailIdx);
-        this._lastTableTs = snap.ts;
-
-        try {
-          localStorage.setItem(TABLE_CAST_PREFIX + this.currentRoomId, JSON.stringify(snap));
-        } catch (err) {}
-
-        if (this.chatChannel && supabaseClient) {
-          try {
-            await this.chatChannel.send({
-              type: 'broadcast',
-              event: 'table_cast',
-              payload: snap
-            });
-          } catch (err) {}
-        }
-
-        await this.pushChatMessage({
-          sender: '시스템',
-          senderRole: 'system',
-          msgType: 'table_cast',
-          text: noticeText || '',
-          time: this.formatNowTime(),
-          tableSnap: snap
-        }, true);
-      },
-
-      startRoomAutoSync() {
-        this.stopRoomAutoSync();
-        this.liveSyncTimer = setInterval(() => {
-          if (!this.currentRoomId) return;
-          if (document.getElementById('roomView').classList.contains('hidden')) return;
-          this.pullSavedChatsOnly(this.currentRoomId);
-          this.pullSavedTableCast(this.currentRoomId);
-          this.renderChat();
-          this.loadRoomChatsFromCloud();
-        }, 650);
-      },
-
-      stopRoomAutoSync() {
-        if (this.liveSyncTimer) {
-          clearInterval(this.liveSyncTimer);
-          this.liveSyncTimer = null;
-        }
-        if (supabaseClient && this.chatChannel) {
-          try {
-            supabaseClient.removeChannel(this.chatChannel);
-          } catch (err) {}
-          this.chatChannel = null;
-        }
-      },
-
-      parseStreamRowToMessage(row) {
-        const rawText = row.text || '';
-        const msgType = row.msg_type || row.msgType || 'chat';
-        let parsed = null;
-        if (msgType === 'table_cast' && rawText.startsWith('{')) {
-          try {
-            parsed = JSON.parse(rawText);
-          } catch (err) {}
-        }
-        return {
-          id: row.id,
-          sender: row.sender,
-          senderRole: row.sender_role || row.senderRole || 'client',
-          msgType,
-          text: parsed ? (parsed.noticeText || '') : rawText,
-          time: row.time_label || row.time || '방금 전',
-          tableSnap: parsed ? parsed.tableSnap : null
-        };
-      },
-
-      serializeMessageForDb(item) {
-        if (item.msgType === 'table_cast') {
-          return JSON.stringify({
-            noticeText: item.text || '',
-            tableSnap: item.tableSnap || this.makeTableSnapshot()
-          });
-        }
-        return item.text;
-      },
-
-      subscribeChatRealtime(roomId) {
-        if (supabaseClient && this.chatChannel) {
-          try {
-            supabaseClient.removeChannel(this.chatChannel);
-          } catch (err) {}
-          this.chatChannel = null;
-        }
-        if (!supabaseClient || !roomId) return;
-        try {
-          this.chatChannel = supabaseClient
-            .channel('room-live-sync-' + roomId)
-            .on('broadcast', { event: 'table_cast' }, (msg) => {
-              if (this.currentRoomId === roomId && msg && msg.payload) {
-                this.applyWholeTableState(msg.payload);
-              }
-            })
-            .on('broadcast', { event: 'stream_msg' }, (msg) => {
-              if (this.currentRoomId === roomId && msg && msg.payload) {
-                const incoming = msg.payload;
-                if (incoming.tableSnap) {
-                  this.applyWholeTableState(incoming.tableSnap);
-                }
-                if (!this.state.chats[roomId]) this.state.chats[roomId] = [];
-                const dup = this.state.chats[roomId].some(m =>
-                  (m.id && incoming.id && m.id === incoming.id) ||
-                  (m.sender === incoming.sender && m.text === incoming.text && m.time === incoming.time)
-                );
-                if (!dup) {
-                  this.state.chats[roomId].push(incoming);
-                  this.save();
-                  localStorage.setItem(CHAT_SYNC_PREFIX + roomId, JSON.stringify(this.state.chats[roomId]));
-                  this.renderChat();
-                }
-              }
-            })
-            .on(
-              'postgres_changes',
-              { event: 'INSERT', schema: 'public', table: 'room_chats', filter: 'room_id=eq.' + roomId },
-              (payload) => {
-                if (!payload.new) return;
-                const msg = this.parseStreamRowToMessage(payload.new);
-                if (msg.tableSnap && this.currentRoomId === roomId) {
-                  this.applyWholeTableState(msg.tableSnap);
-                }
-                if (!this.state.chats[roomId]) this.state.chats[roomId] = [];
-                const dup = this.state.chats[roomId].some(m =>
-                  (m.id && msg.id && m.id === msg.id) ||
-                  (m.sender === msg.sender && m.text === msg.text && m.time === msg.time)
-                );
-                if (!dup) {
-                  this.state.chats[roomId].push(msg);
-                  this.save();
-                  localStorage.setItem(CHAT_SYNC_PREFIX + roomId, JSON.stringify(this.state.chats[roomId]));
-                  if (this.currentRoomId === roomId) {
-                    this.renderChat();
-                  }
-                }
-              }
-            )
-            .subscribe();
-        } catch (err) {}
-      },
-
-      async loadRoomChatsFromCloud() {
-        const roomId = this.currentRoomId;
-        if (!roomId) return;
-        if (!this.state.chats[roomId]) this.state.chats[roomId] = [];
-
-        if (supabaseClient) {
-          try {
-            const { data, error } = await supabaseClient
-              .from('room_chats')
-              .select('*')
-              .eq('room_id', roomId)
-              .order('created_at', { ascending: true })
-              .limit(150);
-
-            if (!error && Array.isArray(data) && data.length > 0) {
-              const cloudMessages = data.map(row => this.parseStreamRowToMessage(row));
-              const localList = this.state.chats[roomId] || [];
-              const mergedMap = new Map();
-              [...cloudMessages, ...localList].forEach(m => {
-                const key = m.id || (m.sender + '|' + m.msgType + '|' + m.text + '|' + m.time);
-                mergedMap.set(key, m);
-              });
-              const mergedArr = Array.from(mergedMap.values()).slice(-180);
-              this.state.chats[roomId] = mergedArr;
-              this.save();
-              localStorage.setItem(CHAT_SYNC_PREFIX + roomId, JSON.stringify(mergedArr));
-
-              for (let i = mergedArr.length - 1; i >= 0; i--) {
-                if (mergedArr[i] && mergedArr[i].tableSnap) {
-                  this.applyWholeTableState(mergedArr[i].tableSnap);
-                  break;
-                }
-              }
-            }
-          } catch (err) {}
-        }
-        this.renderChat();
-      },
-
-      formatNowTime() {
-        return new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-      },
-
-      async pushChatMessage(msgObj, silentCloudError = false) {
-        const roomId = this.currentRoomId;
-        if (!roomId) return;
-        if (!this.state.chats[roomId]) this.state.chats[roomId] = [];
-
-        const item = {
-          id: msgObj.id || generateUuid(),
-          sender: msgObj.sender,
-          senderRole: msgObj.senderRole || 'client',
-          msgType: msgObj.msgType || 'chat',
-          text: msgObj.text,
-          time: msgObj.time || this.formatNowTime(),
-          tableSnap: msgObj.tableSnap || null
-        };
-
-        this.state.chats[roomId].push(item);
-        if (this.state.chats[roomId].length > 180) {
-          this.state.chats[roomId] = this.state.chats[roomId].slice(-180);
-        }
-        this.save();
-        try {
-          localStorage.setItem(CHAT_SYNC_PREFIX + roomId, JSON.stringify(this.state.chats[roomId]));
-        } catch (err) {}
-
-        this.renderChat();
-
-        if (this.chatChannel && supabaseClient) {
-          try {
-            await this.chatChannel.send({
-              type: 'broadcast',
-              event: 'stream_msg',
-              payload: item
-            });
-          } catch (err) {}
-        }
-
-        if (supabaseClient) {
-          try {
-            await supabaseClient.from('room_chats').insert([{
-              id: isValidUuid(item.id) ? item.id : generateUuid(),
-              room_id: roomId,
-              sender: item.sender,
-              sender_role: item.senderRole,
-              msg_type: item.msgType,
-              text: this.serializeMessageForDb(item),
-              time_label: item.time
-            }]);
-          } catch (err) {
-            if (!silentCloudError) {
-              this.toast('채팅이 전송되었습니다.');
-            }
-          }
-        }
-      },
-
-      async exitRoomToLobby() {
-        const leavingRoomId = this.currentRoomId;
-        const user = this.getCurrentUser();
-        const leavingRoom = (this.state.rooms || []).find(r => r.id === leavingRoomId);
-
-        if (leavingRoomId && user) {
-          await this.pushChatMessage({
-            sender: '시스템',
-            senderRole: 'system',
-            msgType: 'notice',
-            text: user.name + '님이 퇴장하셨습니다.',
-            time: this.formatNowTime()
-          }, true);
-        }
-
-        this.stopRoomAutoSync();
-        this.currentRoomId = null;
-        this.activeDetailIndex = null;
-        document.getElementById('roomView').classList.add('hidden');
-        document.getElementById('lobbyView').classList.remove('hidden');
-
-        const isHostLeaving = Boolean(
-          user &&
-          (user.role === 'counselor' || user.role === 'admin') &&
-          leavingRoom &&
-          ((leavingRoom.hostId && leavingRoom.hostId === user.id) || (leavingRoom.hostName && leavingRoom.hostName === user.name))
-        );
-
-        if (isHostLeaving) {
-          this.state.rooms = (this.state.rooms || []).filter(r => r.id !== leavingRoomId);
-          if (this.state.chats && this.state.chats[leavingRoomId]) {
-            delete this.state.chats[leavingRoomId];
-          }
-          localStorage.removeItem(CHAT_SYNC_PREFIX + leavingRoomId);
-          localStorage.removeItem(TABLE_CAST_PREFIX + leavingRoomId);
-          this.save();
-          if (supabaseClient) {
-            try {
-              await supabaseClient.from('rooms').delete().eq('id', leavingRoomId);
-              await supabaseClient.from('room_chats').delete().eq('room_id', leavingRoomId);
-            } catch (err) {}
-          }
-          this.toast('상담사가 퇴장하여 개설한 방이 종료되었습니다.');
-        }
-
-        this.renderLobby();
-        this.refreshRoomsFromCloud(false);
-        this.subscribeRoomsRealtime();
-      },
-
-      async setSpreadCount(count) {
-        if (!this.isClientUser()) return;
-        this.spreadCount = count;
-        document.querySelectorAll('.spread-mode-btn').forEach(btn => {
-          const active = Number(btn.dataset.spread) === count;
-          btn.className = active
-            ? 'spread-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]'
-            : 'spread-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]';
+      if (activeIdx !== lastSpokenScene) {
+        lastSpokenScene = activeIdx;
+        document.querySelectorAll(".scene-pill").forEach((p, i) => {
+          p.classList.toggle("active", i === activeIdx);
         });
-        await this.clearBoard();
-      },
-
-      toggleLiveUprightOnly(checked) {
-        const room = this.state.rooms.find(r => r.id === this.currentRoomId);
-        if (room) {
-          room.uprightOnly = checked;
-          this.save();
-        }
-        this.toast(checked ? '정방향만 보기로 설정되었습니다.' : '정·역방향 모두 포함으로 설정되었습니다.');
-      },
-
-      resetLocalDeckOnly() {
-        this.availableDeck = [...FULL_78_DECK];
-        for (let i = this.availableDeck.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const tmp = this.availableDeck[i];
-          this.availableDeck[i] = this.availableDeck[j];
-          this.availableDeck[j] = tmp;
-        }
-        this.drawnCards = [];
-        this.renderBoard();
-        if (this.isClientUser()) {
-          this.renderFanDeck();
-        }
-      },
-
-      shuffleAndSpreadDeck() {
-        if (!this.isClientUser()) return;
-        this.resetLocalDeckOnly();
-        this.activeDetailIndex = null;
-        this.hideDetailModalOnly();
-        if (this.currentRoomId) {
-          const user = this.getCurrentUser();
-          const actorName = user ? user.name : '내담자';
-          this.publishWholeTable('🃏 ' + actorName + '님이 78장 부채꼴 덱을 새로 펼쳤습니다.', null);
-        }
-      },
-
-      clearBoard() {
-        if (!this.isClientUser()) return;
-        this.drawnCards = [];
-        this.activeDetailIndex = null;
-        this.hideDetailModalOnly();
-        this.renderBoard();
-        if (this.currentRoomId) {
-          this.publishWholeTable('🧹 스프레드 보드를 초기화했습니다.', null);
-        }
-      },
-
-      pickCardFromFan(cardId) {
-        if (!this.isClientUser()) return;
-        if (this.drawnCards.length >= this.spreadCount) {
-          this.toast('이번 스프레드는 최대 ' + this.spreadCount + '장까지 뽑을 수 있습니다.');
-          return;
-        }
-        const idx = this.availableDeck.findIndex(c => c.id === cardId);
-        if (idx === -1) return;
-        const [card] = this.availableDeck.splice(idx, 1);
-
-        const room = this.state.rooms.find(r => r.id === this.currentRoomId);
-        const uprightOnly = room ? !!room.uprightOnly : false;
-        const isReversed = uprightOnly ? false : Math.random() < 0.35;
-        const dirLabel = isReversed ? '역방향' : '정방향';
-        const user = this.getCurrentUser();
-        const actorName = user ? user.name : '내담자';
-
-        this.drawnCards.push({
-          ...card,
-          isReversed
-        });
-
-        this.renderBoard();
-        this.renderFanDeck();
-
-        if (this.currentRoomId) {
-          this.publishWholeTable(
-            '🃏 ' + actorName + '님이 [' + card.nameKo + '] (' + dirLabel + ') 카드를 골랐습니다. (' + this.drawnCards.length + '/' + this.spreadCount + '장)',
-            this.activeDetailIndex
-          );
-        }
-      },
-
-      renderBoard() {
-        const board = document.getElementById('drawnCardsBoard');
-        document.getElementById('remainingDeckCount').textContent = '남은 카드: ' + this.availableDeck.length + '장';
-        const guideEl = document.getElementById('spreadGuideText');
-        if (guideEl) {
-          guideEl.textContent = this.isClientUser()
-            ? (this.spreadCount + '장 스프레드 (' + this.drawnCards.length + '/' + this.spreadCount + '장 선택됨)')
-            : '내담자가 고른 카드 (' + this.drawnCards.length + '장)';
-        }
-
-        const colsClass =
-          this.spreadCount === 1 ? 'grid-cols-1' :
-          this.spreadCount === 5 ? 'grid-cols-2 sm:grid-cols-5' :
-          'grid-cols-1 sm:grid-cols-3';
-        board.className = 'grid ' + colsClass + ' gap-4 min-h-[235px] items-center justify-items-center';
-
-        if (this.drawnCards.length === 0) {
-          board.innerHTML =
-            '<div class="col-span-full text-center py-8 px-4">' +
-              '<p class="text-xs sm:text-sm font-semibold text-[#6B5E70]">' +
-                (this.isClientUser()
-                  ? '아래 78장 라이더-웨이트 부채꼴 덱에서 카드를 눌러 스프레드 매트에 올려보세요.'
-                  : '내담자가 부채꼴 덱에서 카드를 선택하면 이곳에 실시간으로 표시됩니다.') +
-              '</p>' +
-            '</div>';
-          return;
-        }
-
-        board.innerHTML = this.drawnCards.map((card, idx) => {
-          const dirLabel = card.isReversed ? '역방향' : '정방향';
-          return (
-            '<div onclick="app.openCardDetail(' + idx + ', false)" class="cursor-pointer flex flex-col items-center group">' +
-              '<div class="tarot-card-face group-hover:-translate-y-1 transition">' +
-                '<div class="text-[10px] font-bold text-[#964F5B] text-center truncate">' + card.num + '</div>' +
-                '<div class="tarot-art-box">' + buildCardArtworkHtml(card, card.isReversed, false) + '</div>' +
-                '<div class="text-[10px] font-bold text-[#2D2430] text-center truncate">' + card.nameKo + '</div>' +
-              '</div>' +
-              '<span class="mt-1.5 text-xs font-bold text-[#2D2430] truncate max-w-[140px]">' + card.nameKo + '</span>' +
-              '<span class="text-[11px] font-semibold ' + (card.isReversed ? 'text-[#B76E79]' : 'text-[#6B5E70]') + '">' + dirLabel + '</span>' +
-            '</div>'
-          );
-        }).join('');
-      },
-
-      renderFanDeck() {
-        const container = document.getElementById('fanDeckContainer');
-        if (!container) return;
-        container.innerHTML = this.availableDeck.map((card, idx) => {
-          const tilt = ((idx % 7) - 3) * 1.4;
-          return (
-            '<div class="fan-card-slot" style="transform: rotate(' + tilt + 'deg);">' +
-              '<div onclick="app.pickCardFromFan(\'' + card.id + '\')" title="카드 선택" class="tarot-card-back">' +
-                '<div class="w-16 h-28 rounded-lg border border-[#B76E79]/45 flex flex-col items-center justify-center bg-white/70">' +
-                  '<span class="font-display text-base text-[#D4AF37]">✦</span>' +
-                  '<span class="font-display text-[9px] tracking-widest text-[#964F5B] font-semibold mt-1">ARCANA</span>' +
-                '</div>' +
-              '</div>' +
-            '</div>'
-          );
-        }).join('');
-      },
-
-      renderDetailModalOnly(index) {
-        const card = this.drawnCards[index];
-        if (!card) return;
-        const isRev = !!card.isReversed;
-        document.getElementById('detailOrientationBadge').textContent = isRev ? '↻ 역방향 (Reversed)' : '↑ 정방향 (Upright)';
-        document.getElementById('detailCardArcana').textContent = card.arcana + ' · ' + card.nameEn;
-        document.getElementById('detailCardName').textContent = card.nameKo;
-        document.getElementById('detailCardKeywords').textContent = card.keywords;
-        document.getElementById('detailCardMeaning').textContent = isRev ? card.reversedMeaning : card.uprightMeaning;
-
-        const frame = document.getElementById('detailCardArtFrame');
-        frame.innerHTML = buildCardArtworkHtml(card, isRev, true);
-
-        const modal = document.getElementById('cardDetailModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      },
-
-      hideDetailModalOnly() {
-        const modal = document.getElementById('cardDetailModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      },
-
-      openCardDetail(index) {
-        const card = this.drawnCards[index];
-        if (!card) return;
-        this.activeDetailIndex = index;
-        this.renderDetailModalOnly(index);
-      },
-
-      closeCardDetailModal() {
-        this.activeDetailIndex = null;
-        this.hideDetailModalOnly();
-      },
-
-      renderChat() {
-        const box = document.getElementById('chatLogBox');
-        const list = this.state.chats[this.currentRoomId] || [];
-        const me = this.getCurrentUser();
-        const myName = me ? me.name : '';
-
-        if (list.length === 0) {
-          box.innerHTML = '<p class="text-center text-[#6B5E70] py-6">아직 채팅이 없습니다. 첫 메시지를 남겨보세요.</p>';
-          return;
-        }
-
-        box.innerHTML = list.map(m => {
-          if (m.sender === '시스템' || m.msgType === 'notice' || m.msgType === 'table_cast') {
-            if (!m.text) return '';
-            return (
-              '<div class="text-center py-1">' +
-                '<span class="inline-block px-3 py-1 rounded-full bg-[#FDF4F7] border border-[#B76E79]/20 text-[11px] font-semibold text-[#964F5B] keep-all">' +
-                  m.text +
-                '</span>' +
-              '</div>'
-            );
-          }
-
-          const isMine = myName && m.sender === myName;
-          const isCounselorMsg = m.senderRole === 'counselor' || m.senderRole === 'admin';
-          const roleTag = isCounselorMsg
-            ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-[#FDF4F7] text-[#964F5B] text-[10px] font-bold">리더</span>'
-            : '';
-
-          if (isMine) {
-            return (
-              '<div class="flex flex-col items-end">' +
-                '<div class="flex items-center gap-1 text-[10px] text-[#6B5E70] mb-0.5">' +
-                  '<span>' + m.time + '</span>' +
-                  '<span class="font-bold text-[#964F5B]">' + m.sender + '</span>' +
-                '</div>' +
-                '<div class="max-w-[82%] px-3 py-2 rounded-2xl rounded-tr-sm rose-gold-btn text-xs keep-all">' +
-                  m.text +
-                '</div>' +
-              '</div>'
-            );
-          }
-
-          return (
-            '<div class="flex flex-col items-start">' +
-              '<div class="flex items-center gap-1 text-[10px] text-[#6B5E70] mb-0.5">' +
-                '<span class="font-bold text-[#2D2430]">' + m.sender + '</span>' +
-                roleTag +
-                '<span>' + m.time + '</span>' +
-              '</div>' +
-              '<div class="max-w-[82%] px-3 py-2 rounded-2xl rounded-tl-sm bg-white border border-[#B76E79]/20 text-[#2D2430] text-xs keep-all">' +
-                m.text +
-              '</div>' +
-            '</div>'
-          );
-        }).join('');
-        box.scrollTop = box.scrollHeight;
-      },
-
-      async sendChatMessage(e) {
-        e.preventDefault();
-        const input = document.getElementById('chatInput');
-        const text = input.value.trim();
-        const user = this.getCurrentUser();
-        if (!text || !user || !this.currentRoomId) return;
-
-        input.value = '';
-        await this.pushChatMessage({
-          sender: user.name,
-          senderRole: user.role,
-          msgType: 'chat',
-          text,
-          time: this.formatNowTime()
-        });
-      },
-
-      async sendTipCoins(amount) {
-        const user = this.getCurrentUser();
-        const room = this.state.rooms.find(r => r.id === this.currentRoomId);
-        if (!user || !room) return;
-
-        if (user.coins < amount) {
-          this.toast('보유 문코인(MC)이 부족합니다. 상단 코인 충전을 이용해 주세요.');
-          return;
-        }
-
-        user.coins -= amount;
-        const feeCoins = Math.round(amount * 0.05 * 10) / 10;
-        const netCoins = Math.round((amount - feeCoins) * 10) / 10;
-        this.state.ceoRevenueCoins = Math.round((this.state.ceoRevenueCoins + feeCoins) * 10) / 10;
-
-        const host = this.state.users.find(u => u.id === room.hostId || u.name === room.hostName);
-        if (host) {
-          host.coins = Math.round((host.coins + netCoins) * 10) / 10;
-          this.syncUserToCloud(host);
-        }
-
-        this.state.settlements.unshift({
-          id: 'st-' + Date.now(),
-          counselorName: room.hostName,
-          grossCoins: amount,
-          feeRate: 0.05,
-          netCoins,
-          status: 'pending'
-        });
-
-        this.save();
-        this.syncUserToCloud(user);
-        document.getElementById('roomCoinBalance').textContent = user.coins;
-        document.getElementById('lobbyCoinBalance').textContent = user.coins;
-
-        await this.pushChatMessage({
-          sender: '시스템',
-          senderRole: 'system',
-          msgType: 'notice',
-          text: '🪙 ' + user.name + '님이 ' + amount + ' MC 후원 (수수료 5.0% · 상담사 ' + netCoins + ' MC 정산)',
-          time: this.formatNowTime()
-        }, true);
-        this.toast('🪙 ' + amount + ' MC 후원 완료 (수수료 5.0% 반영)');
-      },
-
-      async openAdminConsole() {
-        const modal = document.getElementById('adminConsoleModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        const accountInput = document.getElementById('adminDepositAccountInput');
-        if (accountInput) accountInput.value = this.state.depositAccountInfo || '';
-        await this.refreshRoomsFromCloud(false);
-        await this.loadUsersFromCloud();
-        this.renderAdminConsole();
-      },
-
-      async refreshAdminUsers() {
-        await this.refreshRoomsFromCloud(false);
-        await this.loadUsersFromCloud();
-        this.renderAdminConsole();
-        this.toast('회원 목록이 최신 DB와 동기화되었습니다.');
-      },
-
-      closeAdminConsole() {
-        const modal = document.getElementById('adminConsoleModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      },
-
-      renderAdminConsole() {
-        document.getElementById('kpiTotalUsers').textContent = this.state.users.length + '명';
-        document.getElementById('kpiCeoRevenue').textContent = this.state.ceoRevenueCoins + ' MC';
-        const accountInput = document.getElementById('adminDepositAccountInput');
-        if (accountInput && document.activeElement !== accountInput) {
-          accountInput.value = this.state.depositAccountInfo || '';
-        }
-
-        const chargeBox = document.getElementById('chargeRequestListBox');
-        const reqs = Array.isArray(this.state.chargeRequests) ? this.state.chargeRequests : [];
-        chargeBox.innerHTML = reqs.length
-          ? reqs.map(r => (
-              '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex flex-wrap items-center justify-between gap-2">' +
-                '<div>' +
-                  '<span class="font-bold text-[#2D2430]">' + r.userName + '</span>' +
-                  '<span class="text-[#6B5E70] ml-1.5">입금자: <strong>' + r.depositorName + '</strong> · ' + r.coins + ' MC (' + Number(r.krw || r.coins * 100).toLocaleString() + '원)</span>' +
-                '</div>' +
-                (r.status === 'approved'
-                  ? '<span class="px-2.5 py-1 rounded-full bg-[#F7F3FC] text-[#6B5E70] font-bold">지급 완료</span>'
-                  : '<button type="button" onclick="app.approveChargeRequest(\'' + r.id + '\')" class="rose-gold-btn px-3 py-1 rounded-lg font-bold">충전 승인 (+' + r.coins + ' MC)</button>') +
-              '</div>'
-            )).join('')
-          : '<p class="text-[#6B5E70]">대기 중인 문코인 충전 신청 내역이 없습니다.</p>';
-
-        const settleBox = document.getElementById('settlementListBox');
-        settleBox.innerHTML = this.state.settlements.length
-          ? this.state.settlements.map(s => (
-              '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex items-center justify-between gap-2">' +
-                '<div>' +
-                  '<span class="font-bold text-[#2D2430]">' + s.counselorName + '</span>' +
-                  '<span class="text-[#6B5E70] ml-1.5">총 ' + s.grossCoins + ' MC → 실지급 ' + s.netCoins + ' MC (수수료 5.0%)</span>' +
-                '</div>' +
-                (s.status === 'approved'
-                  ? '<span class="px-2.5 py-1 rounded-full bg-[#F7F3FC] text-[#6B5E70] font-bold">승인 완료</span>'
-                  : '<button type="button" onclick="app.approveSettlement(\'' + s.id + '\')" class="rose-gold-btn px-3 py-1 rounded-lg font-bold">정산 승인</button>') +
-              '</div>'
-            )).join('')
-          : '<p class="text-[#6B5E70]">정산 요청 내역이 없습니다.</p>';
-
-        const usersBox = document.getElementById('adminUsersBox');
-        usersBox.innerHTML = this.state.users.map(u => {
-          const isCeo = u.role === 'admin';
-          const roleBadge =
-            u.role === 'admin' ? '👑 대표 관리자' :
-            u.role === 'counselor' ? '🎙️ 타로 상담사' : '🙋 일반 내담자';
-          return (
-            '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex flex-wrap items-center justify-between gap-2">' +
-              '<div>' +
-                '<p class="font-bold text-[#2D2430]">' + u.name + ' <span class="text-[11px] font-semibold text-[#964F5B]">(' + roleBadge + ')</span></p>' +
-                '<p class="text-[11px] text-[#6B5E70]">' + (u.email || '-') + ' · 보유 <strong>' + u.coins + ' MC</strong></p>' +
-              '</div>' +
-              '<div class="flex items-center gap-1.5 flex-wrap">' +
-                '<button type="button" onclick="app.adjustUserCoins(\'' + u.id + '\', 100)" class="soft-pill-btn px-2.5 py-1 rounded-lg font-bold">+100 MC</button>' +
-                '<button type="button" onclick="app.adjustUserCoins(\'' + u.id + '\', -50)" class="soft-pill-btn px-2.5 py-1 rounded-lg font-bold">-50 MC</button>' +
-                (isCeo
-                  ? '<span class="px-2.5 py-1 rounded-lg bg-[#FDF4F7] text-[#964F5B] font-bold">대표 보호</span>'
-                  : '<button type="button" onclick="app.deleteUser(\'' + u.id + '\')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 font-bold">🗑️ 삭제</button>') +
-              '</div>' +
-            '</div>'
-          );
-        }).join('');
-      },
-
-      adjustUserCoins(userId, delta) {
-        const target = this.state.users.find(u => u.id === userId);
-        if (!target) return;
-        target.coins = Math.max(0, Math.round((target.coins + delta) * 10) / 10);
-        this.save();
-        this.syncUserToCloud(target);
-        this.renderAdminConsole();
-        const me = this.getCurrentUser();
-        if (me) {
-          document.getElementById('lobbyCoinBalance').textContent = me.coins;
-          document.getElementById('roomCoinBalance').textContent = me.coins;
-        }
-        this.toast(target.name + '님 코인이 ' + (delta > 0 ? '+' : '') + delta + ' MC 조정되었습니다.');
-      },
-
-      async deleteUser(userId) {
-        const target = this.state.users.find(u => u.id === userId);
-        if (!target || target.role === 'admin') {
-          this.toast('대표 관리자 계정은 삭제할 수 없습니다.');
-          return;
-        }
-        this.state.users = this.state.users.filter(u => u.id !== userId);
-        this.save();
-        if (supabaseClient && isValidUuid(userId)) {
-          try {
-            await supabaseClient.from('profiles').delete().eq('id', userId);
-          } catch (err) {}
-        }
-        this.renderAdminConsole();
-        this.toast(target.name + ' 회원 계정이 삭제되었습니다.');
-      },
-
-      approveSettlement(settlementId) {
-        const item = this.state.settlements.find(s => s.id === settlementId);
-        if (!item) return;
-        item.status = 'approved';
-        this.save();
-        this.renderAdminConsole();
-        this.toast(item.counselorName + '님 정산(' + item.netCoins + ' MC)이 승인되었습니다.');
-      },
-
-      withdrawCeoRevenue() {
-        if (this.state.ceoRevenueCoins <= 0) {
-          this.toast('출금 가능한 대표 수익이 없습니다.');
-          return;
-        }
-        const amount = this.state.ceoRevenueCoins;
-        const krw = amount * 100;
-        this.state.ceoRevenueCoins = 0;
-        this.save();
-        this.renderAdminConsole();
-        this.toast('유진 대표 수익 ' + amount + ' MC (' + krw.toLocaleString() + '원) 출금이 신청되었습니다.');
-      },
-
-      async init() {
-        this.setupPullToRefresh();
-        this.renderDepositAccountDisplay();
-
-        window.addEventListener('storage', (e) => {
-          if (!e || !e.key || !this.currentRoomId) return;
-          if (e.key === TABLE_CAST_PREFIX + this.currentRoomId && e.newValue) {
-            try {
-              this.applyWholeTableState(JSON.parse(e.newValue));
-            } catch (err) {}
-          }
-          if (e.key === CHAT_SYNC_PREFIX + this.currentRoomId && e.newValue) {
-            try {
-              const parsedChats = JSON.parse(e.newValue);
-              if (Array.isArray(parsedChats)) {
-                this.state.chats[this.currentRoomId] = parsedChats;
-                for (let i = parsedChats.length - 1; i >= 0; i--) {
-                  if (parsedChats[i] && parsedChats[i].tableSnap) {
-                    this.applyWholeTableState(parsedChats[i].tableSnap);
-                    break;
-                  }
-                }
-                this.renderChat();
-              }
-            } catch (err) {}
-          }
-        });
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-          e.preventDefault();
-          this.deferredInstallPrompt = e;
-        });
-
-        window.addEventListener('appinstalled', () => {
-          this.deferredInstallPrompt = null;
-          this.toast('✨ 아르카나 라이브가 홈 화면에 추가되었습니다.');
-        });
-
-        await this.refreshRoomsFromCloud(false);
-        await this.loadUsersFromCloud();
-
-        const current = this.getCurrentUser();
-        if (current) {
-          document.getElementById('authScreen').classList.add('hidden');
-          document.getElementById('lobbyView').classList.remove('hidden');
-          this.renderLobby();
-          this.subscribeRoomsRealtime();
+        if (!state.customAudioBuffer) {
+          speakTtsLine(state.scenes[activeIdx], activeIdx === 0);
         }
       }
-    };
 
-    window.addEventListener('DOMContentLoaded', () => app.init());
-  </script>
+      drawFrame(activeIdx, localProgress, now);
+      animRaf = requestAnimationFrame(tick);
+    }
+
+    animRaf = requestAnimationFrame(tick);
+  }
+
+  document.getElementById("btnPreviewPlay").addEventListener("click", () => startSequence(false));
+  document.getElementById("btnExportVideo").addEventListener("click", () => startSequence(true));
+
+  // 전체 초기화
+  document.getElementById("btnResetAll").addEventListener("click", () => {
+    stopPlayback();
+    state.title = "";
+    state.price = "";
+    state.benefit = "";
+    state.points = ["", "", ""];
+    state.scenes = ["", "", "", "", ""];
+    state.images = [];
+    state.originalImages = [];
+    state.aiRestoredFlags = [];
+    state.currentScene = 0;
+    state.customAudioBuffer = null;
+    state.customAudioName = "";
+    recalcSceneDurations();
+    renderThumbs();
+    syncInputsFromState();
+  });
+
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.onvoiceschanged = () => pickKoreanVoice();
+  }
+})();
+</script>
 </body>
 </html>
