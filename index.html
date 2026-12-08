@@ -354,7 +354,7 @@
 <body>
 
 <header>
-  <h1>🎬 AI 쇼핑 쇼츠 메이커 <span class="badge-live">사진 정밀분석 · 전체복원</span></h1>
+  <h1>🎬 AI 쇼핑 쇼츠 메이커 <span class="badge-live">부위 확대 · 기능라벨</span></h1>
   <button class="btn btn-sub btn-sm" id="btnResetAll">초기화</button>
 </header>
 
@@ -384,7 +384,7 @@
     <!-- 1. 상품 사진 업로드 & 자동 정밀 분석 -->
     <div class="card">
       <div class="card-title">
-        <span>1. 상품 사진 올리기 (올리면 즉시 상품 디테일 자동 분석)</span>
+        <span>1. 상품 사진 올리기 (부위별 확대 + 기능 라벨 자동 표시)</span>
       </div>
       <div class="grid2">
         <button class="btn btn-primary" id="btnAddPhotos">🖼️ 사진 올리기 (1~5장)</button>
@@ -394,12 +394,15 @@
       <input type="file" id="fileSinglePhoto" accept="image/*" hidden />
       <div class="thumb-row" id="thumbRow"></div>
 
-      <!-- 사진 자동 판독 결과 리포트 -->
       <div class="detail-report" id="visionReportBox"></div>
 
       <div class="ai-box">
         <div class="toggle-row">
-          <span>✨ 상품 전체보기 (No-Crop + 외곽 스튜디오 확장)</span>
+          <span>🔍 사진 위 기능 포인트 확대 루페 · 라벨 표시</span>
+          <input type="checkbox" id="chkCallout" checked style="width:18px;height:18px;accent-color:#00c6ff;" />
+        </div>
+        <div class="toggle-row">
+          <span>✨ 1·5장면 상품 전체보기 (No-Crop 풀샷)</span>
           <input type="checkbox" id="chkFullView" checked style="width:18px;height:18px;accent-color:#00c6ff;" />
         </div>
         <div class="grid2">
@@ -409,18 +412,18 @@
         <div style="margin-top:6px;">
           <button class="btn btn-sub btn-sm btn-full" id="btnRevertOriginal">↩ 원본 사진으로 되돌리기</button>
         </div>
-        <label style="margin-top:8px;">Gemini API 키 (초정밀 AI 상품 판독 · 잘린 모서리 복원용)</label>
-        <input type="password" id="inpGeminiKey" placeholder="AIza... 입력 시 AI가 사진 속 상품 재질·구조·기능을 초정밀 분석합니다" />
+        <label style="margin-top:8px;">Gemini API 키 (초정밀 AI 상품 판독 · 부위 좌표/기능 추출용)</label>
+        <input type="password" id="inpGeminiKey" placeholder="AIza... 입력 시 AI가 사진 속 기능 부위와 좌표를 자동 판독합니다" />
         <div class="status-bar" id="aiImageStatus" style="margin-top:6px;">
-          사진을 올리면 <b>자동으로 상품 외형·색상·디테일을 분석해 세밀한 5장면 해설 대본</b>을 작성합니다.
+          사진을 올리면 <b>1장면 전체 풀샷 → 2·3·4장면 부위별 확대 + 기능 라벨 카드 → 5장면 전체 스펙 요약</b> 영상이 자동 구성됩니다.
         </div>
       </div>
     </div>
 
-    <!-- 2. 쇼핑몰 복사글 보조 추출 -->
+    <!-- 2. 상품 분석 라벨 & 복사글 결합 -->
     <div class="card">
       <div class="card-title">
-        <span>2. 상품 상세 정보 (사진 분석 + 복사글 결합)</span>
+        <span>2. 사진 속 기능 라벨 & 상품 정보 (수정 시 사진 위 라벨 즉시 반영)</span>
       </div>
       <div class="grid2">
         <button class="btn btn-sub" id="btnClipboardPaste">📋 복사글 원터치 결합</button>
@@ -444,16 +447,16 @@
 
       <div class="grid3">
         <div>
-          <label>세부 특징 1</label>
-          <input type="text" id="inpPoint1" placeholder="소재·디자인 특징" />
+          <label>2장면 확대 라벨 (소재/질감)</label>
+          <input type="text" id="inpPoint1" placeholder="예: 고밀도 통기성 메쉬" />
         </div>
         <div>
-          <label>세부 특징 2</label>
-          <input type="text" id="inpPoint2" placeholder="마감·기능 디테일" />
+          <label>3장면 확대 라벨 (구조/기능)</label>
+          <input type="text" id="inpPoint2" placeholder="예: 이중 충격흡수 쿠션" />
         </div>
         <div>
-          <label>세부 특징 3</label>
-          <input type="text" id="inpPoint3" placeholder="활용도·실용성" />
+          <label>4장면 강조 라벨 (실용/특징)</label>
+          <input type="text" id="inpPoint3" placeholder="예: 초경량 데일리 착용감" />
         </div>
       </div>
     </div>
@@ -531,11 +534,11 @@
 <script>
 (() => {
   const ANGLE_LABELS = [
-    "① 전체 실루엣 · 돌리 줌인",
-    "② 소재·질감 매크로 디테일",
-    "③ 구조·마감 클로즈업 뷰",
-    "④ 입체 비율 스튜디오 패닝",
-    "⑤ 핵심 포인트 스포트라이트"
+    "① 전체 모습 풀샷 · 턴테이블 줌인",
+    "② 좌상단 기능 부위 1.65배 확대 + 루페",
+    "③ 우하단 디테일 1.75배 클로즈업 + 루페",
+    "④ 입체 비율 패닝 + 핵심 기능 콜아웃",
+    "⑤ 전체 모습 + 3대 기능 스펙 총정리"
   ];
 
   const BOKEH_PARTICLES = Array.from({ length: 18 }, (_, i) => ({
@@ -551,6 +554,12 @@
     price: "",
     benefit: "",
     points: ["", "", ""],
+    pointDetails: ["", "", ""],
+    focusCoords: [
+      { x: 0.36, y: 0.36 }, // 2장면 확대 포커스 좌표 (0~1)
+      { x: 0.64, y: 0.62 }, // 3장면 확대 포커스 좌표
+      { x: 0.50, y: 0.48 }  // 4장면 포커스 좌표
+    ],
     scenes: ["", "", "", "", ""],
     visualSummary: "",
     images: [],
@@ -569,24 +578,26 @@
   };
 
   const canvas = document.getElementById("shortsCanvas");
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas ? canvas.getContext("2d") : null;
   const inpGeminiKey = document.getElementById("inpGeminiKey");
   const aiImageStatus = document.getElementById("aiImageStatus");
   const visionReportBox = document.getElementById("visionReportBox");
 
   try {
     const savedKey = localStorage.getItem("gemini_shorts_api_key");
-    if (savedKey) inpGeminiKey.value = savedKey;
+    if (savedKey && inpGeminiKey) inpGeminiKey.value = savedKey;
   } catch (_) {}
-  inpGeminiKey.addEventListener("input", () => {
-    try { localStorage.setItem("gemini_shorts_api_key", inpGeminiKey.value.trim()); } catch (_) {}
-  });
 
-  // 글자 길이에 맞춰 각 장면 시간을 자동 계산 (해설 잘림 방지)
+  if (inpGeminiKey) {
+    inpGeminiKey.addEventListener("input", () => {
+      try { localStorage.setItem("gemini_shorts_api_key", inpGeminiKey.value.trim()); } catch (_) {}
+    });
+  }
+
   function recalcSceneDurations() {
     if (state.customAudioBuffer) {
-      const totalChars = state.scenes.reduce((sum, s) => sum + Math.max(4, s.replace(/\s+/g, "").length), 0);
-      const totalDur = state.customAudioBuffer.duration;
+      const totalChars = state.scenes.reduce((sum, s) => sum + Math.max(4, s.replace(/\s+/g, "").length), 0) || 1;
+      const totalDur = state.customAudioBuffer.duration || 15;
       state.sceneDurations = state.scenes.map(s => {
         const weight = Math.max(4, s.replace(/\s+/g, "").length) / totalChars;
         return Math.max(2.0, Number((totalDur * weight).toFixed(2)));
@@ -604,16 +615,18 @@
 
   function updateDurationUI() {
     const total = state.sceneDurations.reduce((a, b) => a + b, 0);
-    document.getElementById("totalDurationBadge").textContent =
-      `총 예상 영상 길이: ${total.toFixed(1)}초 (상세 해설 글자 수 맞춤 배분)`;
+    const badge = document.getElementById("totalDurationBadge");
+    if (badge) {
+      badge.textContent = `총 예상 영상 길이: ${total.toFixed(1)}초 (상세 해설 글자 수 맞춤 배분)`;
+    }
     document.querySelectorAll(".sec-tag").forEach((el, idx) => {
       el.textContent = `${state.sceneDurations[idx].toFixed(1)}초`;
     });
   }
 
-  // 5개 씬 입력창 렌더링
   const scenesContainer = document.getElementById("scenesContainer");
   function renderSceneInputs() {
+    if (!scenesContainer) return;
     scenesContainer.innerHTML = "";
     for (let i = 0; i < 5; i++) {
       const box = document.createElement("div");
@@ -640,7 +653,6 @@
   recalcSceneDurations();
   renderSceneInputs();
 
-  // 입력 필드 바인딩
   const inpTitle = document.getElementById("inpTitle");
   const inpPrice = document.getElementById("inpPrice");
   const inpBenefit = document.getElementById("inpBenefit");
@@ -649,12 +661,12 @@
   const inpPoint3 = document.getElementById("inpPoint3");
 
   function syncInputsFromState() {
-    inpTitle.value = state.title;
-    inpPrice.value = state.price;
-    inpBenefit.value = state.benefit;
-    inpPoint1.value = state.points[0] || "";
-    inpPoint2.value = state.points[1] || "";
-    inpPoint3.value = state.points[2] || "";
+    if (inpTitle) inpTitle.value = state.title;
+    if (inpPrice) inpPrice.value = state.price;
+    if (inpBenefit) inpBenefit.value = state.benefit;
+    if (inpPoint1) inpPoint1.value = state.points[0] || "";
+    if (inpPoint2) inpPoint2.value = state.points[1] || "";
+    if (inpPoint3) inpPoint3.value = state.points[2] || "";
     recalcSceneDurations();
     renderSceneInputs();
     renderChips();
@@ -662,11 +674,16 @@
   }
 
   [inpTitle, inpPrice, inpBenefit, inpPoint1, inpPoint2, inpPoint3].forEach((el) => {
+    if (!el) return;
     el.addEventListener("input", () => {
-      state.title = inpTitle.value.trim();
-      state.price = inpPrice.value.trim();
-      state.benefit = inpBenefit.value.trim();
-      state.points = [inpPoint1.value.trim(), inpPoint2.value.trim(), inpPoint3.value.trim()];
+      state.title = inpTitle ? inpTitle.value.trim() : "";
+      state.price = inpPrice ? inpPrice.value.trim() : "";
+      state.benefit = inpBenefit ? inpBenefit.value.trim() : "";
+      state.points = [
+        inpPoint1 ? inpPoint1.value.trim() : "",
+        inpPoint2 ? inpPoint2.value.trim() : "",
+        inpPoint3 ? inpPoint3.value.trim() : ""
+      ];
       renderChips();
       drawFrame(state.currentScene, 0.5, performance.now());
     });
@@ -674,6 +691,7 @@
 
   function renderChips() {
     const box = document.getElementById("extractedChips");
+    if (!box) return;
     box.innerHTML = "";
     const items = [];
     if (state.title) items.push(`상품: ${state.title.slice(0, 18)}${state.title.length > 18 ? "…" : ""}`);
@@ -687,7 +705,7 @@
     });
   }
 
-  // 로컬 픽셀 기반 상품 이미지 정밀 특성 분석기 (API 키 없어도 작동)
+  // 로컬 픽셀 기반 상품 부위별 특성 & 에지 밀도(가장 디테일이 많은 부위 좌표) 분석기
   function inspectImagePixelsLocally(img) {
     const w = 160, h = 160;
     const off = document.createElement("canvas");
@@ -700,19 +718,30 @@
     let rSum = 0, gSum = 0, bSum = 0, lumSum = 0, edgeDiffSum = 0;
     let count = 0;
 
-    // 중앙 피사체 영역(20%~80%) 샘플링
-    for (let y = 32; y < 128; y++) {
-      for (let x = 32; x < 128; x++) {
+    // 상반부(y: 25~80)와 하반부(y: 80~135)에서 에지 디테일이 가장 높은 지점 탐색
+    let bestTop = { score: -1, x: 0.38, y: 0.35 };
+    let bestBot = { score: -1, x: 0.62, y: 0.65 };
+
+    for (let y = 24; y < 136; y++) {
+      for (let x = 24; x < 136; x++) {
         const i = (y * w + x) * 4;
         const r = data[i], g = data[i + 1], b = data[i + 2];
         const lum = 0.299 * r + 0.587 * g + 0.114 * b;
         rSum += r; gSum += g; bSum += b; lumSum += lum;
 
-        // 인접 픽셀 대비(디테일·질감 밀도 측정)
         const rightIdx = (y * w + (x + 1)) * 4;
-        const r2 = data[rightIdx], g2 = data[rightIdx + 1], b2 = data[rightIdx + 2];
-        edgeDiffSum += Math.abs(r - r2) + Math.abs(g - g2) + Math.abs(b - b2);
+        const downIdx = ((y + 1) * w + x) * 4;
+        const diff = Math.abs(r - data[rightIdx]) + Math.abs(g - data[rightIdx + 1]) +
+                     Math.abs(r - data[downIdx]) + Math.abs(b - data[downIdx + 2]);
+        edgeDiffSum += diff;
         count++;
+
+        if (y < 80 && diff > bestTop.score) {
+          bestTop = { score: diff, x: Math.max(0.26, Math.min(0.74, x / w)), y: Math.max(0.26, Math.min(0.48, y / h)) };
+        }
+        if (y >= 80 && diff > bestBot.score) {
+          bestBot = { score: diff, x: Math.max(0.26, Math.min(0.74, x / w)), y: Math.max(0.52, Math.min(0.74, y / h)) };
+        }
       }
     }
 
@@ -722,56 +751,76 @@
     const avgLum = lumSum / count;
     const detailScore = edgeDiffSum / count;
 
-    // 톤 & 컬러 판별
-    let colorTone = "세련된 뉴트럴 톤";
+    let colorTone = "모던 뉴트럴 컬러";
+    let shortColor = "세련된 뉴트럴 톤 마감";
     const maxC = Math.max(avgR, avgG, avgB);
     const minC = Math.min(avgR, avgG, avgB);
     const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
 
     if (sat < 0.14) {
-      if (avgLum > 205) colorTone = "깔끔하고 화사한 퓨어 화이트·아이보리 톤";
-      else if (avgLum < 70) colorTone = "묵직하고 고급스러운 매트 블랙·차콜 톤";
-      else colorTone = "모던한 메탈릭 실버·그레이 톤";
+      if (avgLum > 205) { colorTone = "퓨어 화이트·아이보리 톤"; shortColor = "화사한 화이트·아이보리 컬러"; }
+      else if (avgLum < 70) { colorTone = "매트 블랙·차콜 톤"; shortColor = "고급스러운 매트 블랙 마감"; }
+      else { colorTone = "메탈릭 실버·그레이 톤"; shortColor = "모던 메탈릭·그레이 질감"; }
     } else if (avgR > avgG + 25 && avgR > avgB + 25) {
-      colorTone = avgLum > 160 ? "따뜻하고 부드러운 코랄·베이지 톤" : "깊이감 있는 버건디·브라운 톤";
+      colorTone = avgLum > 160 ? "소프트 코랄·베이지 톤" : "딥 버건디·브라운 톤";
+      shortColor = colorTone;
     } else if (avgB > avgR + 20) {
-      colorTone = avgLum > 150 ? "산뜻한 스카이 블루·쿨 톤" : "차분하고 신뢰감 주는 네이비·딥블루 톤";
+      colorTone = avgLum > 150 ? "스카이 블루·쿨 톤" : "딥 네이비·블루 톤";
+      shortColor = colorTone;
     } else if (avgG > avgR + 15 && avgG > avgB + 15) {
-      colorTone = "자연스럽고 싱그러운 올리브·그린 톤";
+      colorTone = "내추럴 올리브·그린 톤";
+      shortColor = colorTone;
     }
 
-    // 질감·디테일 밀도 판별
-    let textureDesc = "매끄럽고 군더더기 없는 미니멀 표면 마감";
+    let textureLabel = "매끄러운 미니멀 표면 마감";
+    let textureDetail = "군더더기 없이 매끄럽게 정돈된 표면과 깔끔한 외곽선";
     if (detailScore > 48) {
-      textureDesc = "입체적인 패턴과 섬세한 표면 텍스처·디테일 설계";
+      textureLabel = "고밀도 입체 텍스처 설계";
+      textureDetail = "미세한 표면 패턴과 입체적인 텍스처가 살아있는 고밀도 디테일";
     } else if (detailScore > 26) {
-      textureDesc = "부드러운 곡선 라인과 정교하게 맞물린 이음새 마감";
+      textureLabel = "정교한 곡선·이음새 마감";
+      textureDetail = "부드럽게 이어지는 곡선 라인과 빈틈없이 맞물린 정교한 마감";
     }
 
-    // 비율/구도 판별
     const ratio = img.width / img.height;
-    let formDesc = "균형 잡힌 안정적인 비례감과 컴팩트한 실루엣";
-    if (ratio > 1.25) formDesc = "와이드하게 펼쳐지는 넉넉한 구조와 안정적인 지지 설계";
-    else if (ratio < 0.8) formDesc = "슬림하게 뻗은 입체 라인과 그립감이 돋보이는 세로형 비례";
+    let formLabel = "균형 잡힌 안정적 비례 설계";
+    let formDetail = "전체 비율이 안정적으로 잡혀 실사용 시 균형감이 뛰어난 구조";
+    if (ratio > 1.25) {
+      formLabel = "와이드 안정 지지 구조";
+      formDetail = "넓고 안정적인 하부 지지 구조로 흔들림 없이 편안한 사용감";
+    } else if (ratio < 0.8) {
+      formLabel = "슬림 인체공학 그립 라인";
+      formDetail = "슬림하게 뻗은 입체 실루엣으로 손에 착 감기는 인체공학 설계";
+    }
 
-    return { colorTone, textureDesc, formDesc };
+    return {
+      colorTone,
+      shortColor,
+      textureLabel,
+      textureDetail,
+      formLabel,
+      formDetail,
+      focus1: { x: bestTop.x, y: bestTop.y },
+      focus2: { x: bestBot.x, y: bestBot.y },
+      focus3: { x: 0.50, y: 0.50 }
+    };
   }
 
-  // 사진 업로드 시 자동 정밀 상품 분석 실행
   async function analyzeProductPhotos(forceAlert = false) {
     if (state.images.length === 0) {
-      if (forceAlert) {
+      if (forceAlert && aiImageStatus) {
         aiImageStatus.innerHTML = `⚠️ 먼저 <b>[🖼️ 사진 올리기]</b>로 상품 사진을 1장 이상 등록해 주세요.`;
       }
       return;
     }
 
     const primaryImg = state.images[0];
-    const apiKey = inpGeminiKey.value.trim();
+    const apiKey = inpGeminiKey ? inpGeminiKey.value.trim() : "";
 
-    aiImageStatus.innerHTML = `🔍 <b>사진 속 상품을 세밀하게 분석 중입니다...</b> 외형·재질·마감 디테일을 추출하고 있습니다.`;
+    if (aiImageStatus) {
+      aiImageStatus.innerHTML = `🔍 <b>사진 속 기능 부위와 좌표를 분석 중입니다...</b> 확대할 디테일 포인트와 라벨을 생성하고 있습니다.`;
+    }
 
-    // 1) Gemini API 키가 있는 경우: 실제 AI 멀티모달 비전 정밀 판독
     if (apiKey) {
       try {
         const off = document.createElement("canvas");
@@ -787,23 +836,29 @@
           state.benefit ? `혜택: ${state.benefit}` : ""
         ].filter(Boolean).join(", ");
 
-        const prompt = `당신은 전문 쇼핑 쇼츠 기획자이자 제품 디테일 분석가입니다.
-첨부된 상품 사진을 아주 자세하고 세세하게 관찰하여, 소비자가 사진만 보고도 제품의 재질, 색상, 구조, 마감, 사용 편의성을 생생하게 느낄 수 있도록 JSON 형식으로만 응답하세요.
+        const prompt = `당신은 전문 쇼핑 쇼츠 기획자이자 제품 기능 분석가입니다.
+첨부된 상품 사진을 세밀하게 관찰하여, 영상 속에서 부분별로 확대해서 보여줄 3가지 핵심 기능 부위(라벨+세부설명+사진 내 상대좌표 0.2~0.8)와 5장면 대본을 순수 JSON으로만 응답하세요.
 ${existingContext ? `참고 정보: ${existingContext}` : ""}
 
-반드시 아래 JSON 스키마만 출력하세요 (마크다운 코드블록 없이 순수 JSON):
+순수 JSON 스키마:
 {
-  "title": "사진 속 제품의 구체적인 상품명 (예: 메쉬 쿠션 경량 러닝화 화이트그레이)",
-  "visualSummary": "사진에서 확인되는 제품의 외형, 소재 질감, 색상 배합, 핵심 구조에 대한 2문장 정밀 요약",
-  "point1": "소재 및 표면 질감 디테일 (15자 내외)",
-  "point2": "구조·기능·마감의 세밀한 장점 (15자 내외)",
-  "point3": "실사용 시 체감되는 핵심 매력 (15자 내외)",
+  "title": "구체적인 상품명",
+  "visualSummary": "사진에서 확인되는 외형·소재·기능 2문장 요약",
+  "point1": "2장면 확대 부위 짧은 기능 라벨 (14자 이내, 예: 고밀도 통기 메쉬 갑피)",
+  "detail1": "2장면 확대 부위의 구체적 기능 설명 (26자 이내)",
+  "focus1": { "x": 0.38, "y": 0.36 },
+  "point2": "3장면 확대 부위 짧은 기능 라벨 (14자 이내, 예: 이중 충격흡수 아웃솔)",
+  "detail2": "3장면 확대 부위의 구체적 기능 설명 (26자 이내)",
+  "focus2": { "x": 0.62, "y": 0.64 },
+  "point3": "4장면 강조 짧은 기능 라벨 (14자 이내, 예: 초경량 인체공학 설계)",
+  "detail3": "4장면 강조 부위의 구체적 기능 설명 (26자 이내)",
+  "focus3": { "x": 0.50, "y": 0.48 },
   "scenes": [
-    "1장면 대본: 전체 실루엣과 첫인상을 세밀하게 소개 (35~48자)",
-    "2장면 대본: 사진 속 소재·질감·색감 디테일을 자세히 묘사 (35~50자)",
-    "3장면 대본: 모서리 마감·구조적 설계·디테일 포인트를 구체적으로 설명 (35~50자)",
-    "4장면 대본: 실제 사용할 때의 편리함과 활용 가치, 가격/혜택 안내 (35~50자)",
-    "5장면 대본: 핵심 장점 요약 및 구매 유도 마무리 멘트 (30~42자)"
+    "1장면 대본: 전체 실루엣 소개 (35~48자)",
+    "2장면 대본: 확대된 부위 1의 소재·기능 설명 (35~50자)",
+    "3장면 대본: 확대된 부위 2의 구조·디테일 설명 (35~50자)",
+    "4장면 대본: 실사용 편의성과 가격/혜택 안내 (35~50자)",
+    "5장면 대본: 핵심 스펙 요약 및 구매 유도 (30~42자)"
   ]
 }`;
 
@@ -817,9 +872,7 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
                 { inlineData: { mimeType: "image/jpeg", data: b64 } }
               ]
             }],
-            generationConfig: {
-              responseMimeType: "application/json"
-            }
+            generationConfig: { responseMimeType: "application/json" }
           })
         });
 
@@ -829,60 +882,90 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
         const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
         const parsed = JSON.parse(rawText);
 
-        if (parsed.title && !state.title) state.title = parsed.title;
-        else if (parsed.title && state.title.length < 4) state.title = parsed.title;
-
+        if (parsed.title && (!state.title || state.title.length < 4)) {
+          state.title = parsed.title;
+        }
         state.points = [
           parsed.point1 || state.points[0],
           parsed.point2 || state.points[1],
           parsed.point3 || state.points[2]
         ];
+        state.pointDetails = [
+          parsed.detail1 || parsed.point1 || "",
+          parsed.detail2 || parsed.point2 || "",
+          parsed.detail3 || parsed.point3 || ""
+        ];
+        if (parsed.focus1 && parsed.focus2 && parsed.focus3) {
+          state.focusCoords = [
+            { x: Math.max(0.22, Math.min(0.78, Number(parsed.focus1.x) || 0.38)), y: Math.max(0.22, Math.min(0.78, Number(parsed.focus1.y) || 0.36)) },
+            { x: Math.max(0.22, Math.min(0.78, Number(parsed.focus2.x) || 0.62)), y: Math.max(0.22, Math.min(0.78, Number(parsed.focus2.y) || 0.64)) },
+            { x: Math.max(0.22, Math.min(0.78, Number(parsed.focus3.x) || 0.50)), y: Math.max(0.22, Math.min(0.78, Number(parsed.focus3.y) || 0.48)) }
+          ];
+        }
         if (Array.isArray(parsed.scenes) && parsed.scenes.length === 5) {
           state.scenes = parsed.scenes.map(s => String(s).trim());
         }
         state.visualSummary = parsed.visualSummary || "";
 
-        visionReportBox.innerHTML = `🔎 <b>AI 사진 정밀 판독 완료:</b> ${state.visualSummary}`;
-        visionReportBox.classList.add("show");
-        aiImageStatus.innerHTML = `✅ <b>AI 초정밀 사진 분석 완료!</b> 상품의 소재·색상·마감 디테일이 5개 장면 상세 대본에 자동 반영되었습니다.`;
+        if (visionReportBox) {
+          visionReportBox.innerHTML = `🔎 <b>AI 기능 부위 판독 완료:</b> ${state.visualSummary}<br><span style="color:#7ee8ff;">• 확대 포인트1: ${state.points[0]} / • 확대 포인트2: ${state.points[1]} / • 핵심 포인트3: ${state.points[2]}</span>`;
+          visionReportBox.classList.add("show");
+        }
+        if (aiImageStatus) {
+          aiImageStatus.innerHTML = `✅ <b>사진 위 기능 라벨 & 부위별 확대 줌 적용 완료!</b> 2·3·4장면을 눌러 확대된 부위와 라벨을 확인해 보세요.`;
+        }
         syncInputsFromState();
         return;
       } catch (err) {
-        aiImageStatus.innerHTML = `⚠️ AI API 분석 실패(${err.message})로 로컬 정밀 화소 분석 엔진으로 자동 전환합니다.`;
+        if (aiImageStatus) {
+          aiImageStatus.innerHTML = `⚠️ AI API 분석 실패(${err.message})로 로컬 디테일 좌표 분석 엔진으로 자동 전환합니다.`;
+        }
       }
     }
 
-    // 2) API 키 미입력 시: 로컬 픽셀 정밀 분석 + 기존 복사글 정보 결합
+    // API 키 미입력 시 로컬 디테일 좌표 + 특징 자동 배정
     const traits = inspectImagePixelsLocally(primaryImg);
-    if (!state.title) {
-      state.title = "프리미엄 디테일 디자인 아이템";
-    }
-    if (!state.points[0]) state.points[0] = traits.colorTone.slice(0, 22);
-    if (!state.points[1]) state.points[1] = traits.textureDesc.slice(0, 22);
-    if (!state.points[2]) state.points[2] = traits.formDesc.slice(0, 22);
+    if (!state.title) state.title = "프리미엄 디테일 디자인 아이템";
+    state.points = [
+      state.points[0] || traits.shortColor,
+      state.points[1] || traits.textureLabel,
+      state.points[2] || traits.formLabel
+    ];
+    state.pointDetails = [
+      traits.colorTone + "의 깔끔한 비주얼 밸런스",
+      traits.textureDetail,
+      traits.formDetail
+    ];
+    state.focusCoords = [traits.focus1, traits.focus2, traits.focus3];
 
     const t = state.title;
     const pricePart = state.price ? `지금 ${state.price} 조건에 ` : "지금 가장 좋은 구성에 ";
     const benefitPart = state.benefit ? `${state.benefit} 혜택까지 더해져 ` : "";
 
     state.scenes = [
-      `사진 속 ${t}, 전체 실루엣부터 ${traits.formDesc}이 한눈에 들어옵니다.`,
-      `가까이 보면 ${traits.colorTone}에 ${traits.textureDesc}이 살아 있습니다.`,
-      `세부 디테일까지 꼼꼼하게 설계되어 ${state.points[1]}의 완성도가 돋보입니다.`,
-      `${pricePart}${benefitPart}매일 손이 가는 실용성과 디자인을 모두 잡았습니다.`,
-      `사진 속 디테일 그대로, 품절 전에 아래 링크에서 상세 옵션을 바로 확인해 보세요!`
+      `사진 속 ${t}, 전체 실루엣부터 균형 잡힌 디자인이 한눈에 들어옵니다.`,
+      `상단 디테일을 확대해 보면 ${state.points[0]}의 세련된 질감이 살아 있습니다.`,
+      `핵심 마감 부위를 클로즈업하면 ${state.points[1]}의 완성도가 돋보입니다.`,
+      `${pricePart}${benefitPart}${state.points[2]}으로 매일 쓰기 좋습니다.`,
+      `3가지 핵심 기능 디테일 그대로, 아래 링크에서 상세 옵션을 확인해 보세요!`
     ];
 
-    state.visualSummary = `색감: ${traits.colorTone} · 마감: ${traits.textureDesc} · 형태: ${traits.formDesc}`;
-    visionReportBox.innerHTML = `🔎 <b>사진 디테일 자동 분석 결과:</b> ${state.visualSummary}<br><span style="color:#7ee8ff;font-size:11px;">※ 상단 Gemini API 키를 입력하시면 상품의 정확한 품목명과 기능·재질까지 AI가 더욱 세세하게 판독합니다.</span>`;
-    visionReportBox.classList.add("show");
-    aiImageStatus.innerHTML = `✅ <b>사진 디테일 분석 및 5장면 상세 대본 자동 생성 완료!</b> 대본 글자 길이에 맞춰 영상 시간도 자동 배분되었습니다.`;
+    state.visualSummary = `색감: ${traits.colorTone} · 마감: ${traits.textureLabel} · 구조: ${traits.formLabel}`;
+    if (visionReportBox) {
+      visionReportBox.innerHTML = `🔎 <b>부위별 확대 포인트 자동 추출 완료:</b><br>• 2장면 확대: <b>${state.points[0]}</b> · 3장면 확대: <b>${state.points[1]}</b> · 4장면 강조: <b>${state.points[2]}</b>`;
+      visionReportBox.classList.add("show");
+    }
+    if (aiImageStatus) {
+      aiImageStatus.innerHTML = `✅ <b>사진 위 기능 라벨 & 부위별 확대 줌 적용 완료!</b> 2·3·4장면 탭을 누르면 각 부위가 확대되면서 기능 설명 카드가 사진 위에 표시됩니다.`;
+    }
     syncInputsFromState();
   }
 
-  document.getElementById("btnDeepAnalyzePhoto").addEventListener("click", () => analyzeProductPhotos(true));
+  const btnDeepAnalyzePhoto = document.getElementById("btnDeepAnalyzePhoto");
+  if (btnDeepAnalyzePhoto) {
+    btnDeepAnalyzePhoto.addEventListener("click", () => analyzeProductPhotos(true));
+  }
 
-  // 쇼핑몰 복사글 정밀 파싱 & 사진 분석과 결합
   function parseShoppingCopy(raw) {
     const cleaned = raw
       .replace(/https?:\/\/\S+/gi, " ")
@@ -923,7 +1006,7 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
     const benefitStr = foundBenefits.slice(0, 2).join(" · ");
 
     const specCandidates = lines
-      .filter(l => l !== title && l.length >= 4 && l.length <= 34 && !/^\d[\d,.\s원%]*$/.test(l))
+      .filter(l => l !== title && l.length >= 4 && l.length <= 28 && !/^\d[\d,.\s원%]*$/.test(l))
       .slice(0, 3);
 
     if (title) state.title = title;
@@ -933,6 +1016,11 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
       specCandidates[0] || state.points[0] || "",
       specCandidates[1] || state.points[1] || "",
       specCandidates[2] || state.points[2] || ""
+    ];
+    state.pointDetails = [
+      state.points[0],
+      state.points[1],
+      state.points[2]
     ];
 
     buildScenesFromFields();
@@ -949,55 +1037,67 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
 
     state.scenes = [
       `사진 속 ${t}, 전체 실루엣과 균형 잡힌 디자인부터 자세히 살펴볼게요.`,
-      `첫 번째 디테일, ${p1}이 가까이 볼수록 돋보입니다.`,
-      `두 번째로 ${p2}, 여기에 ${p3}까지 꼼꼼하게 갖췄습니다.`,
-      `${p} 만나보실 수 있고, ${b}`,
-      `품절 전에 아래 링크에서 상세 옵션과 구성을 바로 확인해 보세요!`
+      `부위를 확대해 보면 ${p1}의 디테일이 선명하게 돋보입니다.`,
+      `핵심 기능 부분을 클로즈업하면 ${p2}의 완성도를 확인할 수 있어요.`,
+      `${p} 만나보실 수 있고, ${p3}까지 갖췄습니다. ${b}`,
+      `3가지 핵심 기능 디테일 그대로, 아래 링크에서 상세 옵션을 바로 확인해 보세요!`
     ];
   }
 
-  document.getElementById("btnRebuildScript").addEventListener("click", () => {
-    if (state.images.length > 0) {
-      analyzeProductPhotos(false);
-    } else {
-      buildScenesFromFields();
-      syncInputsFromState();
-    }
-  });
-
-  // 클립보드 원터치 분석
-  document.getElementById("btnClipboardPaste").addEventListener("click", async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      if (!text || !text.trim()) {
-        document.getElementById("pasteModal").classList.add("open");
-        return;
+  const btnRebuildScript = document.getElementById("btnRebuildScript");
+  if (btnRebuildScript) {
+    btnRebuildScript.addEventListener("click", () => {
+      if (state.images.length > 0) {
+        analyzeProductPhotos(false);
+      } else {
+        buildScenesFromFields();
+        syncInputsFromState();
       }
-      parseShoppingCopy(text);
-    } catch (e) {
-      document.getElementById("pasteModal").classList.add("open");
-    }
-  });
+    });
+  }
 
-  document.getElementById("btnOpenPasteModal").addEventListener("click", () => {
-    document.getElementById("pasteModal").classList.add("open");
-  });
-  document.getElementById("btnClosePasteModal").addEventListener("click", () => {
-    document.getElementById("pasteModal").classList.remove("open");
-  });
-  document.getElementById("btnApplyRawPaste").addEventListener("click", () => {
-    const val = document.getElementById("rawPasteArea").value;
-    if (val.trim()) parseShoppingCopy(val);
-    document.getElementById("pasteModal").classList.remove("open");
-  });
+  const pasteModal = document.getElementById("pasteModal");
+  const btnClipboardPaste = document.getElementById("btnClipboardPaste");
+  if (btnClipboardPaste) {
+    btnClipboardPaste.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          if (text && text.trim()) {
+            parseShoppingCopy(text);
+            return;
+          }
+        }
+      } catch (_) {}
+      if (pasteModal) pasteModal.classList.add("open");
+    });
+  }
 
-  // 사진 업로드 & 썸네일 (올리자마자 자동 정밀 분석 실행)
+  const btnOpenPasteModal = document.getElementById("btnOpenPasteModal");
+  const btnClosePasteModal = document.getElementById("btnClosePasteModal");
+  const btnApplyRawPaste = document.getElementById("btnApplyRawPaste");
+  if (btnOpenPasteModal && pasteModal) {
+    btnOpenPasteModal.addEventListener("click", () => pasteModal.classList.add("open"));
+  }
+  if (btnClosePasteModal && pasteModal) {
+    btnClosePasteModal.addEventListener("click", () => pasteModal.classList.remove("open"));
+  }
+  if (btnApplyRawPaste && pasteModal) {
+    btnApplyRawPaste.addEventListener("click", () => {
+      const area = document.getElementById("rawPasteArea");
+      if (area && area.value.trim()) parseShoppingCopy(area.value);
+      pasteModal.classList.remove("open");
+    });
+  }
+
   const filePhotos = document.getElementById("filePhotos");
   const fileSinglePhoto = document.getElementById("fileSinglePhoto");
   const thumbRow = document.getElementById("thumbRow");
 
-  document.getElementById("btnAddPhotos").addEventListener("click", () => filePhotos.click());
-  document.getElementById("btnReplaceScenePhoto").addEventListener("click", () => fileSinglePhoto.click());
+  const btnAddPhotos = document.getElementById("btnAddPhotos");
+  const btnReplaceScenePhoto = document.getElementById("btnReplaceScenePhoto");
+  if (btnAddPhotos && filePhotos) btnAddPhotos.addEventListener("click", () => filePhotos.click());
+  if (btnReplaceScenePhoto && fileSinglePhoto) btnReplaceScenePhoto.addEventListener("click", () => fileSinglePhoto.click());
 
   function loadImageFile(file) {
     return new Promise((resolve) => {
@@ -1020,47 +1120,51 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
     });
   }
 
-  filePhotos.addEventListener("change", async (e) => {
-    const files = Array.from(e.target.files || []).slice(0, 5);
-    if (!files.length) return;
-    const loaded = await Promise.all(files.map(loadImageFile));
-    state.images = [...loaded];
-    state.originalImages = [...loaded];
-    state.aiRestoredFlags = loaded.map(() => false);
-    renderThumbs();
-    drawFrame(state.currentScene, 0.5, performance.now());
-    filePhotos.value = "";
-    // 사진 업로드 즉시 자동으로 상세 분석 및 대본 생성 실행
-    await analyzeProductPhotos(false);
-  });
-
-  fileSinglePhoto.addEventListener("change", async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const img = await loadImageFile(file);
-    if (state.images.length === 0) {
-      state.images = [img];
-      state.originalImages = [img];
-      state.aiRestoredFlags = [false];
-    } else {
-      while (state.images.length <= state.currentScene) {
-        state.images.push(state.images[0]);
-        state.originalImages.push(state.originalImages[0]);
-        state.aiRestoredFlags.push(false);
-      }
-      state.images[state.currentScene] = img;
-      state.originalImages[state.currentScene] = img;
-      state.aiRestoredFlags[state.currentScene] = false;
-    }
-    renderThumbs();
-    drawFrame(state.currentScene, 0.5, performance.now());
-    fileSinglePhoto.value = "";
-    if (state.currentScene === 0) {
+  if (filePhotos) {
+    filePhotos.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []).slice(0, 5);
+      if (!files.length) return;
+      const loaded = await Promise.all(files.map(loadImageFile));
+      state.images = [...loaded];
+      state.originalImages = [...loaded];
+      state.aiRestoredFlags = loaded.map(() => false);
+      renderThumbs();
+      drawFrame(state.currentScene, 0.5, performance.now());
+      filePhotos.value = "";
       await analyzeProductPhotos(false);
-    }
-  });
+    });
+  }
+
+  if (fileSinglePhoto) {
+    fileSinglePhoto.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const img = await loadImageFile(file);
+      if (state.images.length === 0) {
+        state.images = [img];
+        state.originalImages = [img];
+        state.aiRestoredFlags = [false];
+      } else {
+        while (state.images.length <= state.currentScene) {
+          state.images.push(state.images[0]);
+          state.originalImages.push(state.originalImages[0]);
+          state.aiRestoredFlags.push(false);
+        }
+        state.images[state.currentScene] = img;
+        state.originalImages[state.currentScene] = img;
+        state.aiRestoredFlags[state.currentScene] = false;
+      }
+      renderThumbs();
+      drawFrame(state.currentScene, 0.5, performance.now());
+      fileSinglePhoto.value = "";
+      if (state.currentScene === 0) {
+        await analyzeProductPhotos(false);
+      }
+    });
+  }
 
   function renderThumbs() {
+    if (!thumbRow) return;
     thumbRow.innerHTML = "";
     state.images.forEach((img, idx) => {
       const wrap = document.createElement("div");
@@ -1080,7 +1184,6 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
     });
   }
 
-  // AI 상품 전체 모습 복원 (Outpainting)
   const btnAiOutpaint = document.getElementById("btnAiOutpaint");
   const btnRevertOriginal = document.getElementById("btnRevertOriginal");
 
@@ -1138,91 +1241,89 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
     return off.toDataURL("image/png");
   }
 
-  btnAiOutpaint.addEventListener("click", async () => {
-    if (state.images.length === 0) {
-      aiImageStatus.innerHTML = `⚠️ 먼저 <b>[🖼️ 사진 올리기]</b>로 상품 사진을 1장 이상 등록해 주세요.`;
-      return;
-    }
-
-    const idx = Math.min(state.currentScene, state.images.length - 1);
-    const srcImg = state.originalImages[idx] || state.images[idx];
-    const apiKey = inpGeminiKey.value.trim();
-
-    btnAiOutpaint.disabled = true;
-    btnAiOutpaint.textContent = "⏳ AI 복원 중...";
-
-    try {
-      if (apiKey) {
-        aiImageStatus.innerHTML = `🪄 <b>Gemini AI 이미지 복원 엔진 가동 중...</b> 잘린 상품의 외곽과 전체 형태를 자연스럽게 생성하고 있습니다.`;
-        const base64Img = createPaddedOutpaintInput(srcImg);
-        const promptText = `Zoom out and seamlessly outpaint the product in the center so the entire product is fully visible from head to toe without any cropped edges. Keep the exact product design, colors, logos, and realistic photographic texture completely faithful to the original item, placed cleanly in a bright commercial studio setting.`;
-
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: promptText },
-                { inlineData: { mimeType: "image/jpeg", data: base64Img } }
-              ]
-            }],
-            generationConfig: {
-              responseModalities: ["IMAGE"]
-            }
-          })
-        });
-
-        const data = await resp.json();
-        if (!resp.ok) {
-          throw new Error(data.error?.message || "Gemini 이미지 API 응답 오류");
-        }
-
-        const parts = data.candidates?.[0]?.content?.parts || [];
-        const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
-        if (!imgPart) {
-          throw new Error("AI 이미지 데이터가 반환되지 않았습니다.");
-        }
-
-        const restoredUrl = `data:${imgPart.inlineData.mimeType || "image/png"};base64,${imgPart.inlineData.data}`;
-        const restoredImg = await loadImageFromDataUrl(restoredUrl);
-        state.images[idx] = restoredImg;
-        state.aiRestoredFlags[idx] = true;
-        renderThumbs();
-        drawFrame(state.currentScene, 0.5, performance.now());
-        aiImageStatus.innerHTML = `✅ <b>AI 전체 모습 복원 완료!</b> 잘린 부분까지 자연스럽게 확장된 풀샷 상품 이미지가 적용되었습니다.`;
-      } else {
-        const expandedUrl = createSmartExpandedStudioImage(srcImg);
-        const expandedImg = await loadImageFromDataUrl(expandedUrl);
-        state.images[idx] = expandedImg;
-        state.aiRestoredFlags[idx] = true;
-        renderThumbs();
-        drawFrame(state.currentScene, 0.5, performance.now());
-        aiImageStatus.innerHTML = `✅ <b>스튜디오 풀샷 확장 완료!</b> (잘려 찍힌 모서리까지 AI가 그려 복원하려면 Gemini API 키를 입력해 주세요.)`;
+  if (btnAiOutpaint) {
+    btnAiOutpaint.addEventListener("click", async () => {
+      if (state.images.length === 0) {
+        if (aiImageStatus) aiImageStatus.innerHTML = `⚠️ 먼저 <b>[🖼️ 사진 올리기]</b>로 상품 사진을 1장 이상 등록해 주세요.`;
+        return;
       }
-    } catch (err) {
-      aiImageStatus.innerHTML = `⚠️ 복원 중 오류: ${err.message}`;
-    } finally {
-      btnAiOutpaint.disabled = false;
-      btnAiOutpaint.textContent = "🪄 AI 잘린 부분 복원";
-    }
-  });
 
-  btnRevertOriginal.addEventListener("click", () => {
-    if (!state.originalImages.length) return;
-    const idx = Math.min(state.currentScene, state.images.length - 1);
-    state.images[idx] = state.originalImages[idx];
-    state.aiRestoredFlags[idx] = false;
-    renderThumbs();
-    drawFrame(state.currentScene, 0.5, performance.now());
-    aiImageStatus.innerHTML = `↩ 원본 상품 사진으로 되돌렸습니다.`;
-  });
+      const idx = Math.min(state.currentScene, state.images.length - 1);
+      const srcImg = state.originalImages[idx] || state.images[idx];
+      const apiKey = inpGeminiKey ? inpGeminiKey.value.trim() : "";
 
-  document.getElementById("chkFullView").addEventListener("change", () => {
-    drawFrame(state.currentScene, 0.5, performance.now());
-  });
+      btnAiOutpaint.disabled = true;
+      btnAiOutpaint.textContent = "⏳ AI 복원 중...";
 
-  // 장면 이동
+      try {
+        if (apiKey) {
+          if (aiImageStatus) aiImageStatus.innerHTML = `🪄 <b>Gemini AI 이미지 복원 엔진 가동 중...</b>`;
+          const base64Img = createPaddedOutpaintInput(srcImg);
+          const promptText = `Zoom out and seamlessly outpaint the product in the center so the entire product is fully visible from head to toe without any cropped edges. Keep the exact product design, colors, logos, and realistic photographic texture completely faithful to the original item, placed cleanly in a bright commercial studio setting.`;
+
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: promptText },
+                  { inlineData: { mimeType: "image/jpeg", data: base64Img } }
+                ]
+              }],
+              generationConfig: { responseModalities: ["IMAGE"] }
+            })
+          });
+
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error?.message || "Gemini 이미지 API 응답 오류");
+
+          const parts = data.candidates?.[0]?.content?.parts || [];
+          const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
+          if (!imgPart) throw new Error("AI 이미지 데이터가 반환되지 않았습니다.");
+
+          const restoredUrl = `data:${imgPart.inlineData.mimeType || "image/png"};base64,${imgPart.inlineData.data}`;
+          const restoredImg = await loadImageFromDataUrl(restoredUrl);
+          state.images[idx] = restoredImg;
+          state.aiRestoredFlags[idx] = true;
+          renderThumbs();
+          drawFrame(state.currentScene, 0.5, performance.now());
+          if (aiImageStatus) aiImageStatus.innerHTML = `✅ <b>AI 전체 모습 복원 완료!</b>`;
+        } else {
+          const expandedUrl = createSmartExpandedStudioImage(srcImg);
+          const expandedImg = await loadImageFromDataUrl(expandedUrl);
+          state.images[idx] = expandedImg;
+          state.aiRestoredFlags[idx] = true;
+          renderThumbs();
+          drawFrame(state.currentScene, 0.5, performance.now());
+          if (aiImageStatus) aiImageStatus.innerHTML = `✅ <b>스튜디오 풀샷 확장 완료!</b>`;
+        }
+      } catch (err) {
+        if (aiImageStatus) aiImageStatus.innerHTML = `⚠️ 복원 중 오류: ${err.message}`;
+      } finally {
+        btnAiOutpaint.disabled = false;
+        btnAiOutpaint.textContent = "🪄 AI 잘린 부분 복원";
+      }
+    });
+  }
+
+  if (btnRevertOriginal) {
+    btnRevertOriginal.addEventListener("click", () => {
+      if (!state.originalImages.length) return;
+      const idx = Math.min(state.currentScene, state.images.length - 1);
+      state.images[idx] = state.originalImages[idx];
+      state.aiRestoredFlags[idx] = false;
+      renderThumbs();
+      drawFrame(state.currentScene, 0.5, performance.now());
+      if (aiImageStatus) aiImageStatus.innerHTML = `↩ 원본 상품 사진으로 되돌렸습니다.`;
+    });
+  }
+
+  const chkFullView = document.getElementById("chkFullView");
+  const chkCallout = document.getElementById("chkCallout");
+  if (chkFullView) chkFullView.addEventListener("change", () => drawFrame(state.currentScene, 0.5, performance.now()));
+  if (chkCallout) chkCallout.addEventListener("change", () => drawFrame(state.currentScene, 0.5, performance.now()));
+
   function selectScene(idx) {
     state.currentScene = Math.max(0, Math.min(4, idx));
     document.querySelectorAll(".scene-pill").forEach((p, i) => {
@@ -1234,8 +1335,10 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
   document.querySelectorAll(".scene-pill").forEach(btn => {
     btn.addEventListener("click", () => selectScene(Number(btn.dataset.idx)));
   });
-  document.getElementById("btnFirstScene").addEventListener("click", () => selectScene(0));
-  document.getElementById("btnPrevScene").addEventListener("click", () => selectScene(state.currentScene - 1));
+  const btnFirstScene = document.getElementById("btnFirstScene");
+  const btnPrevScene = document.getElementById("btnPrevScene");
+  if (btnFirstScene) btnFirstScene.addEventListener("click", () => selectScene(0));
+  if (btnPrevScene) btnPrevScene.addEventListener("click", () => selectScene(state.currentScene - 1));
 
   function easeInOutSine(t) {
     return -(Math.cos(Math.PI * t) - 1) / 2;
@@ -1269,12 +1372,167 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
     c.closePath();
   }
 
-  // 시네마틱 렌더링 + 100% 전체모습(No-Crop) 보장
+  // 사진 위 부위별 확대 루페 + 기능 콜아웃 라벨 카드 렌더링
+  function drawFeatureCalloutsOnPhoto(sceneIdx, img, frameRect, ease) {
+    const calloutOn = chkCallout ? chkCallout.checked : true;
+    if (!calloutOn) return;
+
+    const p1 = state.points[0];
+    const p2 = state.points[1];
+    const p3 = state.points[2];
+    if (!p1 && !p2 && !p3) return;
+
+    // 2장면(idx 1), 3장면(idx 2), 4장면(idx 3): 해당 부위 원형 확대 루페 + 지시선 + 기능 라벨 카드
+    if (sceneIdx >= 1 && sceneIdx <= 3) {
+      const ptIdx = sceneIdx - 1;
+      const labelTitle = state.points[ptIdx];
+      const labelSub = state.pointDetails[ptIdx] || "";
+      if (!labelTitle) return;
+
+      const focus = state.focusCoords[ptIdx] || { x: 0.5, y: 0.5 };
+      // 현재 화면에 그려진 상품 카드 내부에서 해당 포커스 부위의 화면 좌표 계산
+      const targetScreenX = frameRect.x + frameRect.w * focus.x;
+      const targetScreenY = frameRect.y + frameRect.h * focus.y;
+
+      // 확대 루페 위치 (타겟 부위 반대쪽 코너에 배치해 상품을 가리지 않으면서 부위를 2.2배 확대 표시)
+      const loupeRadius = 118;
+      const loupeX = focus.x < 0.5 ? frameRect.x + frameRect.w - 135 : frameRect.x + 135;
+      const loupeY = focus.y < 0.5 ? frameRect.y + 150 : frameRect.y + frameRect.h - 210;
+
+      // 1) 포커스 타겟 펄스 링 (상품의 어느 기능 부위인지 정확히 표시)
+      ctx.save();
+      const pulseR = 24 + Math.sin(ease * Math.PI * 2) * 6;
+      ctx.beginPath();
+      ctx.arc(targetScreenX, targetScreenY, pulseR, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0, 210, 255, 0.28)";
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#00d2ff";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(targetScreenX, targetScreenY, 10, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+
+      // 2) 타겟 부위와 확대 루페를 잇는 지시선
+      ctx.beginPath();
+      ctx.moveTo(targetScreenX, targetScreenY);
+      ctx.lineTo(loupeX, loupeY);
+      ctx.strokeStyle = "#00d2ff";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 8]);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3) 원형 고배율 디테일 확대 루페 (실제 이미지 해당 부위를 2.3배 크롭 확대)
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(loupeX, loupeY, loupeRadius, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+      ctx.shadowBlur = 26;
+      ctx.fillStyle = "#0b0e16";
+      ctx.fill();
+      ctx.clip();
+
+      const cropSize = Math.min(img.width, img.height) * 0.34;
+      const sx = Math.max(0, Math.min(img.width - cropSize, img.width * focus.x - cropSize / 2));
+      const sy = Math.max(0, Math.min(img.height - cropSize, img.height * focus.y - cropSize / 2));
+      ctx.drawImage(img, sx, sy, cropSize, cropSize, loupeX - loupeRadius, loupeY - loupeRadius, loupeRadius * 2, loupeRadius * 2);
+      ctx.restore();
+
+      // 루페 테두리 & 배율 뱃지
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(loupeX, loupeY, loupeRadius, 0, Math.PI * 2);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "#00d2ff";
+      ctx.stroke();
+
+      drawRoundedRect(ctx, loupeX - 64, loupeY - loupeRadius - 18, 128, 34, 17);
+      ctx.fillStyle = "#00d2ff";
+      ctx.fill();
+      ctx.fillStyle = "#041421";
+      ctx.font = "900 21px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("DETAIL ZOOM", loupeX, loupeY - loupeRadius + 6);
+      ctx.restore();
+
+      // 4) 사진 하단 기능 설명 콜아웃 카드
+      const cardW = Math.min(820, frameRect.w - 36);
+      const cardH = labelSub && labelSub !== labelTitle ? 128 : 96;
+      const cardX = 540 - cardW / 2;
+      const cardY = frameRect.y + frameRect.h - cardH - 22;
+
+      ctx.save();
+      drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 22);
+      ctx.fillStyle = "rgba(9, 13, 22, 0.90)";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#00d2ff";
+      ctx.stroke();
+
+      // POINT 번호 뱃지
+      drawRoundedRect(ctx, cardX + 20, cardY + 18, 136, 36, 10);
+      ctx.fillStyle = "#ff3b5c";
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 22px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`POINT 0${ptIdx + 1}`, cardX + 88, cardY + 43);
+
+      // 기능 제목 텍스트
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 34px sans-serif";
+      ctx.fillText(labelTitle.slice(0, 20), cardX + 172, cardY + 48);
+
+      // 세부 기능 설명
+      if (labelSub && labelSub !== labelTitle) {
+        ctx.fillStyle = "#7ee8ff";
+        ctx.font = "700 25px sans-serif";
+        ctx.fillText(labelSub.slice(0, 30), cardX + 24, cardY + 98);
+      }
+      ctx.restore();
+    }
+
+    // 5장면(idx 4): 상품 전체 모습 위에 3가지 분석 기능 스펙 요약 배지 3단 표시
+    if (sceneIdx === 4) {
+      const specs = [p1, p2, p3].filter(Boolean);
+      const boxW = Math.min(800, frameRect.w - 40);
+      const startX = 540 - boxW / 2;
+      let startY = frameRect.y + frameRect.h - (specs.length * 68) - 24;
+
+      specs.forEach((sp, i) => {
+        ctx.save();
+        drawRoundedRect(ctx, startX, startY + i * 68, boxW, 56, 16);
+        ctx.fillStyle = "rgba(10, 14, 24, 0.88)";
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = i === 0 ? "#00d2ff" : (i === 1 ? "#ff3b5c" : "#10b981");
+        ctx.stroke();
+
+        ctx.fillStyle = i === 0 ? "#00d2ff" : (i === 1 ? "#ff6b84" : "#34d399");
+        ctx.font = "900 24px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`✔ CHECK 0${i + 1}`, startX + 20, startY + i * 68 + 36);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 28px sans-serif";
+        ctx.fillText(sp.slice(0, 22), startX + 185, startY + i * 68 + 37);
+        ctx.restore();
+      });
+    }
+  }
+
+  // 시네마틱 렌더링 + 부위별 부분 확대 + 기능 라벨 카드 통합
   function drawFrame(sceneIdx, progress, nowMs = 0) {
+    if (!ctx) return;
     const W = 1080, H = 1920;
     const ease = easeInOutSine(Math.max(0, Math.min(1, progress)));
     const tSec = nowMs / 1000;
-    const fullViewOn = document.getElementById("chkFullView").checked;
+    const fullViewOn = chkFullView ? chkFullView.checked : true;
 
     ctx.clearRect(0, 0, W, H);
 
@@ -1290,15 +1548,17 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
       : null;
 
     if (img) {
-      ctx.save();
-      ctx.filter = "blur(52px) brightness(0.42) saturate(1.2)";
-      const bgScale = Math.max(W / img.width, H / img.height) * 1.24;
-      const bw = img.width * bgScale;
-      const bh = img.height * bgScale;
-      const bgDriftX = Math.sin(ease * Math.PI + sceneIdx) * 38;
-      const bgDriftY = Math.cos(ease * Math.PI + sceneIdx) * 28;
-      ctx.drawImage(img, (W - bw) / 2 + bgDriftX, (H - bh) / 2 + bgDriftY, bw, bh);
-      ctx.restore();
+      try {
+        ctx.save();
+        ctx.filter = "blur(52px) brightness(0.42) saturate(1.2)";
+        const bgScale = Math.max(W / img.width, H / img.height) * 1.24;
+        const bw = img.width * bgScale;
+        const bh = img.height * bgScale;
+        const bgDriftX = Math.sin(ease * Math.PI + sceneIdx) * 38;
+        const bgDriftY = Math.cos(ease * Math.PI + sceneIdx) * 28;
+        ctx.drawImage(img, (W - bw) / 2 + bgDriftX, (H - bh) / 2 + bgDriftY, bw, bh);
+        ctx.restore();
+      } catch (_) {}
 
       ctx.save();
       BOKEH_PARTICLES.forEach((pt, idx) => {
@@ -1317,90 +1577,108 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
       const safeTop = 355;
       const safeBottom = 1350;
       const safeH = safeBottom - safeTop;
-      const safeW = fullViewOn ? 880 : 940;
+      const safeW = 900;
       const baseScale = Math.min(safeW / img.width, safeH / img.height);
       const drawW = img.width * baseScale;
       const drawH = img.height * baseScale;
       const centerY = safeTop + safeH / 2;
 
+      // 장면별 카메라 무빙: 1·5장면은 전체 모습(No-Crop), 2·3·4장면은 분석된 기능 부위로 부분 확대 줌인
       let scale = 1.0;
       let tx = 0;
       let ty = 0;
       let rot = 0;
       let skewX = 0;
 
-      const microX = Math.sin(tSec * 2.4 + sceneIdx) * 4.0;
-      const microY = Math.cos(tSec * 1.9 + sceneIdx) * 5.0;
+      const microX = Math.sin(tSec * 2.4 + sceneIdx) * 3.5;
+      const microY = Math.cos(tSec * 1.9 + sceneIdx) * 4.5;
 
       if (sceneIdx === 0) {
-        scale = fullViewOn ? (0.86 + ease * 0.11) : (0.92 + ease * 0.12);
-        ty = 16 - ease * 20;
-        skewX = (-0.03 + ease * 0.06);
+        // 1장면: 전체 실루엣 보존 풀샷 돌리 줌인
+        scale = fullViewOn ? (0.88 + ease * 0.10) : (0.94 + ease * 0.10);
+        ty = 14 - ease * 18;
+        skewX = (-0.025 + ease * 0.05);
       } else if (sceneIdx === 1) {
-        scale = fullViewOn ? (0.90 + ease * 0.07) : (1.03 + ease * 0.08);
-        tx = 24 - ease * 48;
-        ty = 20 - ease * 28;
-        rot = (-2.1 + ease * 1.6) * Math.PI / 180;
-        skewX = 0.022 - ease * 0.044;
+        // 2장면: 첫 번째 기능 부위(focusCoords[0]) 쪽으로 1.32배 부분 확대 줌인
+        const f1 = state.focusCoords[0] || { x: 0.36, y: 0.36 };
+        scale = 1.15 + ease * 0.22;
+        tx = (0.5 - f1.x) * drawW * 0.55;
+        ty = (0.5 - f1.y) * drawH * 0.55;
+        rot = (-1.6 + ease * 1.2) * Math.PI / 180;
       } else if (sceneIdx === 2) {
-        scale = fullViewOn ? (0.91 + ease * 0.07) : (1.04 + ease * 0.08);
-        tx = -26 + ease * 52;
-        ty = -18 + ease * 30;
-        rot = (2.1 - ease * 1.6) * Math.PI / 180;
-        skewX = -0.022 + ease * 0.044;
+        // 3장면: 두 번째 기능 부위(focusCoords[1]) 쪽으로 1.38배 부분 확대 클로즈업
+        const f2 = state.focusCoords[1] || { x: 0.64, y: 0.62 };
+        scale = 1.18 + ease * 0.24;
+        tx = (0.5 - f2.x) * drawW * 0.58;
+        ty = (0.5 - f2.y) * drawH * 0.58;
+        rot = (1.6 - ease * 1.2) * Math.PI / 180;
       } else if (sceneIdx === 3) {
-        scale = fullViewOn ? (0.97 - ease * 0.09) : (1.08 - ease * 0.11);
-        tx = Math.sin(ease * Math.PI) * 28;
-        ty = -14 + ease * 22;
-        rot = Math.sin(ease * Math.PI) * 0.02;
+        // 4장면: 세 번째 핵심 기능 부위 입체 패닝
+        const f3 = state.focusCoords[2] || { x: 0.50, y: 0.48 };
+        scale = 1.12 + ease * 0.14;
+        tx = (0.5 - f3.x) * drawW * 0.35 + Math.sin(ease * Math.PI) * 24;
+        ty = (0.5 - f3.y) * drawH * 0.35;
       } else {
-        scale = fullViewOn ? (0.88 + ease * 0.09) : (0.94 + ease * 0.10);
-        ty = 10 - ease * 14;
+        // 5장면: 전체 모습 풀샷 복귀 + 스포트라이트
+        scale = fullViewOn ? (0.90 + ease * 0.08) : (0.95 + ease * 0.08);
+        ty = 8 - ease * 12;
       }
 
+      // 하단 스튜디오 반사 그림자
       ctx.save();
-      const shadowY = centerY + (drawH * scale) / 2 + 28 + ty;
-      const shadowGrad = ctx.createRadialGradient(W / 2 + tx, shadowY, 10, W / 2 + tx, shadowY, drawW * 0.55);
+      const shadowY = centerY + (drawH * Math.min(scale, 1.05)) / 2 + 26;
+      const shadowGrad = ctx.createRadialGradient(W / 2, shadowY, 10, W / 2, shadowY, drawW * 0.52);
       shadowGrad.addColorStop(0, "rgba(0, 0, 0, 0.72)");
       shadowGrad.addColorStop(0.6, "rgba(0, 210, 255, 0.14)");
       shadowGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = shadowGrad;
       ctx.beginPath();
-      ctx.ellipse(W / 2 + tx, shadowY, drawW * 0.48, 34, 0, 0, Math.PI * 2);
+      ctx.ellipse(W / 2, shadowY, drawW * 0.46, 32, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+
+      // 메인 상품 프레임 클리핑 영역 (안전 영역 내 둥근 스튜디오 뷰포트)
+      const viewW = Math.min(920, drawW * Math.min(scale, 1.04));
+      const viewH = Math.min(960, drawH * Math.min(scale, 1.04));
+      const viewX = (W - viewW) / 2;
+      const viewY = centerY - viewH / 2;
+
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+      ctx.shadowBlur = 46;
+      ctx.shadowOffsetY = 20;
+      drawRoundedRect(ctx, viewX - 7, viewY - 7, viewW + 14, viewH + 14, 32);
+      const rimGrad = ctx.createLinearGradient(viewX, viewY, viewX + viewW, viewY + viewH);
+      rimGrad.addColorStop(0, "rgba(255, 255, 255, 0.35)");
+      rimGrad.addColorStop(0.5, "rgba(255, 255, 255, 0.06)");
+      rimGrad.addColorStop(1, "rgba(0, 210, 255, 0.35)");
+      ctx.fillStyle = rimGrad;
+      ctx.fill();
+
+      ctx.shadowColor = "transparent";
+      drawRoundedRect(ctx, viewX, viewY, viewW, viewH, 26);
+      ctx.clip();
 
       ctx.save();
       ctx.translate(W / 2 + tx + microX, centerY + ty + microY);
       ctx.rotate(rot);
       ctx.transform(1, 0, skewX, 1, 0, 0);
       ctx.scale(scale, scale);
-
-      ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
-      ctx.shadowBlur = 48;
-      ctx.shadowOffsetY = 22;
-      drawRoundedRect(ctx, -drawW / 2 - 8, -drawH / 2 - 8, drawW + 16, drawH + 16, 32);
-      const rimGrad = ctx.createLinearGradient(-drawW / 2, -drawH / 2, drawW / 2, drawH / 2);
-      rimGrad.addColorStop(0, "rgba(255, 255, 255, 0.35)");
-      rimGrad.addColorStop(0.5, "rgba(255, 255, 255, 0.06)");
-      rimGrad.addColorStop(1, "rgba(0, 210, 255, 0.32)");
-      ctx.fillStyle = rimGrad;
-      ctx.fill();
-
-      ctx.shadowColor = "transparent";
-      drawRoundedRect(ctx, -drawW / 2, -drawH / 2, drawW, drawH, 26);
-      ctx.clip();
       ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
 
       const sweepPos = -drawW * 1.2 + ease * drawW * 2.4;
       const gloss = ctx.createLinearGradient(sweepPos - 160, -drawH / 2, sweepPos + 160, drawH / 2);
       gloss.addColorStop(0, "rgba(255,255,255,0)");
-      gloss.addColorStop(0.5, sceneIdx === 4 ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.13)");
+      gloss.addColorStop(0.5, sceneIdx === 4 ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.12)");
       gloss.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = gloss;
       ctx.fillRect(-drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
 
       ctx.restore();
+
+      // 사진 위에 부위별 확대 루페 + 기능 라벨 카드 렌더링
+      drawFeatureCalloutsOnPhoto(sceneIdx, img, { x: viewX, y: viewY, w: viewW, h: viewH }, ease);
     } else {
       ctx.save();
       drawRoundedRect(ctx, 110, 480, 860, 740, 36);
@@ -1414,7 +1692,7 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
       ctx.font = "700 38px sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("상품 사진을 올리면", W / 2, 810);
-      ctx.fillText("디테일 자동 분석 + 상세 해설이 생성됩니다", W / 2, 875);
+      ctx.fillText("부위별 확대 + 기능 라벨이 자동 생성됩니다", W / 2, 875);
       ctx.restore();
     }
 
@@ -1493,21 +1771,26 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
   let bgmTimer = null;
 
   function ensureAudioCtx() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AC();
-    }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume();
-    }
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    } catch (_) {}
     return audioCtx;
   }
 
   function startBgm(destNode) {
     stopBgm();
-    const mode = document.getElementById("selBgm").value;
+    const selBgm = document.getElementById("selBgm");
+    const mode = selBgm ? selBgm.value : "trendy";
     if (mode === "none") return;
     const ac = ensureAudioCtx();
+    if (!ac) return;
+
     const notesMap = {
       trendy: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63],
       bright: [349.23, 440.0, 523.25, 659.25, 523.25, 440.0],
@@ -1517,20 +1800,22 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
     let step = 0;
 
     bgmTimer = setInterval(() => {
-      const now = ac.currentTime;
-      const osc = ac.createOscillator();
-      const gain = ac.createGain();
-      osc.type = mode === "warm" ? "sine" : "triangle";
-      osc.frequency.setValueAtTime(seq[step % seq.length], now);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.048, now + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
-      osc.connect(gain);
-      gain.connect(ac.destination);
-      if (destNode) gain.connect(destNode);
-      osc.start(now);
-      osc.stop(now + 0.38);
-      step++;
+      try {
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = mode === "warm" ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(seq[step % seq.length], now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.048, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        if (destNode) gain.connect(destNode);
+        osc.start(now);
+        osc.stop(now + 0.38);
+        step++;
+      } catch (_) {}
     }, 420);
   }
 
@@ -1542,106 +1827,132 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
   }
 
   function pickKoreanVoice() {
-    if (!("speechSynthesis" in window)) return null;
-    const voices = window.speechSynthesis.getVoices() || [];
-    const koVoices = voices.filter(v => /ko/i.test(v.lang));
-    if (!koVoices.length) return null;
-    const gender = document.getElementById("selVoiceGender").value;
-    if (gender === "female") {
-      return koVoices.find(v => /female|woman|유나|서연|선히|heami|yuna/i.test(v.name)) || koVoices[0];
+    try {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const koVoices = voices.filter(v => /ko/i.test(v.lang));
+      if (!koVoices.length) return null;
+      const selGender = document.getElementById("selVoiceGender");
+      const gender = selGender ? selGender.value : "female";
+      if (gender === "female") {
+        return koVoices.find(v => /female|woman|유나|서연|선히|heami|yuna/i.test(v.name)) || koVoices[0];
+      }
+      return koVoices.find(v => /male|man|민수|준호|injoon|hyun/i.test(v.name)) || koVoices[koVoices.length - 1];
+    } catch (_) {
+      return null;
     }
-    return koVoices.find(v => /male|man|민수|준호|injoon|hyun/i.test(v.name)) || koVoices[koVoices.length - 1];
   }
 
   let currentUtterance = null;
   function speakTtsLine(text, forceCancel = false) {
-    if (!text || !("speechSynthesis" in window)) return;
-    if (forceCancel) {
-      window.speechSynthesis.cancel();
-    }
-    window.speechSynthesis.resume();
-
-    const u = new SpeechSynthesisUtterance(text);
-    currentUtterance = u;
-    u.lang = "ko-KR";
-    const v = pickKoreanVoice();
-    if (v) u.voice = v;
-    u.pitch = document.getElementById("selVoiceGender").value === "female" ? 1.06 : 0.92;
-    u.rate = 1.02;
-    window.speechSynthesis.speak(u);
+    try {
+      if (!text || !("speechSynthesis" in window)) return;
+      if (forceCancel) window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
+      const u = new SpeechSynthesisUtterance(text);
+      currentUtterance = u;
+      u.lang = "ko-KR";
+      const v = pickKoreanVoice();
+      if (v) u.voice = v;
+      const selGender = document.getElementById("selVoiceGender");
+      const isFemale = !selGender || selGender.value === "female";
+      u.pitch = isFemale ? 1.06 : 0.92;
+      u.rate = 1.02;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
   }
 
-  document.getElementById("btnTestTts").addEventListener("click", () => {
-    ensureAudioCtx();
-    const sample = state.scenes[0] || "안녕하세요, 상품 디테일을 자세하게 분석해 읽어주는 쇼핑 쇼츠 음성입니다.";
-    speakTtsLine(sample, true);
-  });
+  const btnTestTts = document.getElementById("btnTestTts");
+  if (btnTestTts) {
+    btnTestTts.addEventListener("click", () => {
+      ensureAudioCtx();
+      const sample = state.scenes[0] || "안녕하세요, 상품 부위를 확대해 기능 포인트를 자세히 보여주는 쇼츠 음성입니다.";
+      speakTtsLine(sample, true);
+    });
+  }
 
-  // 마이크 직접 녹음 & 오디오 파일 첨부
   const audioStatus = document.getElementById("audioStatus");
   const btnRecordMic = document.getElementById("btnRecordMic");
 
-  btnRecordMic.addEventListener("click", async () => {
-    if (state.isRecordingMic && state.mediaRecorder) {
-      state.mediaRecorder.stop();
-      return;
-    }
-    try {
-      ensureAudioCtx();
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      state.recChunks = [];
-      const mr = new MediaRecorder(stream);
-      state.mediaRecorder = mr;
-      state.isRecordingMic = true;
-      btnRecordMic.innerHTML = `<span class="rec-dot"></span> 녹음 완료 (터치 시 저장)`;
-      audioStatus.innerHTML = `🎙️ <b>녹음 중...</b> 아래 4번 대본을 순서대로 읽은 뒤 버튼을 다시 누르세요.`;
-
-      mr.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) state.recChunks.push(e.data);
-      };
-      mr.onstop = async () => {
-        state.isRecordingMic = false;
-        btnRecordMic.innerHTML = `🔴 대본 보며 바로 녹음`;
-        stream.getTracks().forEach(t => t.stop());
-        const blob = new Blob(state.recChunks, { type: mr.mimeType || "audio/webm" });
-        const arr = await blob.arrayBuffer();
+  if (btnRecordMic) {
+    btnRecordMic.addEventListener("click", async () => {
+      if (state.isRecordingMic && state.mediaRecorder) {
+        try { state.mediaRecorder.stop(); } catch (_) {}
+        return;
+      }
+      try {
         const ac = ensureAudioCtx();
-        state.customAudioBuffer = await ac.decodeAudioData(arr);
-        state.customAudioName = `직접 녹음 (${state.customAudioBuffer.duration.toFixed(1)}초)`;
-        recalcSceneDurations();
-        renderSceneInputs();
-        audioStatus.innerHTML = `✅ <b>${state.customAudioName}</b> 연결 완료! 글자 비율에 맞춰 5개 장면 시간이 자동 동기화되었습니다.`;
-      };
-      mr.start();
-    } catch (err) {
-      audioStatus.innerHTML = `⚠️ 마이크 권한이 차단된 환경입니다. 스마트폰 기본 녹음기로 녹음 후 <b>[📁 음성 파일 올리기]</b>를 사용해 주세요.`;
-    }
-  });
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("마이크 미지원");
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.recChunks = [];
+        const mr = new MediaRecorder(stream);
+        state.mediaRecorder = mr;
+        state.isRecordingMic = true;
+        btnRecordMic.innerHTML = `<span class="rec-dot"></span> 녹음 완료 (터치 시 저장)`;
+        if (audioStatus) audioStatus.innerHTML = `🎙️ <b>녹음 중...</b> 아래 4번 대본을 읽은 뒤 버튼을 다시 누르세요.`;
+
+        mr.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) state.recChunks.push(e.data);
+        };
+        mr.onstop = async () => {
+          state.isRecordingMic = false;
+          btnRecordMic.innerHTML = `🔴 대본 보며 바로 녹음`;
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(state.recChunks, { type: mr.mimeType || "audio/webm" });
+          const arr = await blob.arrayBuffer();
+          if (ac) {
+            state.customAudioBuffer = await ac.decodeAudioData(arr);
+            state.customAudioName = `직접 녹음 (${state.customAudioBuffer.duration.toFixed(1)}초)`;
+            recalcSceneDurations();
+            renderSceneInputs();
+            if (audioStatus) audioStatus.innerHTML = `✅ <b>${state.customAudioName}</b> 연결 완료!`;
+          }
+        };
+        mr.start();
+      } catch (_) {
+        if (audioStatus) {
+          audioStatus.innerHTML = `⚠️ 마이크 권한이 차단된 환경입니다. 기본 녹음기 후 <b>[📁 음성 파일 올리기]</b>를 사용해 주세요.`;
+        }
+      }
+    });
+  }
 
   const fileAudio = document.getElementById("fileAudio");
-  document.getElementById("btnUploadAudio").addEventListener("click", () => fileAudio.click());
-  fileAudio.addEventListener("change", async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const ac = ensureAudioCtx();
-    const arr = await file.arrayBuffer();
-    state.customAudioBuffer = await ac.decodeAudioData(arr);
-    state.customAudioName = `${file.name} (${state.customAudioBuffer.duration.toFixed(1)}초)`;
-    recalcSceneDurations();
-    renderSceneInputs();
-    audioStatus.innerHTML = `✅ <b>${state.customAudioName}</b> 연결 완료! 저장 영상 내부에도 목소리+BGM이 함께 녹음됩니다.`;
-    fileAudio.value = "";
-  });
+  const btnUploadAudio = document.getElementById("btnUploadAudio");
+  if (btnUploadAudio && fileAudio) btnUploadAudio.addEventListener("click", () => fileAudio.click());
 
-  document.getElementById("btnClearAudio").addEventListener("click", () => {
-    state.customAudioBuffer = null;
-    state.customAudioName = "";
-    recalcSceneDurations();
-    renderSceneInputs();
-    audioStatus.innerHTML = `현재 모드: <b>대본 글자 수 맞춤 자동 시간 배분 + 끊김 방지 TTS</b>`;
-  });
+  if (fileAudio) {
+    fileAudio.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const ac = ensureAudioCtx();
+        const arr = await file.arrayBuffer();
+        if (ac) {
+          state.customAudioBuffer = await ac.decodeAudioData(arr);
+          state.customAudioName = `${file.name} (${state.customAudioBuffer.duration.toFixed(1)}초)`;
+          recalcSceneDurations();
+          renderSceneInputs();
+          if (audioStatus) audioStatus.innerHTML = `✅ <b>${state.customAudioName}</b> 연결 완료!`;
+        }
+      } catch (_) {}
+      fileAudio.value = "";
+    });
+  }
 
-  // 재생 및 영상 내보내기
+  const btnClearAudio = document.getElementById("btnClearAudio");
+  if (btnClearAudio) {
+    btnClearAudio.addEventListener("click", () => {
+      state.customAudioBuffer = null;
+      state.customAudioName = "";
+      recalcSceneDurations();
+      renderSceneInputs();
+      if (audioStatus) audioStatus.innerHTML = `현재 모드: <b>대본 글자 수 맞춤 자동 시간 배분 + 끊김 방지 TTS</b>`;
+    });
+  }
+
   let animRaf = null;
   let customSourceNode = null;
 
@@ -1650,13 +1961,14 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
     state.isExporting = false;
     if (animRaf) cancelAnimationFrame(animRaf);
     stopBgm();
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (_) {}
     if (customSourceNode) {
       try { customSourceNode.stop(); } catch (_) {}
       customSourceNode = null;
     }
   }
-  document.getElementById("btnStopPlay").addEventListener("click", stopPlayback);
+  const btnStopPlay = document.getElementById("btnStopPlay");
+  if (btnStopPlay) btnStopPlay.addEventListener("click", stopPlayback);
 
   function startSequence(exportMode) {
     stopPlayback();
@@ -1670,51 +1982,55 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
     let videoRecorder = null;
     const recordedChunks = [];
 
-    if (exportMode) {
-      destNode = ac.createMediaStreamDestination();
-      const canvasStream = canvas.captureStream(30);
-      const mixedTracks = [
-        ...canvasStream.getVideoTracks(),
-        ...destNode.stream.getAudioTracks()
-      ];
-      const mixedStream = new MediaStream(mixedTracks);
-      const mime = MediaRecorder.isTypeSupported("video/mp4")
-        ? "video/mp4"
-        : (MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus") ? "video/webm;codecs=vp9,opus" : "video/webm");
-      videoRecorder = new MediaRecorder(mixedStream, { mimeType: mime });
-      videoRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-      };
-      videoRecorder.onstop = () => {
-        const ext = mime.includes("mp4") ? "mp4" : "webm";
-        const blob = new Blob(recordedChunks, { type: mime });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `shopping_shorts_${Date.now()}.${ext}`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-        audioStatus.innerHTML = `🎉 <b>쇼츠 영상 저장 완료!</b> 스마트폰 갤러리/다운로드 폴더를 확인하세요.`;
-      };
-      videoRecorder.start();
-      audioStatus.innerHTML = `⏳ <b>9:16 쇼츠 영상 렌더링 및 녹음 중...</b> 완료될 때까지 화면을 유지해 주세요.`;
+    if (exportMode && ac && canvas && typeof canvas.captureStream === "function" && typeof MediaRecorder !== "undefined") {
+      try {
+        destNode = ac.createMediaStreamDestination();
+        const canvasStream = canvas.captureStream(30);
+        const mixedTracks = [
+          ...canvasStream.getVideoTracks(),
+          ...destNode.stream.getAudioTracks()
+        ];
+        const mixedStream = new MediaStream(mixedTracks);
+        const mime = MediaRecorder.isTypeSupported("video/mp4")
+          ? "video/mp4"
+          : (MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus") ? "video/webm;codecs=vp9,opus" : "video/webm");
+        videoRecorder = new MediaRecorder(mixedStream, { mimeType: mime });
+        videoRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+        videoRecorder.onstop = () => {
+          const ext = mime.includes("mp4") ? "mp4" : "webm";
+          const blob = new Blob(recordedChunks, { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `shopping_shorts_${Date.now()}.${ext}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          if (audioStatus) audioStatus.innerHTML = `🎉 <b>쇼츠 영상 저장 완료!</b>`;
+        };
+        videoRecorder.start();
+        if (audioStatus) audioStatus.innerHTML = `⏳ <b>9:16 쇼츠 영상 렌더링 및 녹음 중...</b>`;
+      } catch (_) {}
     }
 
     startBgm(destNode);
 
-    if (state.customAudioBuffer) {
-      customSourceNode = ac.createBufferSource();
-      customSourceNode.buffer = state.customAudioBuffer;
-      customSourceNode.connect(ac.destination);
-      if (destNode) customSourceNode.connect(destNode);
-      customSourceNode.start();
+    if (state.customAudioBuffer && ac) {
+      try {
+        customSourceNode = ac.createBufferSource();
+        customSourceNode.buffer = state.customAudioBuffer;
+        customSourceNode.connect(ac.destination);
+        if (destNode) customSourceNode.connect(destNode);
+        customSourceNode.start();
+      } catch (_) {}
     }
 
     let lastSpokenScene = -1;
     const durations = state.sceneDurations;
-    const totalSec = durations.reduce((a, b) => a + b, 0);
+    const totalSec = durations.reduce((a, b) => a + b, 0) || 15;
 
     function tick(now) {
       if (!state.isPlaying) return;
@@ -1722,9 +2038,9 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
       if (elapsed >= totalSec) {
         drawFrame(4, 1, now);
         stopPlayback();
-        if (videoRecorder && videoRecorder.state !== "inactive") {
-          videoRecorder.stop();
-        }
+        try {
+          if (videoRecorder && videoRecorder.state !== "inactive") videoRecorder.stop();
+        } catch (_) {}
         return;
       }
 
@@ -1757,34 +2073,43 @@ ${existingContext ? `참고 정보: ${existingContext}` : ""}
     animRaf = requestAnimationFrame(tick);
   }
 
-  document.getElementById("btnPreviewPlay").addEventListener("click", () => startSequence(false));
-  document.getElementById("btnExportVideo").addEventListener("click", () => startSequence(true));
+  const btnPreviewPlay = document.getElementById("btnPreviewPlay");
+  const btnExportVideo = document.getElementById("btnExportVideo");
+  if (btnPreviewPlay) btnPreviewPlay.addEventListener("click", () => startSequence(false));
+  if (btnExportVideo) btnExportVideo.addEventListener("click", () => startSequence(true));
 
-  // 전체 초기화
-  document.getElementById("btnResetAll").addEventListener("click", () => {
-    stopPlayback();
-    state.title = "";
-    state.price = "";
-    state.benefit = "";
-    state.points = ["", "", ""];
-    state.scenes = ["", "", "", "", ""];
-    state.visualSummary = "";
-    state.images = [];
-    state.originalImages = [];
-    state.aiRestoredFlags = [];
-    state.currentScene = 0;
-    state.customAudioBuffer = null;
-    state.customAudioName = "";
-    visionReportBox.classList.remove("show");
-    visionReportBox.innerHTML = "";
-    recalcSceneDurations();
-    renderThumbs();
-    syncInputsFromState();
-  });
-
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.onvoiceschanged = () => pickKoreanVoice();
+  const btnResetAll = document.getElementById("btnResetAll");
+  if (btnResetAll) {
+    btnResetAll.addEventListener("click", () => {
+      stopPlayback();
+      state.title = "";
+      state.price = "";
+      state.benefit = "";
+      state.points = ["", "", ""];
+      state.pointDetails = ["", "", ""];
+      state.scenes = ["", "", "", "", ""];
+      state.visualSummary = "";
+      state.images = [];
+      state.originalImages = [];
+      state.aiRestoredFlags = [];
+      state.currentScene = 0;
+      state.customAudioBuffer = null;
+      state.customAudioName = "";
+      if (visionReportBox) {
+        visionReportBox.classList.remove("show");
+        visionReportBox.innerHTML = "";
+      }
+      recalcSceneDurations();
+      renderThumbs();
+      syncInputsFromState();
+    });
   }
+
+  try {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => pickKoreanVoice();
+    }
+  } catch (_) {}
 })();
 </script>
 </body>
