@@ -483,7 +483,7 @@
 </div>
 
 <script>
-window.onerror = function(msg) {
+window.onerror = function() {
   var b = document.getElementById("bootStatus");
   if (b) b.textContent = "오류복구됨";
   return true;
@@ -649,6 +649,7 @@ window.onerror = function(msg) {
         inpPoint2 ? inpPoint2.value.trim() : "",
         inpPoint3 ? inpPoint3.value.trim() : ""
       ];
+      state.pointDetails = [state.points[0], state.points[1], state.points[2]];
       renderChips();
       drawFrame(state.currentScene, 0.5, performance.now());
     });
@@ -1075,6 +1076,28 @@ window.onerror = function(msg) {
   var btnAiOutpaint = document.getElementById("btnAiOutpaint");
   var btnRevertOriginal = document.getElementById("btnRevertOriginal");
 
+  function createPaddedOutpaintInput(img) {
+    var size = 1024;
+    var off = document.createElement("canvas");
+    off.width = size;
+    off.height = size;
+    var octx = off.getContext("2d");
+
+    octx.save();
+    octx.filter = "blur(28px) brightness(0.85)";
+    var coverScale = Math.max(size / img.width, size / img.height) * 1.1;
+    octx.drawImage(img, (size - img.width * coverScale) / 2, (size - img.height * coverScale) / 2, img.width * coverScale, img.height * coverScale);
+    octx.restore();
+
+    var targetBox = size * 0.68;
+    var fitScale = Math.min(targetBox / img.width, targetBox / img.height);
+    var dw = img.width * fitScale;
+    var dh = img.height * fitScale;
+    octx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+
+    return off.toDataURL("image/jpeg", 0.92).split(",")[1];
+  }
+
   function createSmartExpandedStudioImage(img) {
     var size = 1080;
     var off = document.createElement("canvas");
@@ -1103,13 +1126,63 @@ window.onerror = function(msg) {
       }
       var idx = Math.min(state.currentScene, state.images.length - 1);
       var srcImg = state.originalImages[idx] || state.images[idx];
-      var expandedUrl = createSmartExpandedStudioImage(srcImg);
-      var expandedImg = await loadImageFromDataUrl(expandedUrl);
-      state.images[idx] = expandedImg;
-      state.aiRestoredFlags[idx] = true;
-      renderThumbs();
-      drawFrame(state.currentScene, 0.5, performance.now());
-      if (aiImageStatus) aiImageStatus.innerHTML = "✅ <b>스튜디오 풀샷 확장 완료!</b>";
+      var apiKey = inpGeminiKey ? inpGeminiKey.value.trim() : "";
+
+      btnAiOutpaint.disabled = true;
+      btnAiOutpaint.textContent = "⏳ AI 복원 중...";
+
+      try {
+        if (apiKey) {
+          if (aiImageStatus) aiImageStatus.innerHTML = "🪄 <b>Gemini AI 이미지 복원 엔진 가동 중...</b>";
+          var base64Img = createPaddedOutpaintInput(srcImg);
+          var promptText = "Zoom out and seamlessly outpaint the product in the center so the entire product is fully visible from head to toe without any cropped edges. Keep the exact product design, colors, logos, and realistic photographic texture completely faithful to the original item, placed cleanly in a bright commercial studio setting.";
+
+          var resp = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=" + encodeURIComponent(apiKey), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: promptText },
+                  { inlineData: { mimeType: "image/jpeg", data: base64Img } }
+                ]
+              }],
+              generationConfig: { responseModalities: ["IMAGE"] }
+            })
+          });
+
+          var data = await resp.json();
+          if (!resp.ok) throw new Error((data.error && data.error.message) || "Gemini 이미지 API 응답 오류");
+
+          var parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+          var imgPart = null;
+          for (var i = 0; i < parts.length; i++) {
+            if (parts[i].inlineData && parts[i].inlineData.data) { imgPart = parts[i]; break; }
+          }
+          if (!imgPart) throw new Error("AI 이미지 데이터가 반환되지 않았습니다.");
+
+          var restoredUrl = "data:" + (imgPart.inlineData.mimeType || "image/png") + ";base64," + imgPart.inlineData.data;
+          var restoredImg = await loadImageFromDataUrl(restoredUrl);
+          state.images[idx] = restoredImg;
+          state.aiRestoredFlags[idx] = true;
+          renderThumbs();
+          drawFrame(state.currentScene, 0.5, performance.now());
+          if (aiImageStatus) aiImageStatus.innerHTML = "✅ <b>AI 전체 모습 복원 완료!</b>";
+        } else {
+          var expandedUrl = createSmartExpandedStudioImage(srcImg);
+          var expandedImg = await loadImageFromDataUrl(expandedUrl);
+          state.images[idx] = expandedImg;
+          state.aiRestoredFlags[idx] = true;
+          renderThumbs();
+          drawFrame(state.currentScene, 0.5, performance.now());
+          if (aiImageStatus) aiImageStatus.innerHTML = "✅ <b>스튜디오 풀샷 확장 완료!</b>";
+        }
+      } catch (err) {
+        if (aiImageStatus) aiImageStatus.innerHTML = "⚠️ 복원 중 오류: " + err.message;
+      } finally {
+        btnAiOutpaint.disabled = false;
+        btnAiOutpaint.textContent = "🪄 AI 잘린 부분 복원";
+      }
     });
   }
 
@@ -1322,277 +1395,10 @@ window.onerror = function(msg) {
         ctx.restore();
       } catch (e) {}
 
-      var safeTop = 355, safeBottom = 1350, safeH = safeBottom - safeTop, safeW = 900;
-      var baseScale = Math.min(safeW / img.width, safeH / img.height);
-      var drawW = img.width * baseScale, drawH = img.height * baseScale;
-      var centerY = safeTop + safeH / 2;
-
-      var scale = 1.0, tx = 0, ty = 0, rot = 0;
-      if (sceneIdx === 0) {
-        scale = fullViewOn ? (0.88 + ease * 0.10) : (0.94 + ease * 0.10);
-      } else if (sceneIdx === 1) {
-        var f1 = state.focusCoords[0] || { x: 0.36, y: 0.36 };
-        scale = 1.15 + ease * 0.22;
-        tx = (0.5 - f1.x) * drawW * 0.55;
-        ty = (0.5 - f1.y) * drawH * 0.55;
-      } else if (sceneIdx === 2) {
-        var f2 = state.focusCoords[1] || { x: 0.64, y: 0.62 };
-        scale = 1.18 + ease * 0.24;
-        tx = (0.5 - f2.x) * drawW * 0.58;
-        ty = (0.5 - f2.y) * drawH * 0.58;
-      } else if (sceneIdx === 3) {
-        var f3 = state.focusCoords[2] || { x: 0.50, y: 0.48 };
-        scale = 1.12 + ease * 0.14;
-        tx = (0.5 - f3.x) * drawW * 0.35;
-        ty = (0.5 - f3.y) * drawH * 0.35;
-      } else {
-        scale = fullViewOn ? (0.90 + ease * 0.08) : (0.95 + ease * 0.08);
-      }
-
-      var viewW = Math.min(920, drawW * Math.min(scale, 1.04));
-      var viewH = Math.min(960, drawH * Math.min(scale, 1.04));
-      var viewX = (W - viewW) / 2;
-      var viewY = centerY - viewH / 2;
-
       ctx.save();
-      drawRoundedRect(ctx, viewX, viewY, viewW, viewH, 26);
-      ctx.clip();
-      ctx.translate(W / 2 + tx, centerY + ty);
-      ctx.rotate(rot);
-      ctx.scale(scale, scale);
-      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
-      ctx.restore();
-
-      drawFeatureCalloutsOnPhoto(sceneIdx, img, { x: viewX, y: viewY, w: viewW, h: viewH }, ease);
-    } else {
-      ctx.save();
-      drawRoundedRect(ctx, 110, 480, 860, 740, 36);
-      ctx.fillStyle = "rgba(255,255,255,0.05)";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.16)";
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      ctx.fillStyle = "#9aa5be";
-      ctx.font = "700 38px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("상품 사진을 올리면", W / 2, 810);
-      ctx.fillText("부위별 확대 + 기능 라벨이 자동 생성됩니다", W / 2, 875);
-      ctx.restore();
-    }
-
-    if (state.title || state.price || state.benefit) {
-      ctx.save();
-      drawRoundedRect(ctx, 64, 95, 952, 220, 28);
-      ctx.fillStyle = "rgba(12, 15, 24, 0.85)";
-      ctx.fill();
-      ctx.textAlign = "left";
-      if (state.benefit) { ctx.fillStyle = "#38bdf8"; ctx.font = "800 30px sans-serif"; ctx.fillText(state.benefit, 102, 152); }
-      if (state.title) { ctx.fillStyle = "#ffffff"; ctx.font = "800 42px sans-serif"; ctx.fillText(state.title.slice(0, 22), 102, 212); }
-      if (state.price) { ctx.fillStyle = "#ff5c77"; ctx.font = "900 44px sans-serif"; ctx.fillText(state.price, 102, 275); }
-      ctx.restore();
-    }
-
-    var scriptText = state.scenes[sceneIdx] || "";
-    if (scriptText) {
-      ctx.save();
-      drawRoundedRect(ctx, 64, 1405, 952, 345, 32);
-      ctx.fillStyle = "rgba(10, 12, 18, 0.88)";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255, 59, 92, 0.55)";
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "800 44px sans-serif";
-      ctx.textAlign = "center";
-      var lines = wrapTextLines(ctx, scriptText, 860).slice(0, 4);
-      var startY = 1580 - ((lines.length - 1) * 30);
-      lines.forEach(function(line, idx) { ctx.fillText(line, W / 2, startY + idx * 64); });
-      ctx.restore();
-    }
-
-    var totalW = 952, segW = (totalW - 32) / 5;
-    for (var i = 0; i < 5; i++) {
-      var sx = 64 + i * (segW + 8);
-      ctx.fillStyle = "rgba(255,255,255,0.22)";
-      drawRoundedRect(ctx, sx, 56, segW, 10, 5);
-      ctx.fill();
-      if (i < sceneIdx || (i === sceneIdx && progress > 0)) {
-        var fillRatio = i < sceneIdx ? 1 : progress;
-        ctx.fillStyle = "#ff3b5c";
-        drawRoundedRect(ctx, sx, 56, segW * fillRatio, 10, 5);
-        ctx.fill();
-      }
-    }
-  }
-  drawFrame(0, 0.5, performance.now());
-
-  var audioCtx = null, bgmTimer = null;
-  function ensureAudioCtx() {
-    try {
-      if (!audioCtx) {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-    } catch (e) {}
-    return audioCtx;
-  }
-
-  function startBgm(destNode) {
-    stopBgm();
-    var selBgm = document.getElementById("selBgm");
-    var mode = selBgm ? selBgm.value : "trendy";
-    if (mode === "none") return;
-    var ac = ensureAudioCtx();
-    if (!ac) return;
-    var notesMap = {
-      trendy: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63],
-      bright: [349.23, 440.0, 523.25, 659.25, 523.25, 440.0],
-      warm: [220.0, 261.63, 329.63, 392.0, 329.63, 261.63]
-    };
-    var seq = notesMap[mode] || notesMap.trendy;
-    var step = 0;
-    bgmTimer = setInterval(function() {
-      try {
-        var now = ac.currentTime;
-        var osc = ac.createOscillator();
-        var gain = ac.createGain();
-        osc.type = mode === "warm" ? "sine" : "triangle";
-        osc.frequency.setValueAtTime(seq[step % seq.length], now);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.048, now + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
-        osc.connect(gain);
-        gain.connect(ac.destination);
-        if (destNode) gain.connect(destNode);
-        osc.start(now);
-        osc.stop(now + 0.38);
-        step++;
-      } catch (e) {}
-    }, 420);
-  }
-
-  function stopBgm() { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
-
-  function speakTtsLine(text, forceCancel) {
-    try {
-      if (!text || !("speechSynthesis" in window)) return;
-      if (forceCancel) window.speechSynthesis.cancel();
-      window.speechSynthesis.resume();
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = "ko-KR";
-      var voices = window.speechSynthesis.getVoices() || [];
-      var koVoices = voices.filter(function(v) { return /ko/i.test(v.lang); });
-      if (koVoices.length) u.voice = koVoices[0];
-      u.rate = 1.02;
-      window.speechSynthesis.speak(u);
-    } catch (e) {}
-  }
-
-  var btnTestTts = document.getElementById("btnTestTts");
-  if (btnTestTts) {
-    btnTestTts.addEventListener("click", function() {
-      ensureAudioCtx();
-      speakTtsLine(state.scenes[0] || "안녕하세요, 원터치 쇼핑 쇼츠 메이커 음성 테스트입니다.", true);
-    });
-  }
-
-  var animRaf = null;
-  function stopPlayback() {
-    state.isPlaying = false;
-    if (animRaf) cancelAnimationFrame(animRaf);
-    stopBgm();
-    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
-  }
-  var btnStopPlay = document.getElementById("btnStopPlay");
-  if (btnStopPlay) btnStopPlay.addEventListener("click", stopPlayback);
-
-  function startSequence(exportMode) {
-    stopPlayback();
-    recalcSceneDurations();
-    var ac = ensureAudioCtx();
-    state.isPlaying = true;
-    state.playStartTime = performance.now();
-
-    var destNode = null, videoRecorder = null, recordedChunks = [];
-    if (exportMode && ac && canvas && typeof canvas.captureStream === "function" && typeof MediaRecorder !== "undefined") {
-      try {
-        destNode = ac.createMediaStreamDestination();
-        var canvasStream = canvas.captureStream(30);
-        var mixedStream = new MediaStream(canvasStream.getVideoTracks().concat(destNode.stream.getAudioTracks()));
-        videoRecorder = new MediaRecorder(mixedStream);
-        videoRecorder.ondataavailable = function(e) { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
-        videoRecorder.onstop = function() {
-          var blob = new Blob(recordedChunks, { type: "video/webm" });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement("a");
-          a.href = url;
-          a.download = "shopping_shorts_" + Date.now() + ".webm";
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-        };
-        videoRecorder.start();
-      } catch (e) {}
-    }
-
-    startBgm(destNode);
-    var lastSpokenScene = -1;
-    var durations = state.sceneDurations;
-    var totalSec = 0;
-    for (var s = 0; s < 5; s++) totalSec += durations[s];
-
-    function tick(now) {
-      if (!state.isPlaying) return;
-      var elapsed = (now - state.playStartTime) / 1000;
-      if (elapsed >= totalSec) {
-        drawFrame(4, 1, now);
-        stopPlayback();
-        try { if (videoRecorder && videoRecorder.state !== "inactive") videoRecorder.stop(); } catch (e) {}
-        return;
-      }
-      var acc = 0, activeIdx = 0, localProgress = 0;
-      for (var i = 0; i < 5; i++) {
-        if (elapsed < acc + durations[i]) {
-          activeIdx = i;
-          localProgress = (elapsed - acc) / durations[i];
-          break;
-        }
-        acc += durations[i];
-      }
-      if (activeIdx !== lastSpokenScene) {
-        lastSpokenScene = activeIdx;
-        var pills = document.querySelectorAll(".scene-pill");
-        for (var p = 0; p < pills.length; p++) pills[p].classList.toggle("active", p === activeIdx);
-        speakTtsLine(state.scenes[activeIdx], activeIdx === 0);
-      }
-      drawFrame(activeIdx, localProgress, now);
-      animRaf = requestAnimationFrame(tick);
-    }
-    animRaf = requestAnimationFrame(tick);
-  }
-
-  var btnPreviewPlay = document.getElementById("btnPreviewPlay");
-  var btnExportVideo = document.getElementById("btnExportVideo");
-  if (btnPreviewPlay) btnPreviewPlay.addEventListener("click", function() { startSequence(false); });
-  if (btnExportVideo) btnExportVideo.addEventListener("click", function() { startSequence(true); });
-
-  var btnResetAll = document.getElementById("btnResetAll");
-  if (btnResetAll) {
-    btnResetAll.addEventListener("click", function() {
-      stopPlayback();
-      state.title = ""; state.price = ""; state.benefit = "";
-      state.points = ["", "", ""]; state.pointDetails = ["", "", ""];
-      state.scenes = ["", "", "", "", ""]; state.images = [];
-      state.originalImages = []; state.aiRestoredFlags = [];
-      state.currentScene = 0;
-      if (visionReportBox) { visionReportBox.classList.remove("show"); visionReportBox.innerHTML = ""; }
-      recalcSceneDurations(); renderThumbs(); syncInputsFromState();
-    });
-  }
-})();
-</script>
-</body>
-</html>
+      BOKEH_PARTICLES.forEach(function(pt, idx) {
+        var px = ((pt.x + tSec * pt.speed * 0.08 + idx * 0.03) % 1) * W;
+        var py = ((pt.y - tSec * pt.speed * 0.05 + 1) % 1) * H;
+        var grad = ctx.createRadialGradient(px, py, 0, px, py, pt.r * 2.2);
+        grad.addColorStop(0, "rgba(255, 255, 255, " + pt.alpha + ")");
+        grad.addColorStop
