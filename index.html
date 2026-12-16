@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217065724" />
+  <meta name="arcana-build" content="20261217065734" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -41,39 +41,29 @@
 
     .queue-chip {
       display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 10px 6px 6px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.78);
-      border: 1px solid rgba(183, 110, 121, 0.18);
-      box-shadow: 0 1px 3px rgba(183, 110, 121, 0.07);
+      align-items: baseline;
+      gap: 8px;
+      padding: 3px 2px;
       flex-wrap: wrap;
-      row-gap: 4px;
+      row-gap: 3px;
     }
 
     .queue-chip__no {
-      width: 22px;
-      height: 22px;
-      flex: none;
-      border-radius: 999px;
-      background: linear-gradient(140deg, #FDF4F7, #F6EEFA);
-      color: #B76E79;
+      color: #999;
+      color: #9A8C9E;
       font-size: 11px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      font-weight: 500;
+      min-width: 12px;
     }
 
     .queue-chip__name {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #3A3040;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #1F1A22;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 40vw;
+      max-width: 46vw;
     }
 
     .queue-pill {
