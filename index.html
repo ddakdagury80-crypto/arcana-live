@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217075529" />
+  <meta name="arcana-build" content="20261217075537" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -195,7 +195,8 @@
     }
 
     .cat-stage {
-      left: -6px;
+      right: -2px;
+      left: auto;
       padding: 8px 8px 16px;
       width: 166px;
       border-radius: 26px 26px 10px 10px;
@@ -241,7 +242,8 @@
 
     .cat-bubble {
       position: absolute;
-      left: calc(100% - 26px);
+      right: calc(100% - 26px);
+      left: auto;
       bottom: 130px;
       width: max-content;
       max-width: 200px;
@@ -269,7 +271,8 @@
     .cat-bubble::after {
       content: '';
       position: absolute;
-      left: -5px;
+      right: -5px;
+      left: auto;
       bottom: 14px;
       width: 10px;
       height: 10px;
@@ -732,7 +735,7 @@
         <div id="settingsCatBubble" class="cat-bubble"></div>
       </div>
 
-      <div class="opal-glass rounded-2xl pr-2 py-2 flex items-center justify-between gap-2 relative z-10" style="padding-left: 78px;" style="background: linear-gradient(135deg, rgba(255,253,251,0.97), rgba(253,244,247,0.97));">
+      <div class="opal-glass rounded-2xl pr-2 py-2 flex items-center justify-between gap-2 relative z-10" style="padding-right: 92px; padding-left: 10px;" style="background: linear-gradient(135deg, rgba(255,253,251,0.97), rgba(253,244,247,0.97));">
         <div class="flex items-center gap-1.5 min-w-0">
           <span class="text-[13px]">⚙</span>
           <span class="text-xs font-bold text-[#2D2430] whitespace-nowrap">상담사 설정</span>
