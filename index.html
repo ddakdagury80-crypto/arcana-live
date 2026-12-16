@@ -2889,7 +2889,7 @@
         this.stopRoomAutoSync();
         this.stopRoomStatusPing();
         try { localStorage.removeItem(LAST_ROOM_KEY); } catch (err) {}
-        if (leavingRoomId) this.setRoomStatus(leavingRoomId, 'waiting');
+        if (leavingRoomId) await this.setRoomStatus(leavingRoomId, 'waiting');
         this.currentRoomId = null;
         this.activeDetailIndex = null;
         document.getElementById('roomView').classList.add('hidden');
