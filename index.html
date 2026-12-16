@@ -760,6 +760,17 @@
   </div>
 
   <!-- 5. 대표 관리자 로그인 모달 (Supabase Auth · 서버에서 권한 확인) -->
+  <div id="keepRoomModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/40 p-4">
+    <div class="opal-glass max-w-xs w-full rounded-3xl p-5 text-center">
+      <h3 class="text-sm font-bold text-[#2D2430] mb-2">방을 유지하시겠습니까?</h3>
+      <p class="text-xs text-[#6B5E70] mb-4 keep-all leading-relaxed">예를 누르면 방은 그대로 남고, 아니오를 누르면 상담방이 삭제됩니다.</p>
+      <div class="flex gap-2">
+        <button type="button" onclick="app.confirmKeepRoom(true)" class="flex-1 rose-gold-btn py-2.5 rounded-xl text-xs font-bold">예</button>
+        <button type="button" onclick="app.confirmKeepRoom(false)" class="flex-1 soft-pill-btn py-2.5 rounded-xl text-xs font-bold">아니오</button>
+      </div>
+    </div>
+  </div>
+
   <div id="adminLoginModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
     <div class="opal-glass max-w-xs w-full rounded-3xl p-5">
       <div class="flex items-center justify-between mb-2">
@@ -2838,9 +2849,26 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       },
 
-      async exitRoomWithConfirm() {
-        const keepRoom = window.confirm('방을 유지하시겠습니까?\n\n확인: 방을 그대로 두고 나갑니다.\n취소: 상담을 종료하고 방을 닫습니다.');
-        await this.exitRoomToLobby(!keepRoom);
+      exitRoomWithConfirm() {
+        const modal = document.getElementById('keepRoomModal');
+        if (!modal) {
+          this.exitRoomToLobby(false);
+          return;
+        }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      },
+
+      closeKeepRoomModal() {
+        const modal = document.getElementById('keepRoomModal');
+        if (!modal) return;
+        modal.classList.remove('flex');
+        modal.classList.add('hidden');
+      },
+
+      async confirmKeepRoom(keep) {
+        this.closeKeepRoomModal();
+        await this.exitRoomToLobby(!keep);
       },
 
       async exitRoomToLobby(endRoom = false) {
