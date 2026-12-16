@@ -1176,6 +1176,8 @@
       };
     }
 
+    const LAST_ROOM_KEY = 'arcana.lastRoom';
+
     const app = {
       state: loadState(),
       registerRole: 'client',
@@ -2451,7 +2453,7 @@
         const user = this.getCurrentUser();
         if (!room || !user) return;
 
-        try { sessionStorage.setItem('arcana.currentRoom', room.id); } catch (err) {}
+        try { localStorage.setItem(LAST_ROOM_KEY, room.id); } catch (err) {}
 
         this.currentRoomId = room.id;
         this._lastTableTs = 0;
@@ -2850,7 +2852,7 @@
 
         this.stopRoomAutoSync();
         this.stopRoomStatusPing();
-        try { sessionStorage.removeItem('arcana.currentRoom'); } catch (err) {}
+        try { localStorage.removeItem(LAST_ROOM_KEY); } catch (err) {}
         if (leavingRoomId) this.setRoomStatus(leavingRoomId, 'waiting');
         this.currentRoomId = null;
         this.activeDetailIndex = null;
@@ -3466,7 +3468,7 @@
           this.renderLobby();
           this.subscribeRoomsRealtime();
           const savedRoom = (() => {
-            try { return sessionStorage.getItem('arcana.currentRoom'); } catch (err) { return null; }
+            try { return localStorage.getItem(LAST_ROOM_KEY); } catch (err) { return null; }
           })();
           if (savedRoom && (this.state.rooms || []).some(r => r.id === savedRoom)) {
             this.enterRoom(savedRoom, true);
