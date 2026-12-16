@@ -1568,7 +1568,7 @@
         try {
           const { data, error } = await supabaseClient
             .from('speaker_queue')
-            .select('id,nickname,status,created_at')
+            .select('id,nickname,status,created_at,counselor,room_id')
             .eq('session_key', this.speakerSessionKey())
             .order('created_at', { ascending: true });
           if (!error && Array.isArray(data)) this.speakerQueue = data;
@@ -1580,35 +1580,54 @@
         const list = document.getElementById('speakerQueueList');
         const count = document.getElementById('speakerQueueCount');
         const bar = document.getElementById('speakerQueueAdminBar');
-        const rows = Array.isArray(this.speakerQueue) ? this.speakerQueue : [];
+        const allRows = Array.isArray(this.speakerQueue) ? this.speakerQueue : [];
+        const rows = allRows.filter(r => r.status !== 'done');
         if (count) count.textContent = rows.length + '명';
         if (bar) bar.classList.toggle('hidden', !this.adminUserId);
-        if (list) list.innerHTML = this.speakerQueueRowsHtml(rows);
+        if (list) list.innerHTML = this.speakerQueueRowsHtml(rows, false);
         const roomList = document.getElementById('roomQueueList');
         const roomCount = document.getElementById('roomQueueCount');
         const roomPanel = document.getElementById('roomQueuePanel');
         const staffUser = this.getCurrentUser();
         const staff = Boolean(this.adminUserId) || Boolean(staffUser && (staffUser.role === 'counselor' || staffUser.role === 'admin'));
         if (roomPanel) roomPanel.classList.toggle('hidden', !staff);
-        if (roomCount) roomCount.textContent = rows.length + '명';
-        if (roomList) roomList.innerHTML = rows.length
-          ? this.speakerQueueRowsHtml(rows)
+        const activeRows = rows.filter(r => r.status !== 'done');
+        if (roomCount) roomCount.textContent = activeRows.length + '명';
+        if (roomList) roomList.innerHTML = activeRows.length
+          ? this.speakerQueueRowsHtml(activeRows, true)
           : '<li class="text-[#6B5E70]">아직 기다리는 내담자가 없어요.</li>';
       },
 
-      speakerQueueRowsHtml(rows) {
+      staffNameInRoom() {
+        const u = this.getCurrentUser();
+        if (u && u.name) return u.name;
+        return this.adminUserId ? '관리자' : '상담사';
+      },
+
+      async callSpeaker(id) {
+        await this.setSpeakerStatus(id, 'called');
+      },
+
+      speakerQueueRowsHtml(rows, inRoom) {
         if (!Array.isArray(rows) || !rows.length) {
           return '<li class="text-[#6B5E70]">아직 신청한 사람이 없어요.</li>';
         }
+        const staffUser = this.getCurrentUser();
+        const staff = Boolean(this.adminUserId) || Boolean(staffUser && (staffUser.role === 'counselor' || staffUser.role === 'admin'));
+        const canAct = staff && Boolean(inRoom);
         return rows.map((r, i) => {
-          const dim = r.status === 'done' ? 'opacity-50 line-through' : '';
-          const badge = r.status === 'called'
-            ? '<span class="ml-1.5 px-1.5 py-0.5 rounded-full bg-[#B76E79] text-white text-[10px] font-bold">부르는 중</span>'
-            : (r.status === 'done' ? '<span class="ml-1.5 text-[10px] text-[#6B5E70]">완료</span>' : '');
-          const adminBtns = this.adminUserId && r.status !== 'done'
-            ? '<button type="button" onclick="app.setSpeakerStatus(\'' + r.id + '\',\'done\')" class="ml-2 px-2 py-0.5 rounded-lg bg-[#FDF4F7] text-[10px] font-bold text-[#964F5B]">완료</button>'
-            : '';
-          return '<li class="flex items-center ' + dim + '"><span class="font-bold text-[#964F5B] mr-1.5">' + (i + 1) + '.</span><span class="truncate">' + this.speakerEscape(r.nickname) + '</span>' + badge + adminBtns + '</li>';
+          let badge = '';
+          if (r.status === 'called') {
+            const who = r.counselor ? this.speakerEscape(r.counselor) + ' 상담사가 상담 중' : '상담 중';
+            badge = '<span class="ml-1.5 px-1.5 py-0.5 rounded-full bg-[#B76E79] text-white text-[10px] font-bold whitespace-nowrap">' + who + '</span>';
+          }
+          let btns = '';
+          if (canAct && r.status === 'waiting') {
+            btns = '<button type="button" onclick="app.callSpeaker(\'' + r.id + '\')" class="ml-2 px-2 py-0.5 rounded-lg bg-[#B76E79] text-white text-[10px] font-bold whitespace-nowrap">불러들이기</button>';
+          } else if (canAct && r.status === 'called') {
+            btns = '<button type="button" onclick="app.setSpeakerStatus(\'' + r.id + '\',\'done\')" class="ml-2 px-2 py-0.5 rounded-lg bg-[#FDF4F7] text-[10px] font-bold text-[#964F5B] whitespace-nowrap">상담 완료</button>';
+          }
+          return '<li class="flex items-center flex-wrap gap-y-1"><span class="font-bold text-[#964F5B] mr-1.5">' + (i + 1) + '.</span><span class="truncate">' + this.speakerEscape(r.nickname) + '</span>' + badge + btns + '</li>';
         }).join('');
       },
 
@@ -1692,7 +1711,15 @@
       async setSpeakerStatus(id, status) {
         if (!supabaseClient || !id) return;
         try {
-          const { error } = await supabaseClient.from('speaker_queue').update({ status: status }).eq('id', id);
+          const patch = { status: status };
+          if (status === 'called') {
+            patch.counselor = this.staffNameInRoom();
+            patch.called_at = new Date().toISOString();
+            patch.room_id = this.currentRoomId || null;
+          } else if (status === 'done') {
+            patch.called_at = new Date().toISOString();
+          }
+          const { error } = await supabaseClient.from('speaker_queue').update(patch).eq('id', id);
           if (error) throw error;
           await this.loadSpeakerQueue();
         } catch (err) {
