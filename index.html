@@ -1161,7 +1161,9 @@
         price: Number(row.price ?? 50),
         uprightOnly: Boolean(row.upright_only ?? row.uprightOnly),
         bgStyle: row.bg_style || row.bgStyle || 'linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%)',
-        bgImage: row.bg_image || row.bgImage || ''
+        bgImage: row.bg_image || row.bgImage || '',
+        status: row.status || 'waiting',
+        statusAt: row.status_at || row.statusAt || ''
       };
     }
 
@@ -1885,6 +1887,32 @@
         }
       },
 
+      async setRoomStatus(roomId, status) {
+        if (!supabaseClient || !roomId) return;
+        try {
+          await supabaseClient.rpc('arcana_set_room_status', { p_room_id: roomId, p_status: status });
+        } catch (err) {}
+      },
+
+      startRoomStatusPing(roomId) {
+        this.stopRoomStatusPing();
+        this._roomStatusTimer = setInterval(() => this.setRoomStatus(roomId, 'counseling'), 60000);
+      },
+
+      stopRoomStatusPing() {
+        if (this._roomStatusTimer) {
+          clearInterval(this._roomStatusTimer);
+          this._roomStatusTimer = null;
+        }
+      },
+
+      roomIsCounseling(room) {
+        if (!room || room.status !== 'counseling' || !room.statusAt) return false;
+        const t = Date.parse(room.statusAt);
+        if (!t) return false;
+        return Date.now() - t < 6 * 60 * 1000;
+      },
+
       isRoomCounselorOnline(room) {
         const user = this.getCurrentUser();
         if (!user) return false;
@@ -2294,9 +2322,9 @@
             ? 'background-image: linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88)), url(\'' + room.bgImage + '\'); background-size: cover; background-position: center;'
             : 'background: ' + room.bgStyle + ';';
 
-          const online = this.isRoomCounselorOnline(room);
+          const online = this.roomIsCounseling(room) || this.isRoomCounselorOnline(room);
           const statusBadge = online
-            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-300 whitespace-nowrap">● 접속중</span>'
+            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-300 whitespace-nowrap">● 상담 중</span>'
             : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/80 text-[#6B5E70] border border-[#B76E79]/20 whitespace-nowrap">대기중</span>';
 
           return (
@@ -2418,6 +2446,14 @@
           surface.style.background = 'linear-gradient(155deg, rgba(253,251,247,0.88), rgba(247,243,252,0.86), rgba(253,244,247,0.88)), url(\'' + room.bgImage + '\') center/cover no-repeat';
         } else {
           surface.style.background = room.bgStyle || 'linear-gradient(155deg, rgba(253,251,247,0.95), rgba(247,243,252,0.92), rgba(253,244,247,0.95))';
+        }
+
+        const staffInRoom =
+          (user.role === 'counselor' || user.role === 'admin') &&
+          ((room.hostId && room.hostId === user.id) || (room.hostName && room.hostName === user.name));
+        if (staffInRoom) {
+          this.setRoomStatus(room.id, 'counseling');
+          this.startRoomStatusPing(room.id);
         }
 
         this.resetLocalDeckOnly();
@@ -2788,6 +2824,8 @@
         }
 
         this.stopRoomAutoSync();
+        this.stopRoomStatusPing();
+        if (leavingRoomId) this.setRoomStatus(leavingRoomId, 'waiting');
         this.currentRoomId = null;
         this.activeDetailIndex = null;
         document.getElementById('roomView').classList.add('hidden');
