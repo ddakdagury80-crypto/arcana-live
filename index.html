@@ -1312,16 +1312,37 @@
         const pw2 = b ? b.value : '';
         if (!pw || pw.length < 6) { this.showSetPasswordError('비밀번호는 6자 이상이어야 합니다.'); return; }
         if (pw !== pw2) { this.showSetPasswordError('두 비밀번호가 서로 다릅니다.'); return; }
-        if (!supabaseClient || !supabaseClient.auth) { this.showSetPasswordError('Supabase 연결이 없습니다.'); return; }
+        let token = '';
+        try {
+          if (supabaseClient && supabaseClient.auth) {
+            const { data } = await supabaseClient.auth.getSession();
+            if (data && data.session) token = data.session.access_token || '';
+          }
+        } catch (err) {}
+        if (!token) {
+          const m = (window.location.hash || '').match(/access_token=([^&]+)/);
+          if (m) token = decodeURIComponent(m[1]);
+        }
+        if (!token) { this.showSetPasswordError('링크가 만료됐어요. 재설정 메일을 다시 받아 주세요.'); return; }
         const btn = document.getElementById('setPasswordSubmitBtn');
         if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
         try {
-          const { error } = await supabaseClient.auth.updateUser({ password: pw });
-          if (error) throw error;
+          const res = await fetch(SUPABASE_URL + '/auth/v1/user', {
+            method: 'PUT',
+            headers: {
+              'apikey': SUPABASE_KEY,
+              'Authorization': 'Bearer ' + token,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ password: pw })
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(body.msg || body.message || ('HTTP ' + res.status));
           if (a) a.value = '';
           if (b) b.value = '';
           this.closeSetPasswordModal();
-          await this.openAdminConsole();
+          window.alert('비밀번호를 저장했어요. 이제 이메일과 새 비밀번호로 로그인하세요.');
+          this.openAdminLoginModal();
         } catch (err) {
           this.showSetPasswordError('저장하지 못했습니다: ' + (err && err.message ? err.message : err));
         } finally {
