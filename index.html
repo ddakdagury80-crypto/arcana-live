@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217080913" />
+  <meta name="arcana-build" content="20261217080956" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -71,6 +71,15 @@
       row-gap: 1px;
     }
 
+    .queue-chip__who {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      white-space: nowrap;
+      max-width: 100%;
+      min-width: 0;
+    }
+
     .queue-chip__no {
       color: #999;
       color: #9A8C9E;
@@ -81,6 +90,7 @@
 
     .queue-chip__name {
       font-family: 'Nanum Pen Script', 'Gowun Dodum', sans-serif;
+      min-width: 0;
       font-size: 18.5px;
       font-weight: 700;
       -webkit-text-stroke: 0.4px currentColor;
@@ -89,7 +99,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      max-width: 46vw;
+      max-width: 100%;
     }
 
     .queue-pill {
@@ -1902,8 +1912,8 @@
           }
           const nameColors = ['#8E5461', '#6E5A8C', '#9A6B3F', '#3F6E6A', '#8C4A6E'];
           const nameColor = nameColors[i % nameColors.length];
-          return '<li class="queue-chip"><span class="queue-chip__no">' + (i + 1) + '</span>'
-            + '<span class="queue-chip__name" style="color:' + nameColor + '">' + this.speakerEscape(r.nickname) + '</span>'
+          return '<li class="queue-chip"><span class="queue-chip__who"><span class="queue-chip__no">' + (i + 1) + '</span>'
+            + '<span class="queue-chip__name" style="color:' + nameColor + '">' + this.speakerEscape(r.nickname) + '</span></span>'
             + badge + btns + '</li>';
         }).join('');
       },
