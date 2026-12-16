@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
+  <meta name="arcana-build" content="20261217064827" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -3564,6 +3565,27 @@
 
     window.addEventListener('DOMContentLoaded', () => app.init());
     window.addEventListener('pagehide', () => app.markRoomWaitingOnExit());
+
+    (function checkForUpdate() {
+      const meta = document.querySelector('meta[name="arcana-build"]');
+      const current = meta ? meta.getAttribute('content') : '';
+      if (!current || current === 'BUILD_TOKEN') return;
+      const key = 'arcana.seenBuild';
+      try {
+        if (sessionStorage.getItem(key) === current) return;
+        sessionStorage.setItem(key, current);
+      } catch (err) {}
+      fetch('./index.html?cb=' + Date.now(), { cache: 'no-store' })
+        .then((r) => (r.ok ? r.text() : ''))
+        .then((text) => {
+          const m = text && text.match(/name="arcana-build" content="20261217064827"]+)"/);
+          if (!m || !m[1] || m[1] === current) return;
+          const url = new URL(window.location.href);
+          url.searchParams.set('v', m[1]);
+          window.location.replace(url.toString());
+        })
+        .catch(() => {});
+    })();
   </script>
 </body>
 </html>
