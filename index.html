@@ -1947,7 +1947,7 @@
         if (!room || room.status !== 'counseling' || !room.statusAt) return false;
         const t = Date.parse(room.statusAt);
         if (!t) return false;
-        return Date.now() - t < 6 * 60 * 1000;
+        return Date.now() - t < 150000;
       },
 
       isRoomCounselorOnline(room) {
@@ -2460,6 +2460,24 @@
           this.toast('✨ 로컬 저장 완료 · ' + this.dbStatusSummary);
         }
         this.enterRoom(newRoom.id);
+      },
+
+      markRoomWaitingOnExit() {
+        const rid = this.currentRoomId;
+        if (!rid) return;
+        this.stopRoomStatusPing();
+        try {
+          fetch(SUPABASE_URL + '/rest/v1/rpc/arcana_set_room_status', {
+            method: 'POST',
+            keepalive: true,
+            headers: {
+              'apikey': SUPABASE_KEY,
+              'Authorization': 'Bearer ' + SUPABASE_KEY,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ p_room_id: rid, p_status: 'waiting' })
+          });
+        } catch (err) {}
       },
 
       async enterRoom(roomId, silentEntry) {
@@ -3518,6 +3536,7 @@
     };
 
     window.addEventListener('DOMContentLoaded', () => app.init());
+    window.addEventListener('pagehide', () => app.markRoomWaitingOnExit());
   </script>
 </body>
 </html>
