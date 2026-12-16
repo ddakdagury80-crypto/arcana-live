@@ -59,6 +59,30 @@
       box-shadow: 0 12px 32px rgba(96, 67, 88, 0.08);
     }
 
+    .queue-bot {
+      animation: queueBotFloat 3.6s ease-in-out infinite;
+    }
+
+    .queue-bot-eye {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: queueBotBlink 5.5s ease-in-out infinite;
+    }
+
+    @keyframes queueBotFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+
+    @keyframes queueBotBlink {
+      0%, 90%, 100% { transform: scaleY(1); }
+      94% { transform: scaleY(0.12); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .queue-bot, .queue-bot-eye { animation: none; }
+    }
+
     .rose-gold-btn {
       background: linear-gradient(135deg, #C87D88 0%, #B76E79 52%, #D4AF37 100%);
       color: #FFFFFF;
@@ -386,10 +410,33 @@
         </div>
         <span id="speakerQueueCount" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FDF4F7] text-[#964F5B] shrink-0">0명</span>
       </div>
-      <div class="rounded-2xl border border-[#B76E79]/25 px-4 py-3 mb-3 text-center" style="background: linear-gradient(135deg, rgba(255,251,252,0.96) 0%, rgba(253,242,247,0.96) 55%, rgba(249,245,255,0.96) 100%);">
-        <p class="text-[11px] font-bold tracking-wide text-[#B76E79] mb-1.5">✦ 오늘의 상담 안내 ✦</p>
-        <p class="font-display text-[16px] font-bold text-[#2D2430] keep-all leading-snug">방송에서 신청하시면</p>
-        <p class="text-[13px] text-[#6B5E70] keep-all leading-relaxed mt-1">여기서 신청한 <span class="font-bold text-[#964F5B]">순서대로</span> 상담해 드려요</p>
+      <div class="rounded-2xl border border-[#B76E79]/25 px-3.5 py-3 mb-3 flex items-center gap-3" style="background: linear-gradient(135deg, rgba(255,251,252,0.96) 0%, rgba(253,242,247,0.96) 55%, rgba(249,245,255,0.96) 100%);">
+        <svg class="queue-bot w-12 h-12 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="qbCard" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFF8FB"/><stop offset="0.55" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F7F0FD"/>
+            </linearGradient>
+            <linearGradient id="qbEdge" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#C87D88"/><stop offset="1" stop-color="#D4AF37"/>
+            </linearGradient>
+          </defs>
+          <rect x="14" y="6" width="36" height="52" rx="9" fill="url(#qbCard)" stroke="url(#qbEdge)" stroke-width="2"/>
+          <path d="M32 13.5l1.7 4.4 4.4 1.7-4.4 1.7-1.7 4.4-1.7-4.4-4.4-1.7 4.4-1.7z" fill="#D4AF37" opacity="0.85"/>
+          <g class="queue-bot-eye">
+            <ellipse cx="25.5" cy="33" rx="2.4" ry="2.9" fill="#2D2430"/>
+            <ellipse cx="38.5" cy="33" rx="2.4" ry="2.9" fill="#2D2430"/>
+          </g>
+          <ellipse cx="21.8" cy="38.6" rx="3" ry="1.8" fill="#F3B8C4" opacity="0.8"/>
+          <ellipse cx="42.2" cy="38.6" rx="3" ry="1.8" fill="#F3B8C4" opacity="0.8"/>
+          <path d="M28.6 40.4c1.7 2 5.1 2 6.8 0" stroke="#B76E79" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="51" cy="17" r="2.2" fill="#D4AF37" opacity="0.7"/>
+          <circle cx="11.5" cy="45" r="1.7" fill="#B76E79" opacity="0.5"/>
+        </svg>
+        <div class="min-w-0 text-left">
+          <p class="text-[11px] font-bold tracking-wide text-[#B76E79] mb-1">✦ 오늘의 상담 안내 ✦</p>
+          <p class="font-display text-[15px] font-bold text-[#2D2430] keep-all leading-snug">방송에서 신청하시면</p>
+          <p class="text-[12.5px] text-[#6B5E70] keep-all leading-relaxed mt-0.5">여기서 신청한 <span class="font-bold text-[#964F5B]">순서대로</span> 상담해 드려요</p>
+        </div>
       </div>
       <div class="flex items-center gap-2 mb-3">
         <input id="speakerNicknameInput" type="text" maxlength="12" placeholder="방송 닉네임" class="flex-1 px-3 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none" />
