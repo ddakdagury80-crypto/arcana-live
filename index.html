@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217073554" />
+  <meta name="arcana-build" content="20261217073731" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -176,7 +176,7 @@
 
     .settings-cat {
       position: relative;
-      width: 58px;
+      width: 66px;
       filter: drop-shadow(0 6px 10px rgba(96, 67, 88, 0.18));
       pointer-events: none;
     }
@@ -188,66 +188,55 @@
     }
 
     .cat-body {
-      position: absolute;
-      inset: 0;
-      transform-origin: 50% 4%;
-      animation: catSwing 3.6s ease-in-out infinite;
-    }
-
-    .cat-legs {
-      animation: catLegs 1.9s ease-in-out infinite;
-      transform-origin: 50% 80%;
+      transform-origin: 50% 2%;
+      animation: catSwing 4.2s ease-in-out infinite;
     }
 
     @keyframes catSwing {
-      0%, 100% { transform: rotate(-3deg); }
-      50% { transform: rotate(3deg); }
-    }
-
-    @keyframes catLegs {
-      0%, 100% { transform: rotate(-5deg); }
-      50% { transform: rotate(5deg); }
+      0%, 100% { transform: rotate(-2.5deg) translateY(0); }
+      50% { transform: rotate(2.5deg) translateY(2px); }
     }
 
     .cat-lid {
       position: absolute;
-      border-radius: 50%;
-      background: #F8E7DD;
-      border-bottom: 1.5px solid #4E3E48;
+      border-radius: 48%;
+      background: #F6E4D9;
+      border-bottom: 1.4px solid #4B3A44;
       opacity: 0;
+      transform-origin: 50% 0%;
     }
 
     .cat-lid-l {
-      left: 20.3%;
-      top: 44.8%;
-      width: 23%;
-      height: 11.9%;
-      animation: catBlink 6.2s ease-in-out infinite;
+      left: 32.1%;
+      top: 38.6%;
+      width: 12.8%;
+      height: 11.2%;
+      animation: catBlink 5.8s ease-in-out infinite;
     }
 
     .cat-lid-r {
-      left: 53.4%;
-      top: 44.8%;
-      width: 23%;
-      height: 11.9%;
-      animation: catWink 8.5s ease-in-out infinite;
+      left: 57.0%;
+      top: 39.8%;
+      width: 15.7%;
+      height: 11.2%;
+      animation: catWink 8.2s ease-in-out infinite;
     }
 
     @keyframes catBlink {
-      0%, 90%, 100% { opacity: 0; }
-      93%, 96% { opacity: 1; }
+      0%, 89%, 100% { opacity: 0; transform: scaleY(0.1); }
+      92%, 95% { opacity: 1; transform: scaleY(1); }
     }
 
     @keyframes catWink {
-      0%, 34%, 46%, 92%, 100% { opacity: 0; }
-      37%, 42% { opacity: 1; }
-      94.5%, 96.5% { opacity: 1; }
+      0%, 33%, 45%, 91%, 100% { opacity: 0; transform: scaleY(0.1); }
+      36%, 42% { opacity: 1; transform: scaleY(1); }
+      93.5%, 95.5% { opacity: 1; transform: scaleY(1); }
     }
 
     .cat-bubble {
       position: absolute;
-      right: calc(100% - 6px);
-      bottom: 42px;
+      left: calc(100% - 10px);
+      bottom: 62px;
       width: max-content;
       max-width: 200px;
       padding: 7px 10px;
@@ -261,7 +250,7 @@
       color: #964F5B;
       word-break: keep-all;
       opacity: 0;
-      transform: translateX(6px) scale(0.95);
+      transform: translateX(-6px) scale(0.95);
       transition: opacity 0.25s ease, transform 0.25s ease;
       pointer-events: none;
     }
@@ -274,8 +263,8 @@
     .cat-bubble::after {
       content: '';
       position: absolute;
-      right: -5px;
-      bottom: 12px;
+      left: -5px;
+      bottom: 14px;
       width: 10px;
       height: 10px;
       background: #FFFFFF;
@@ -729,14 +718,13 @@
     </div>
 
     <div id="counselorSettingsCard" class="relative mb-4 hidden" style="padding-top: 34px;">
-      <div class="absolute right-3 z-0" style="bottom: calc(100% - 34px);">
-        <div id="settingsCatBubble" class="cat-bubble"></div>
+      <div class="absolute left-3 z-0" style="bottom: calc(100% - 40px);">
         <div class="settings-cat">
-          <img src="assets/cat-chibi-bottom.png" alt="" class="cat-layer cat-legs" />
-          <img src="assets/cat-chibi-top.png" alt="상담사 도우미 고양이" class="cat-layer cat-body" />
+          <img src="assets/cat-chibi-upper.png" alt="상담사 도우미 고양이" class="cat-layer cat-body" />
           <span class="cat-lid cat-lid-l"></span>
           <span class="cat-lid cat-lid-r"></span>
         </div>
+        <div id="settingsCatBubble" class="cat-bubble"></div>
       </div>
 
       <div class="opal-glass rounded-2xl pl-3.5 pr-2 py-2 flex items-center justify-between gap-2 relative z-10" style="background: linear-gradient(135deg, rgba(255,253,251,0.97), rgba(253,244,247,0.97));">
