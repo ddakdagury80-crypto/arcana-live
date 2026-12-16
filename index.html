@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217070105" />
+  <meta name="arcana-build" content="20261217070236" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1752,7 +1752,7 @@
           this.speakQueueBot(lines[idx % lines.length], 5200);
           idx += 1;
         };
-        this._botChatterTimer = setInterval(say, 10000);
+        this._botChatterTimer = setInterval(say, 6000);
         setTimeout(say, 1800);
       },
 
