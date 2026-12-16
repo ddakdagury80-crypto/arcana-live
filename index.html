@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217070010" />
+  <meta name="arcana-build" content="20261217070105" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -42,10 +42,10 @@
     .queue-chip {
       display: flex;
       align-items: baseline;
-      gap: 8px;
-      padding: 3px 2px;
+      gap: 7px;
+      padding: 0 2px;
       flex-wrap: wrap;
-      row-gap: 3px;
+      row-gap: 1px;
     }
 
     .queue-chip__no {
@@ -58,8 +58,9 @@
 
     .queue-chip__name {
       font-family: 'Nanum Pen Script', 'Gowun Dodum', sans-serif;
-      font-size: 17px;
-      font-weight: 400;
+      font-size: 18.5px;
+      font-weight: 700;
+      -webkit-text-stroke: 0.4px currentColor;
       font-weight: 500;
       color: #8E5461;
       overflow: hidden;
@@ -607,7 +608,7 @@
         <input id="speakerNicknameInput" type="text" maxlength="12" placeholder="방송 닉네임" class="flex-1 px-3 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none" />
         <button id="speakerApplyBtn" type="button" onclick="app.applySpeakerQueue()" class="rose-gold-btn px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap">신청하기</button>
       </div>
-      <ol id="speakerQueueList" class="space-y-1.5 text-xs text-[#2D2430]"><li class="text-[#6B5E70]">아직 신청한 사람이 없어요.</li></ol>
+      <ol id="speakerQueueList" class="space-y-0.5 text-xs text-[#2D2430]"><li class="text-[#6B5E70]">아직 신청한 사람이 없어요.</li></ol>
       <div id="speakerQueueAdminBar" class="hidden mt-3 flex items-center gap-2">
         <button type="button" onclick="app.callNextSpeaker()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-[11px] font-bold text-[#964F5B]">다음 내담자 부르기</button>
         <button type="button" onclick="app.clearSpeakerQueue()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-[11px] font-bold text-[#6B5E70]">줄 비우기</button>
@@ -740,7 +741,7 @@
           <h3 class="text-xs font-bold text-[#2D2430]">🎤 오늘의 내담자 줄</h3>
           <span id="roomQueueCount" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FDF4F7] text-[#964F5B]">0명</span>
         </div>
-        <ol id="roomQueueList" class="space-y-1.5 text-xs text-[#2D2430] max-h-40 overflow-y-auto pr-1"><li class="text-[#6B5E70]">아직 기다리는 내담자가 없어요.</li></ol>
+        <ol id="roomQueueList" class="space-y-0.5 text-xs text-[#2D2430] max-h-40 overflow-y-auto pr-1"><li class="text-[#6B5E70]">아직 기다리는 내담자가 없어요.</li></ol>
         <p class="text-[11px] text-[#6B5E70] mt-2">신청한 순서대로 상담하시면 됩니다.</p>
       </div>
 
