@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217074311" />
+  <meta name="arcana-build" content="20261217074413" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -193,24 +193,15 @@
       animation: catSway 6s ease-in-out infinite;
     }
 
-    .cat-talk, .cat-sip {
+    .cat-sip {
       position: absolute;
       top: 0;
       left: 0;
       opacity: 0;
     }
 
-    .settings-cat.is-talking .cat-talk {
-      animation: catTalk 0.3s steps(1, end) infinite;
-    }
-
     .settings-cat.is-sipping .cat-sip {
       opacity: 1;
-    }
-
-    @keyframes catTalk {
-      0%, 46% { opacity: 1; }
-      47%, 100% { opacity: 0; }
     }
 
     @keyframes catSway {
@@ -706,7 +697,6 @@
       <div class="absolute left-1 z-20" style="bottom: calc(100% - 10px);">
         <div class="settings-cat" id="settingsCat">
           <img src="assets/cat-idle.png" alt="상담사 도우미 고양이" class="cat-layer cat-idle" />
-          <img src="assets/cat-talk.png" alt="" class="cat-layer cat-talk" aria-hidden="true" />
           <img src="assets/cat-sip.png" alt="" class="cat-layer cat-sip" aria-hidden="true" />
         </div>
         <div id="settingsCatBubble" class="cat-bubble"></div>
@@ -2632,11 +2622,9 @@
           bubble.textContent = lines[Math.floor(Math.random() * lines.length)];
           bubble.classList.add('is-on');
           const cat = document.getElementById('settingsCat');
-          if (cat) cat.classList.add('is-talking');
           clearTimeout(this._catBubbleTimer);
           this._catBubbleTimer = setTimeout(() => {
             bubble.classList.remove('is-on');
-            if (cat) cat.classList.remove('is-talking');
             if (cat && Math.random() < 0.45) {
               cat.classList.add('is-sipping');
               setTimeout(() => cat.classList.remove('is-sipping'), 2600);
