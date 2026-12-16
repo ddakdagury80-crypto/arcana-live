@@ -809,6 +809,9 @@
   <script>
     const SUPABASE_URL = 'https://bjtbsvzwlaycudlhtmmx.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_gJ-ahT5BsPfJVFW7Ad9sNw_LQ_PKA5w';
+    // 복구 링크의 토큰을 supabase-js가 지우기 전에 먼저 붙잡아 둔다
+    window.__recoveryHash = window.location.hash || '';
+    window.__recoverySearch = window.location.search || '';
     const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
       : null;
@@ -1299,7 +1302,11 @@
       maybeOpenSetPasswordFromUrl() {
         const hash = window.location.hash || '';
         const search = window.location.search || '';
-        if (hash.indexOf('type=recovery') === -1 && search.indexOf('reset=1') === -1) return;
+        const savedHash = window.__recoveryHash || '';
+        const savedSearch = window.__recoverySearch || '';
+        const isRecovery = hash.indexOf('type=recovery') !== -1 || savedHash.indexOf('type=recovery') !== -1
+          || search.indexOf('reset=1') !== -1 || savedSearch.indexOf('reset=1') !== -1;
+        if (!isRecovery) return;
         setTimeout(() => this.openSetPasswordModal(), 900);
       },
 
@@ -1320,8 +1327,11 @@
           }
         } catch (err) {}
         if (!token) {
-          const m = (window.location.hash || '').match(/access_token=([^&]+)/);
-          if (m) token = decodeURIComponent(m[1]);
+          const sources = [window.location.hash || '', window.__recoveryHash || ''];
+          for (let i = 0; i < sources.length; i++) {
+            const m = sources[i].match(/access_token=([^&]+)/);
+            if (m) { token = decodeURIComponent(m[1]); break; }
+          }
         }
         if (!token) { this.showSetPasswordError('링크가 만료됐어요. 재설정 메일을 다시 받아 주세요.'); return; }
         const btn = document.getElementById('setPasswordSubmitBtn');
