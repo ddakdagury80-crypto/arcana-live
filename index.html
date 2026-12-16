@@ -1722,7 +1722,11 @@
       async loadUsersFromCloud() {
         if (supabaseClient) {
           try {
-            const { data, error } = await supabaseClient.from('profiles').select('*');
+            let { data, error } = await supabaseClient.from('profiles').select('*');
+            if (error) {
+              const fallback = await supabaseClient.from('profiles_public').select('*');
+              data = fallback.data; error = fallback.error;
+            }
             if (!error && Array.isArray(data) && data.length > 0) {
               const map = new Map(this.state.users.map(u => [u.id, u]));
               data.forEach(row => {
