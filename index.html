@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217074422" />
+  <meta name="arcana-build" content="20261217074506" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -175,7 +175,7 @@
     }
 
     .settings-cat {
-      position: relative;
+
       width: 136px;
       filter: drop-shadow(0 10px 16px rgba(60, 40, 55, 0.32));
       pointer-events: none;
@@ -190,7 +190,7 @@
     }
 
     .cat-idle {
-      position: relative;
+
       transform-origin: 50% 100%;
       animation: catSway 6s ease-in-out infinite;
     }
@@ -213,8 +213,8 @@
 
     .cat-bubble {
       position: absolute;
-      left: calc(100% - 30px);
-      bottom: 150px;
+      left: calc(100% - 26px);
+      bottom: 130px;
       width: max-content;
       max-width: 200px;
       padding: 7px 10px;
@@ -363,7 +363,7 @@
       flex: 0 0 auto;
       margin-left: -46px;
       transition: transform 0.2s ease, z-index 0.2s ease;
-      position: relative;
+
     }
 
     .fan-card-slot:first-child {
@@ -389,7 +389,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      position: relative;
+
       cursor: pointer;
     }
 
@@ -404,7 +404,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      position: relative;
+
       overflow: hidden;
     }
 
@@ -418,7 +418,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      position: relative;
+
     }
 
     .tarot-art-box img {
@@ -695,7 +695,7 @@
       </div>
     </div>
 
-    <div id="counselorSettingsCard" class="relative mb-4 hidden" style="padding-top: 34px;">
+    <div id="counselorSettingsCard" class="relative mb-4 hidden" style="padding-top: 16px; margin-top: 148px;">
       <div class="absolute left-0 z-20" style="bottom: calc(100% - 4px);">
         <div class="settings-cat" id="settingsCat">
           <img src="assets/cat-idle.png" alt="상담사 도우미 고양이" class="cat-layer cat-idle" />
