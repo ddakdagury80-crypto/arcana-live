@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217072907" />
+  <meta name="arcana-build" content="20261217073335" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -172,6 +172,62 @@
 
     .queue-bot--cheer .queue-bot-happy {
       display: block;
+    }
+
+    .settings-cat {
+      width: 58px;
+      height: auto;
+      transform-origin: 50% 0%;
+      animation: catSwing 3.2s ease-in-out infinite;
+      filter: drop-shadow(0 6px 10px rgba(96, 67, 88, 0.18));
+      pointer-events: none;
+    }
+
+    @keyframes catSwing {
+      0%, 100% { transform: rotate(-4deg) translateY(0); }
+      25% { transform: rotate(3deg) translateY(2px); }
+      50% { transform: rotate(-2deg) translateY(0); }
+      75% { transform: rotate(4deg) translateY(1px); }
+    }
+
+    .cat-bubble {
+      position: relative;
+      margin-right: 4px;
+      margin-bottom: 26px;
+      width: max-content;
+      max-width: 200px;
+      padding: 7px 10px;
+      border-radius: 13px;
+      background: #FFFFFF;
+      border: 1px solid rgba(183, 110, 121, 0.3);
+      box-shadow: 0 8px 18px rgba(96, 67, 88, 0.14);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: #964F5B;
+      word-break: keep-all;
+      opacity: 0;
+      transform: translateY(6px) scale(0.95);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+
+    .cat-bubble.is-on {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .cat-bubble::after {
+      content: '';
+      position: absolute;
+      right: 10px;
+      bottom: -6px;
+      width: 10px;
+      height: 10px;
+      background: #FFFFFF;
+      border-right: 1px solid rgba(183, 110, 121, 0.3);
+      border-bottom: 1px solid rgba(183, 110, 121, 0.3);
+      transform: rotate(45deg);
     }
 
     .queue-bot-bubble {
@@ -618,13 +674,19 @@
       </div>
     </div>
 
-    <div id="counselorSettingsCard" class="hidden opal-glass rounded-3xl p-5 mb-5">
-      <div class="flex items-start justify-between gap-2 mb-3">
-        <div>
-          <h2 class="text-base font-bold text-[#2D2430]">⚙ 상담사 설정</h2>
-          <p class="text-[11px] text-[#6B5E70]">상담방 분위기를 미리 꾸며 둘 수 있어요. 새로 여는 방에 그대로 적용됩니다.</p>
+    <div id="counselorSettingsCard" class="relative mb-4 hidden" style="padding-top: 34px;">
+      <div class="absolute right-3 z-0 flex items-end" style="bottom: calc(100% - 30px);">
+        <div id="settingsCatBubble" class="cat-bubble"></div>
+        <img src="assets/cat-chibi.png" alt="상담사 도우미 고양이" class="settings-cat" />
+      </div>
+
+      <div class="opal-glass rounded-2xl pl-3.5 pr-2 py-2 flex items-center justify-between gap-2 relative z-10" style="background: linear-gradient(135deg, rgba(255,253,251,0.97), rgba(253,244,247,0.97));">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-[13px]">⚙</span>
+          <span class="text-xs font-bold text-[#2D2430] whitespace-nowrap">상담사 설정</span>
+          <span id="counselorSettingsSummary" class="text-[10.5px] font-semibold text-[#6B5E70] truncate"></span>
         </div>
-        <button type="button" onclick="app.toggleCounselorSettings()" id="counselorSettingsToggle" class="soft-pill-btn px-3 py-1.5 rounded-xl text-[11px] font-bold text-[#964F5B] shrink-0">열기</button>
+        <button type="button" onclick="app.toggleCounselorSettings()" id="counselorSettingsToggle" class="rose-gold-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0 whitespace-nowrap">방 꾸미기</button>
       </div>
 
       <div id="counselorSettingsBody" class="hidden space-y-4">
@@ -2517,12 +2579,44 @@
         }
       },
 
+      counselorCatLines() {
+        return [
+          '방 배경이 예쁘면 들어오자마자 신뢰가 생겨요.',
+          '카드 뒷면 하나만 바꿔도 방 분위기가 확 달라져요.',
+          '스프레드를 미리 켜 두면 상담이 끊기지 않아요.',
+          '3분만 꾸며 두면 오늘 상담이 훨씬 편해져요.',
+          '꾸며 둔 설정은 새로 여는 방에 그대로 적용돼요.',
+          '첫인상이 상담 신청을 부릅니다.',
+          '지금 꾸며 두고 방을 열어 볼까요?'
+        ];
+      },
+
+      startCounselorCatTalk() {
+        if (this._catTalkTimer) return;
+        const say = () => {
+          const bubble = document.getElementById('settingsCatBubble');
+          if (!bubble) return;
+          const lines = this.counselorCatLines();
+          bubble.textContent = lines[Math.floor(Math.random() * lines.length)];
+          bubble.classList.add('is-on');
+          clearTimeout(this._catBubbleTimer);
+          this._catBubbleTimer = setTimeout(() => bubble.classList.remove('is-on'), 4200);
+        };
+        this._catTalkTimer = setInterval(say, 9000);
+        setTimeout(say, 1800);
+      },
+
+      stopCounselorCatTalk() {
+        clearInterval(this._catTalkTimer);
+        this._catTalkTimer = null;
+      },
+
       toggleCounselorSettings() {
         const body = document.getElementById('counselorSettingsBody');
         const btn = document.getElementById('counselorSettingsToggle');
         if (!body) return;
         const open = body.classList.toggle('hidden') === false;
-        if (btn) btn.textContent = open ? '닫기' : '열기';
+        if (btn) btn.textContent = open ? '닫기' : '방 꾸미기';
         if (open) this.applyCounselorSettings();
       },
 
@@ -2572,6 +2666,14 @@
 
       applyCounselorSettings() {
         const cfg = this.getCounselorSettings();
+
+        const summary = document.getElementById('counselorSettingsSummary');
+        if (summary) {
+          const cb = { a: '검정 카드', b: '아이보리 카드', c: '보라 카드' }[cfg.cardBack] || '';
+          const bg = cfg.defaultBgImage ? '사진 배경' : ({ opal: '오팔 배경', lavender: '라벤더 배경', rose: '로즈 배경' }[cfg.defaultBg] || '');
+          const sp = cfg.spreads.join('·') + '장';
+          summary.textContent = ' · ' + cb + ' · ' + sp + ' · ' + bg;
+        }
 
         const file = 'assets/card-back-' + cfg.cardBack + '.jpg';
         document.documentElement.style.setProperty('--cardback-url', "url('" + file + "')");
@@ -2634,6 +2736,8 @@
         document.getElementById('counselorRoomCreator').classList.toggle('hidden', !canCreateRoom);
         document.getElementById('lobbyAdminConsoleBtn').classList.toggle('hidden', user.role !== 'admin');
         document.getElementById('counselorSettingsCard').classList.toggle('hidden', !canCreateRoom);
+        if (canCreateRoom) this.startCounselorCatTalk();
+        else this.stopCounselorCatTalk();
         this.applyCounselorSettings();
 
         document.getElementById('roomCountBadge').textContent = '총 ' + this.state.rooms.length + '개 방 운영중';
