@@ -1,0 +1,6 @@
+# 옛 넷리파이 주소로 들어와도 항상 지금 버전(깃허브 페이지)으로 보냅니다.
+[[redirects]]
+  from = "/*"
+  to = "https://ddakdagury80-crypto.github.io/arcana-live/:splat"
+  status = 301
+  force = true
