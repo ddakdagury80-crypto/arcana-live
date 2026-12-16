@@ -813,7 +813,7 @@
     window.__recoveryHash = window.location.hash || '';
     window.__recoverySearch = window.location.search || '';
     const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { detectSessionInUrl: false } })
       : null;
 
     function generateUuid() {
@@ -1333,7 +1333,11 @@
             if (m) { token = decodeURIComponent(m[1]); break; }
           }
         }
-        if (!token) { this.showSetPasswordError('링크가 만료됐어요. 재설정 메일을 다시 받아 주세요.'); return; }
+        if (!token) {
+          const h = (window.location.hash || '') + (window.__recoveryHash || '');
+          this.showSetPasswordError(h ? '링크가 만료됐어요. 재설정 메일을 다시 받아 주세요.' : '주소에 토큰이 없어요. 메일 링크를 다시 눌러 주세요.');
+          return;
+        }
         const btn = document.getElementById('setPasswordSubmitBtn');
         if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
         try {
