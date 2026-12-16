@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217072830" />
+  <meta name="arcana-build" content="20261217072907" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -631,33 +631,56 @@
         <div>
           <p class="text-xs font-bold text-[#2D2430] mb-1">카드 뒷면</p>
           <div class="flex gap-2">
-            <button type="button" onclick="app.setCardBack(\'a\')" data-cardback="a" class="cardback-opt rounded-xl overflow-hidden border-2 border-[#B76E79]/25 w-14 shrink-0">
+            <button type="button" onclick="app.setCardBack('a')" data-cardback="a" class="cardback-opt rounded-xl overflow-hidden border-2 border-[#B76E79]/25 w-14 shrink-0">
               <img src="assets/card-back-a.jpg" alt="검정 금색" class="w-full h-full object-cover" />
             </button>
-            <button type="button" onclick="app.setCardBack(\'b\')" data-cardback="b" class="cardback-opt rounded-xl overflow-hidden border-2 border-[#B76E79]/25 w-14 shrink-0">
+            <button type="button" onclick="app.setCardBack('b')" data-cardback="b" class="cardback-opt rounded-xl overflow-hidden border-2 border-[#B76E79]/25 w-14 shrink-0">
               <img src="assets/card-back-b.jpg" alt="아이보리 로즈골드" class="w-full h-full object-cover" />
             </button>
-            <button type="button" onclick="app.setCardBack(\'c\')" data-cardback="c" class="cardback-opt rounded-xl overflow-hidden border-2 border-[#B76E79]/25 w-14 shrink-0">
+            <button type="button" onclick="app.setCardBack('c')" data-cardback="c" class="cardback-opt rounded-xl overflow-hidden border-2 border-[#B76E79]/25 w-14 shrink-0">
               <img src="assets/card-back-c.jpg" alt="보라 금색" class="w-full h-full object-cover" />
             </button>
           </div>
           <p id="cardBackHint" class="text-[11px] text-[#6B5E70] mt-1"></p>
         </div>
 
-        <div>
-          <p class="text-xs font-bold text-[#2D2430] mb-1">상담방 기본 배경</p>
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="app.setDefaultRoomBg(\'opal\')" data-bgpreset="opal" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">오팔</button>
-            <button type="button" onclick="app.setDefaultRoomBg(\'lavender\')" data-bgpreset="lavender" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #F7F3FC, #FDFBF7, #EDE7FA);">라벤더</button>
-            <button type="button" onclick="app.setDefaultRoomBg(\'rose\')" data-bgpreset="rose" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #FDF4F7, #FFFDF9, #FCE8EE);">로즈</button>
+        <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20">
+          <p class="text-xs font-bold text-[#2D2430] mb-1 text-xs">사용할 스프레드</p>
+          <p class="text-[11px] text-[#6B5E70] mb-2">방을 열 때 이 스프레드들이 기본으로 뜨고, 상담 중에도 바꿀 수 있어요.</p>
+          <div class="flex flex-wrap gap-1.5">
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] cursor-pointer">
+              <input type="checkbox" class="room-spread-opt accent-[#B76E79]" value="1" checked onchange="app.saveCounselorSettings()" />1장
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] cursor-pointer">
+              <input type="checkbox" class="room-spread-opt accent-[#B76E79]" value="3" checked onchange="app.saveCounselorSettings()" />3장
+            </label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] cursor-pointer">
+              <input type="checkbox" class="room-spread-opt accent-[#B76E79]" value="5" checked onchange="app.saveCounselorSettings()" />5장
+            </label>
           </div>
         </div>
 
-        <div class="rounded-2xl border border-[#B76E79]/20 p-3 bg-white/60">
-          <p class="text-[11px] font-bold text-[#964F5B] mb-1">미리보기</p>
-          <div class="flex items-center gap-2">
-            <div id="settingsCardBackPreview" class="tarot-card-back" style="width:56px;height:92px;border-radius:8px;"></div>
-            <div id="settingsBgPreview" class="flex-1 h-[92px] rounded-xl border border-[#B76E79]/20"></div>
+        <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-[#2D2430]">카드 방향</p>
+            <p id="roomUprightHint" class="text-[11px] text-[#6B5E70]">현재: 정·역방향 모두 사용</p>
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="roomUprightOnlyToggle" type="checkbox" onchange="app.updateUprightToggleLabel(); app.saveCounselorSettings();" class="w-4 h-4 accent-[#B76E79]" />
+            <span class="text-xs font-bold text-[#964F5B] whitespace-nowrap">정방향만 보기</span>
+          </label>
+        </div>
+
+        <div>
+          <p class="text-xs font-bold text-[#2D2430] mb-1">상담방 배경</p>
+          <input id="roomBgFileInput" type="file" accept="image/*" onchange="app.handleRoomBgUpload(event)" class="block w-full text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
+          <div class="grid grid-cols-3 gap-2 mt-2">
+            <button type="button" onclick="app.setDefaultRoomBg('opal')" data-bgpreset="opal" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">오팔</button>
+            <button type="button" onclick="app.setDefaultRoomBg('lavender')" data-bgpreset="lavender" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #F7F3FC, #FDFBF7, #EDE7FA);">라벤더</button>
+            <button type="button" onclick="app.setDefaultRoomBg('rose')" data-bgpreset="rose" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #FDF4F7, #FFFDF9, #FCE8EE);">로즈</button>
+          </div>
+          <div id="roomBgPreviewBox" class="h-24 mt-2 rounded-2xl border border-[#B76E79]/25 flex items-center justify-center text-xs font-semibold text-[#6B5E70] bg-cover bg-center" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">
+            방 배경 미리보기
           </div>
         </div>
       </div>
@@ -672,83 +695,32 @@
         <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FDF4F7] text-[#964F5B]">수수료 5.0%</span>
       </div>
 
-      <form onsubmit="app.createCounselorRoom(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-[#6B5E70] mb-1">리딩룸 제목</label>
-            <input id="roomTitleInput" type="text" required placeholder="예: 유진 대표의 오팔빛 연애·재회 1:1 리딩" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none" />
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-xs font-semibold text-[#6B5E70] mb-1">상담 주제</label>
-              <select id="roomCategoryInput" class="w-full px-3 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-xs font-semibold outline-none">
-                <option value="연애·재회">연애·재회</option>
-                <option value="속마음·관계">속마음·관계</option>
-                <option value="진로·금전운">진로·금전운</option>
-                <option value="종합 타로">종합 타로</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#6B5E70] mb-1">상담료 (MC / 1MC=100원)</label>
-              <input id="roomPriceInput" type="number" min="10" step="10" value="50" required class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm font-semibold outline-none" />
-            </div>
-          </div>
-
-          <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20">
-            <p class="text-xs font-bold text-[#2D2430] mb-1">사용할 스프레드</p>
-            <p class="text-[11px] text-[#6B5E70] mb-2">이 방에서 쓸 스프레드를 모두 골라 주세요. 상담 중에 바꿀 수 있어요.</p>
-            <div class="flex flex-wrap gap-1.5">
-              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] cursor-pointer">
-                <input type="checkbox" class="room-spread-opt accent-[#B76E79]" value="1" checked />1장
-              </label>
-              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] cursor-pointer">
-                <input type="checkbox" class="room-spread-opt accent-[#B76E79]" value="3" checked />3장
-              </label>
-              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] cursor-pointer">
-                <input type="checkbox" class="room-spread-opt accent-[#B76E79]" value="5" checked />5장
-              </label>
-            </div>
-          </div>
-
-          <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 flex items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-bold text-[#2D2430]">카드 방향 설정</p>
-              <p id="roomUprightHint" class="text-[11px] text-[#6B5E70]">현재: 정·역방향 모두 사용</p>
-            </div>
-            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-              <input id="roomUprightOnlyToggle" type="checkbox" onchange="app.updateUprightToggleLabel()" class="w-4 h-4 accent-[#B76E79]" />
-              <span class="text-xs font-bold text-[#964F5B] whitespace-nowrap">정방향만 보기</span>
-            </label>
-          </div>
+      <form onsubmit="app.createCounselorRoom(event)" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="md:col-span-2">
+          <label class="block text-xs font-semibold text-[#6B5E70] mb-1">리딩룸 제목</label>
+          <input id="roomTitleInput" type="text" required placeholder="예: 유진 대표의 오팔빛 연애·재회 1:1 리딩" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none" />
         </div>
 
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-semibold text-[#6B5E70] mb-1">방 배경 사진 업로드 (또는 밝은 프리셋 선택)</label>
-            <input id="roomBgFileInput" type="file" accept="image/*" onchange="app.handleRoomBgUpload(event)" class="block w-full text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="app.selectRoomPreset('opal')" class="py-2 px-2 rounded-xl bg-[#FDFBF7] border border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
-              오팔 아이보리
-            </button>
-            <button type="button" onclick="app.selectRoomPreset('lavender')" class="py-2 px-2 rounded-xl bg-[#F7F3FC] border border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
-              파스텔 라벤더
-            </button>
-            <button type="button" onclick="app.selectRoomPreset('rose')" class="py-2 px-2 rounded-xl bg-[#FDF4F7] border border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
-              로즈 샴페인
-            </button>
-          </div>
-
-          <div id="roomBgPreviewBox" class="h-24 rounded-2xl border border-[#B76E79]/25 flex items-center justify-center text-xs font-semibold text-[#6B5E70] bg-cover bg-center" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">
-            방 배경 미리보기
-          </div>
-
-          <button type="submit" class="w-full rose-gold-btn py-3 rounded-xl text-sm font-bold">
-            ✨ 내 타로 상담방 열기 (1:1 입장)
-          </button>
+        <div>
+          <label class="block text-xs font-semibold text-[#6B5E70] mb-1">상담 주제</label>
+          <select id="roomCategoryInput" class="w-full px-3 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-xs font-semibold outline-none">
+            <option value="연애·재회">연애·재회</option>
+            <option value="속마음·관계">속마음·관계</option>
+            <option value="진로·금전운">진로·금전운</option>
+            <option value="종합 타로">종합 타로</option>
+          </select>
         </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[#6B5E70] mb-1">상담료 (MC / 1MC=100원)</label>
+          <input id="roomPriceInput" type="number" min="10" step="10" value="50" required class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm font-semibold outline-none" />
+        </div>
+
+        <p class="md:col-span-2 text-[11px] text-[#6B5E70]">카드 뒷면·스프레드·방 배경은 위 <span class="font-bold text-[#964F5B]">⚙ 상담사 설정</span>에서 미리 정해 둔 대로 방이 열립니다.</p>
+
+        <button type="submit" class="md:col-span-2 w-full rose-gold-btn py-3 rounded-xl text-sm font-bold">
+          ✨ 내 타로 상담방 열기 (1:1 입장)
+        </button>
       </form>
     </div>
 
@@ -2555,22 +2527,44 @@
       },
 
       getCounselorSettings() {
-        const defBg = localStorage.getItem('arcana_default_bg') || 'opal';
+        let spreads = [1, 3, 5];
+        try {
+          const raw = localStorage.getItem('arcana_spreads');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length) spreads = parsed;
+          }
+        } catch (err) {}
         return {
           cardBack: localStorage.getItem('arcana_card_back') || 'b',
-          defaultBg: defBg
+          defaultBg: localStorage.getItem('arcana_default_bg') || 'opal',
+          defaultBgImage: localStorage.getItem('arcana_default_bg_image') || '',
+          uprightOnly: localStorage.getItem('arcana_upright_only') === '1',
+          spreads
         };
+      },
+
+      saveCounselorSettings() {
+        const spreads = Array.from(document.querySelectorAll('.room-spread-opt'))
+          .filter((el) => el.checked)
+          .map((el) => Number(el.value))
+          .sort((a, b) => a - b);
+        if (spreads.length) localStorage.setItem('arcana_spreads', JSON.stringify(spreads));
+        const upright = document.getElementById('roomUprightOnlyToggle');
+        if (upright) localStorage.setItem('arcana_upright_only', upright.checked ? '1' : '0');
       },
 
       setCardBack(key) {
         if (!['a', 'b', 'c'].includes(key)) return;
         localStorage.setItem('arcana_card_back', key);
         this.applyCounselorSettings();
-        this.toast('카드 뒷면을 바꿨습니다.');
+        this.toast('카드 뒷면을 저장했습니다.');
       },
 
       setDefaultRoomBg(preset) {
         localStorage.setItem('arcana_default_bg', preset);
+        localStorage.removeItem('arcana_default_bg_image');
+        this.selectedBgImage = '';
         this.selectRoomPreset(preset);
         this.applyCounselorSettings();
         this.toast('상담방 기본 배경을 저장했습니다.');
@@ -2578,9 +2572,9 @@
 
       applyCounselorSettings() {
         const cfg = this.getCounselorSettings();
+
         const file = 'assets/card-back-' + cfg.cardBack + '.jpg';
         document.documentElement.style.setProperty('--cardback-url', "url('" + file + "')");
-
         document.querySelectorAll('.cardback-opt').forEach((el) => {
           const on = el.dataset.cardback === cfg.cardBack;
           el.classList.toggle('border-[#B76E79]', on);
@@ -2592,15 +2586,35 @@
           hint.textContent = { a: '검정 · 금색 라인', b: '아이보리 · 로즈골드', c: '보라 · 금색 고전풍' }[cfg.cardBack] || '';
         }
 
+        document.querySelectorAll('.room-spread-opt').forEach((el) => {
+          el.checked = cfg.spreads.includes(Number(el.value));
+        });
+        const upright = document.getElementById('roomUprightOnlyToggle');
+        if (upright) upright.checked = cfg.uprightOnly;
+        this.updateUprightToggleLabel();
+
         document.querySelectorAll('.bgpreset-opt').forEach((el) => {
-          const on = el.dataset.bgpreset === cfg.defaultBg;
+          const on = !cfg.defaultBgImage && el.dataset.bgpreset === cfg.defaultBg;
           el.classList.toggle('border-[#B76E79]', on);
           el.classList.toggle('border-[#B76E79]/25', !on);
         });
 
-        if (!this.selectedBgStyle) this.selectRoomPreset(cfg.defaultBg);
-        const bgPrev = document.getElementById('settingsBgPreview');
-        if (bgPrev) bgPrev.style.background = this.selectedBgStyle || '';
+        this.selectedBgImage = cfg.defaultBgImage || this.selectedBgImage || '';
+        if (!this.selectedBgImage && !this.selectedBgStyle) this.selectRoomPreset(cfg.defaultBg);
+
+        const box = document.getElementById('roomBgPreviewBox');
+        if (box) {
+          if (this.selectedBgImage) {
+            box.style.backgroundImage = 'url(' + this.selectedBgImage + ')';
+            box.style.backgroundSize = 'cover';
+            box.style.backgroundPosition = 'center';
+            box.textContent = '';
+          } else {
+            box.style.backgroundImage = 'none';
+            box.style.background = this.selectedBgStyle || '';
+            box.textContent = '방 배경 미리보기';
+          }
+        }
       },
 
       renderLobby() {
@@ -2691,6 +2705,7 @@
         const reader = new FileReader();
         reader.onload = () => {
           this.selectedBgImage = reader.result;
+          try { localStorage.setItem('arcana_default_bg_image', this.selectedBgImage); } catch (err) {}
           const box = document.getElementById('roomBgPreviewBox');
           box.style.backgroundImage = 'url(\'' + this.selectedBgImage + '\')';
           box.style.backgroundSize = 'cover';
@@ -2732,6 +2747,8 @@
           bgStyle: this.selectedBgStyle,
           bgImage: this.selectedBgImage
         };
+
+        this.saveCounselorSettings();
 
         this.state.rooms.unshift(newRoom);
         this.state.chats[newRoom.id] = [
