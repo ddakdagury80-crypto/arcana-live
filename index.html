@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217074702" />
+  <meta name="arcana-build" content="20261217074757" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1824,7 +1824,9 @@
         const allRows = Array.isArray(this.speakerQueue) ? this.speakerQueue : [];
         const rows = allRows.filter(r => r.status !== 'done');
         if (count) count.textContent = rows.length + '명';
-        if (bar) bar.classList.toggle('hidden', !this.adminUserId);
+        const staffNow = this.getCurrentUser();
+        const isStaffNow = Boolean(this.adminUserId) || Boolean(staffNow && (staffNow.role === 'counselor' || staffNow.role === 'admin'));
+        if (bar) bar.classList.toggle('hidden', !isStaffNow);
         if (list) list.innerHTML = this.speakerQueueRowsHtml(rows, false);
         const roomList = document.getElementById('roomQueueList');
         const roomCount = document.getElementById('roomQueueCount');
