@@ -1580,6 +1580,28 @@
         return lines[i];
       },
 
+      startBotChatter() {
+        if (this._botChatterTimer) return;
+        const lines = [
+          '어서 오세요. 타로 봐드릴게요.',
+          '오늘 하루는 어떠셨어요?',
+          '여기서 신청하시면 순서대로 봐드려요.',
+          '편하게 앉아 계세요, 곧 차례예요.',
+          '오늘은 어떤 이야기가 궁금하세요?',
+          '천천히 생각하셔도 괜찮아요.'
+        ];
+        let idx = 0;
+        const say = () => {
+          if (document.hidden) return;
+          const card = document.getElementById('speakerQueueCard');
+          if (!card || !card.offsetParent) return;
+          this.speakQueueBot(lines[idx % lines.length], 5200);
+          idx += 1;
+        };
+        this._botChatterTimer = setInterval(say, 25000);
+        setTimeout(say, 1800);
+      },
+
       speakQueueBot(message, durationMs) {
         const bot = document.querySelector('#speakerQueueCard .queue-bot');
         const bubble = document.getElementById('queueBotBubble');
@@ -3311,6 +3333,7 @@
         this.maybeOpenSetPasswordFromUrl();
         this.loadSpeakerQueue();
         setInterval(() => this.loadSpeakerQueue(), 20000);
+        this.startBotChatter();
 
         window.addEventListener('storage', (e) => {
           if (!e || !e.key || !this.currentRoomId) return;
