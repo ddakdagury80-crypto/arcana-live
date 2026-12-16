@@ -379,6 +379,25 @@
       </button>
     </div>
 
+    <div id="speakerQueueCard" class="opal-glass rounded-3xl p-4 mb-5">
+      <div class="flex items-start justify-between gap-2 mb-2">
+        <div>
+          <h2 class="text-base font-bold text-[#2D2430]">🎤 오늘의 화자 줄</h2>
+          <p class="text-[11px] text-[#6B5E70] keep-all">방송에서 "하루 볼게요" 하면 여기서 신청하세요. 신청한 순서대로 불러 드려요.</p>
+        </div>
+        <span id="speakerQueueCount" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FDF4F7] text-[#964F5B] shrink-0">0명</span>
+      </div>
+      <div class="flex items-center gap-2 mb-3">
+        <input id="speakerNicknameInput" type="text" maxlength="12" placeholder="방송 닉네임" class="flex-1 px-3 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none" />
+        <button id="speakerApplyBtn" type="button" onclick="app.applySpeakerQueue()" class="rose-gold-btn px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap">화자 신청</button>
+      </div>
+      <ol id="speakerQueueList" class="space-y-1.5 text-xs text-[#2D2430]"><li class="text-[#6B5E70]">아직 신청한 사람이 없어요.</li></ol>
+      <div id="speakerQueueAdminBar" class="hidden mt-3 flex items-center gap-2">
+        <button type="button" onclick="app.callNextSpeaker()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-[11px] font-bold text-[#964F5B]">다음 화자 부르기</button>
+        <button type="button" onclick="app.clearSpeakerQueue()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-[11px] font-bold text-[#6B5E70]">줄 비우기</button>
+      </div>
+    </div>
+
     <div id="counselorRoomCreator" class="hidden opal-glass rounded-3xl p-5 mb-5">
       <div class="flex items-center justify-between gap-2 mb-3">
         <div>
@@ -1037,6 +1056,7 @@
       roomsChannel: null,
       chatChannel: null,
       adminUserId: null,
+      speakerQueue: [],
       liveSyncTimer: null,
       _lastTableTs: 0,
       dbStatusSummary: '확인 전',
@@ -1377,6 +1397,109 @@
           window.alert('재설정 링크를 ' + email + ' 로 보냈습니다.\n메일의 링크를 누르면 새 비밀번호를 정할 수 있습니다.');
         } catch (err) {
           this.showAdminLoginError('메일을 보내지 못했습니다: ' + (err && err.message ? err.message : err));
+        }
+      },
+
+      speakerSessionKey() {
+        const now = new Date();
+        const kst = new Date(now.getTime() + 9 * 3600 * 1000);
+        return kst.toISOString().slice(0, 10);
+      },
+
+      speakerEscape(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      },
+
+      async loadSpeakerQueue() {
+        this.renderSpeakerQueue();
+        if (!supabaseClient) return;
+        try {
+          const { data, error } = await supabaseClient
+            .from('speaker_queue')
+            .select('id,nickname,status,created_at')
+            .eq('session_key', this.speakerSessionKey())
+            .order('created_at', { ascending: true });
+          if (!error && Array.isArray(data)) this.speakerQueue = data;
+        } catch (err) {}
+        this.renderSpeakerQueue();
+      },
+
+      renderSpeakerQueue() {
+        const list = document.getElementById('speakerQueueList');
+        const count = document.getElementById('speakerQueueCount');
+        const bar = document.getElementById('speakerQueueAdminBar');
+        const rows = Array.isArray(this.speakerQueue) ? this.speakerQueue : [];
+        if (count) count.textContent = rows.length + '명';
+        if (bar) bar.classList.toggle('hidden', !this.adminUserId);
+        if (!list) return;
+        if (!rows.length) {
+          list.innerHTML = '<li class="text-[#6B5E70]">아직 신청한 사람이 없어요.</li>';
+          return;
+        }
+        list.innerHTML = rows.map((r, i) => {
+          const dim = r.status === 'done' ? 'opacity-50 line-through' : '';
+          const badge = r.status === 'called'
+            ? '<span class="ml-1.5 px-1.5 py-0.5 rounded-full bg-[#B76E79] text-white text-[10px] font-bold">부르는 중</span>'
+            : (r.status === 'done' ? '<span class="ml-1.5 text-[10px] text-[#6B5E70]">완료</span>' : '');
+          const adminBtns = this.adminUserId && r.status !== 'done'
+            ? '<button type="button" onclick="app.setSpeakerStatus(\'' + r.id + '\',\'done\')" class="ml-2 px-2 py-0.5 rounded-lg bg-[#FDF4F7] text-[10px] font-bold text-[#964F5B]">완료</button>'
+            : '';
+          return '<li class="flex items-center ' + dim + '"><span class="font-bold text-[#964F5B] mr-1.5">' + (i + 1) + '.</span><span class="truncate">' + this.speakerEscape(r.nickname) + '</span>' + badge + adminBtns + '</li>';
+        }).join('');
+      },
+
+      async applySpeakerQueue() {
+        const input = document.getElementById('speakerNicknameInput');
+        const nickname = ((input && input.value) || '').trim();
+        if (!nickname) { window.alert('방송 닉네임을 적어 주세요.'); return; }
+        if (!supabaseClient) { window.alert('서버 연결이 없어 신청할 수 없어요.'); return; }
+        const idx = (this.speakerQueue || []).findIndex(r => r.nickname === nickname);
+        if (idx >= 0) { window.alert(nickname + '님은 이미 줄에 있어요. ' + (idx + 1) + '번째 기다리는 중이에요.'); return; }
+        const btn = document.getElementById('speakerApplyBtn');
+        if (btn) { btn.disabled = true; btn.textContent = '신청 중…'; }
+        try {
+          const { error } = await supabaseClient.from('speaker_queue').insert([{
+            session_key: this.speakerSessionKey(),
+            nickname: nickname,
+            status: 'waiting'
+          }]);
+          if (error) throw error;
+          window.alert(nickname + '님 줄에 올라갔어요. 방송에서 이름 부르면 들어오시면 돼요.');
+          await this.loadSpeakerQueue();
+        } catch (err) {
+          window.alert('신청하지 못했습니다: ' + (err && err.message ? err.message : err));
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = '화자 신청'; }
+        }
+      },
+
+      async setSpeakerStatus(id, status) {
+        if (!supabaseClient || !id) return;
+        try {
+          const { error } = await supabaseClient.from('speaker_queue').update({ status: status }).eq('id', id);
+          if (error) throw error;
+          await this.loadSpeakerQueue();
+        } catch (err) {
+          window.alert('바꾸지 못했습니다: ' + (err && err.message ? err.message : err));
+        }
+      },
+
+      async callNextSpeaker() {
+        const next = (this.speakerQueue || []).find(r => r.status === 'waiting');
+        if (!next) { window.alert('기다리는 화자가 없어요.'); return; }
+        await this.setSpeakerStatus(next.id, 'called');
+        window.alert(next.nickname + '님을 불렀어요.');
+      },
+
+      async clearSpeakerQueue() {
+        if (!supabaseClient) return;
+        if (!window.confirm('오늘 줄을 전부 비울까요?')) return;
+        try {
+          const { error } = await supabaseClient.from('speaker_queue').delete().eq('session_key', this.speakerSessionKey());
+          if (error) throw error;
+          await this.loadSpeakerQueue();
+        } catch (err) {
+          window.alert('비우지 못했습니다: ' + (err && err.message ? err.message : err));
         }
       },
 
@@ -3009,6 +3132,8 @@
         this.setupPullToRefresh();
         this.renderDepositAccountDisplay();
         this.maybeOpenSetPasswordFromUrl();
+        this.loadSpeakerQueue();
+        setInterval(() => this.loadSpeakerQueue(), 20000);
 
         window.addEventListener('storage', (e) => {
           if (!e || !e.key || !this.currentRoomId) return;
