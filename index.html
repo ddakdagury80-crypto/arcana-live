@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217070236" />
+  <meta name="arcana-build" content="20261217070252" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1742,8 +1742,26 @@
           '여기서 신청하시면 순서대로 봐드려요.',
           '편하게 앉아 계세요, 곧 차례예요.',
           '오늘은 어떤 이야기가 궁금하세요?',
-          '천천히 생각하셔도 괜찮아요.'
+          '천천히 생각하셔도 괜찮아요.',
+          '요즘 마음에 걸리는 일이 있으세요?',
+          '연애운, 일운, 금전운 다 봐드려요.',
+          '카드는 거짓말을 안 한답니다.',
+          '고민을 말로 해 두면 카드가 더 잘 읽혀요.',
+          '오늘 뽑힐 카드가 벌써 기다리고 있어요.',
+          '한 장 뽑을까요, 세 장 뽑을까요?',
+          '마음이 정해지지 않았으면 그것부터 봐요.',
+          '이름만 남겨 주셔도 순서 챙겨 드려요.',
+          '기다리시는 동안 차 한 잔 어떠세요.',
+          '지금 이 자리에 온 것도 인연이에요.',
+          '무거운 이야기여도 괜찮아요. 여기선 편하게.',
+          '카드가 오늘의 답을 들고 왔어요.',
+          '모르는 건 모른다고, 아는 건 분명하게 봐드려요.',
+          '좋은 흐름이면 더 좋게, 막힌 곳은 뚫리게.'
         ];
+        for (let i = lines.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = lines[i]; lines[i] = lines[j]; lines[j] = t;
+        }
         let idx = 0;
         const say = () => {
           if (document.hidden) return;
