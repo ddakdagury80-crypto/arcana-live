@@ -1573,6 +1573,13 @@
         }).join('');
       },
 
+      pickBotLine(lines) {
+        if (!lines || !lines.length) return '';
+        const i = (this._botLineIndex || 0) % lines.length;
+        this._botLineIndex = i + 1;
+        return lines[i];
+      },
+
       speakQueueBot(message, durationMs) {
         const bot = document.querySelector('#speakerQueueCard .queue-bot');
         const bubble = document.getElementById('queueBotBubble');
@@ -1607,7 +1614,11 @@
             status: 'waiting'
           }]);
           if (error) throw error;
-          this.speakQueueBot(nickname + '님, 신청 접수됐어요! 친절하게 상담해 드릴게요.');
+          this.speakQueueBot(this.pickBotLine([
+            nickname + '님, 신청 감사합니다! 조금만 기다려 주세요.',
+            nickname + '님 접수됐어요. 순서대로 친절하게 상담해 드릴게요.',
+            nickname + '님, 자리 잡아 뒀어요. 조금만 기다려 주세요!'
+          ]));
           this.toast(nickname + '님 줄에 올라갔어요. 이름 부르면 들어오시면 돼요.');
           await this.loadSpeakerQueue();
         } catch (err) {
@@ -1632,7 +1643,10 @@
         const next = (this.speakerQueue || []).find(r => r.status === 'waiting');
         if (!next) { window.alert('기다리는 내담자가 없어요.'); return; }
         await this.setSpeakerStatus(next.id, 'called');
-        this.speakQueueBot(next.nickname + '님, 들어오실 차례예요!');
+        this.speakQueueBot(this.pickBotLine([
+          next.nickname + '님, 들어오실 차례예요!',
+          next.nickname + '님, 이제 상담 시작할게요. 들어와 주세요!'
+        ]));
         this.toast(next.nickname + '님을 불렀어요.');
       },
 
