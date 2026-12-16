@@ -329,7 +329,7 @@
     </div>
 
     <footer class="mt-6 pt-3 text-center">
-      <button type="button" onclick="app.openAdminPinModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[#6B5E70] hover:text-[#964F5B] transition">
+      <button type="button" onclick="app.openAdminLoginModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[#6B5E70] hover:text-[#964F5B] transition">
         <span>👑</span>
         <span>대표 관리자 접속</span>
       </button>
@@ -603,20 +603,23 @@
     </div>
   </div>
 
-  <!-- 5. 대표 관리자 PIN 인증 모달 -->
-  <div id="adminPinModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
+  <!-- 5. 대표 관리자 로그인 모달 (Supabase Auth · 서버에서 권한 확인) -->
+  <div id="adminLoginModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
     <div class="opal-glass max-w-xs w-full rounded-3xl p-5">
       <div class="flex items-center justify-between mb-2">
-        <h3 class="text-sm font-bold text-[#2D2430]">👑 유진 대표 관리자 인증</h3>
-        <button type="button" onclick="app.closeAdminPinModal()" class="text-xs font-bold text-[#6B5E70]">닫기</button>
+        <h3 class="text-sm font-bold text-[#2D2430]">👑 유진 대표 관리자 로그인</h3>
+        <button type="button" onclick="app.closeAdminLoginModal()" class="text-xs font-bold text-[#6B5E70]">닫기</button>
       </div>
-      <p class="text-xs text-[#6B5E70] mb-3">관리자 PIN 번호를 입력하세요.</p>
-      <form onsubmit="app.verifyAdminPin(event)" class="space-y-3">
-        <input id="adminPinInput" type="password" inputmode="numeric" required placeholder="PIN 입력" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/30 text-sm text-center tracking-widest outline-none" />
-        <button type="submit" class="w-full rose-gold-btn py-2.5 rounded-xl text-xs font-bold">
+      <p class="text-xs text-[#6B5E70] mb-3 keep-all">관리자 이메일과 비밀번호로 로그인하세요. 관리자 권한은 서버(profiles.role)에서 확인합니다.</p>
+      <form onsubmit="app.submitAdminLogin(event)" class="space-y-2.5">
+        <input id="adminLoginEmail" type="email" autocomplete="username" required placeholder="관리자 이메일" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/30 text-sm outline-none focus:border-[#B76E79]" />
+        <input id="adminLoginPassword" type="password" autocomplete="current-password" required placeholder="관리자 비밀번호" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/30 text-sm outline-none focus:border-[#B76E79]" />
+        <p id="adminLoginError" class="hidden text-[11px] font-semibold text-red-600 keep-all leading-relaxed"></p>
+        <button id="adminLoginSubmitBtn" type="submit" class="w-full rose-gold-btn py-2.5 rounded-xl text-xs font-bold">
           관리자 콘솔 입장
         </button>
       </form>
+      <p class="text-[10px] text-[#6B5E70] mt-2.5 keep-all leading-relaxed">관리자 계정은 Supabase Authentication에 등록된 계정만 사용할 수 있습니다.</p>
     </div>
   </div>
 
@@ -942,7 +945,8 @@
     const STORAGE_KEY = 'arcana_live_state_v2026_11';
     const CHAT_SYNC_PREFIX = 'arcana_room_chat_sync_v1_';
     const TABLE_CAST_PREFIX = 'arcana_room_table_cast_v1_';
-    const ADMIN_PIN = '1984';
+    // 관리자 인증은 코드에 넣은 비밀번호 비교가 아니라 Supabase Auth 세션 +
+    // 서버(profiles.role = 'admin') 확인으로 처리한다. (아래 submitAdminLogin 참고)
 
     const DEFAULT_STATE = {
       currentUser: null,
@@ -1010,6 +1014,7 @@
       deferredInstallPrompt: null,
       roomsChannel: null,
       chatChannel: null,
+      adminUserId: null,
       liveSyncTimer: null,
       _lastTableTs: 0,
       dbStatusSummary: '확인 전',
@@ -1125,6 +1130,12 @@
           this.toast('등록된 이메일이 없습니다. 정식 회원가입을 먼저 진행해 주세요.');
           return;
         }
+        if (found.role === 'admin') {
+          // 관리자 계정은 일반 로그인 대신 Supabase Auth 관리자 로그인으로만 들어간다.
+          this.toast('관리자 계정은 관리자 로그인으로만 접속할 수 있습니다.');
+          this.openAdminLoginModal();
+          return;
+        }
         if (found.password && found.password !== pw) {
           this.toast('비밀번호를 다시 확인해 주세요.');
           return;
@@ -1211,36 +1222,141 @@
         this.loginAsUser(user);
       },
 
-      openAdminPinModal() {
-        document.getElementById('adminPinInput').value = '';
-        const modal = document.getElementById('adminPinModal');
+      // ── 관리자 인증 (Supabase Auth) ────────────────────────────────
+      // 브라우저에서 PIN 문자열을 비교하던 방식을 없애고, Auth 세션을 받은 뒤
+      // profiles.role = 'admin' 을 서버에서 확인했을 때만 콘솔을 연다.
+      showAdminLoginError(msg) {
+        const el = document.getElementById('adminLoginError');
+        if (!el) return;
+        el.textContent = msg || '';
+        el.classList.toggle('hidden', !msg);
+      },
+
+      setAdminLoginBusy(busy) {
+        const btn = document.getElementById('adminLoginSubmitBtn');
+        if (!btn) return;
+        btn.disabled = Boolean(busy);
+        btn.textContent = busy ? '확인 중…' : '관리자 콘솔 입장';
+      },
+
+      openAdminLoginModal() {
+        this.showAdminLoginError('');
+        this.setAdminLoginBusy(false);
+        const modal = document.getElementById('adminLoginModal');
+        if (!modal) return;
         modal.classList.remove('hidden');
         modal.classList.add('flex');
       },
 
-      closeAdminPinModal() {
-        const modal = document.getElementById('adminPinModal');
+      closeAdminLoginModal() {
+        const modal = document.getElementById('adminLoginModal');
+        if (!modal) return;
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       },
 
-      async verifyAdminPin(e) {
+      async fetchAdminProfile(userId) {
+        if (!supabaseClient || !userId) return null;
+        try {
+          const { data, error } = await supabaseClient
+            .from('profiles')
+            .select('id,email,nickname,role,coins')
+            .eq('id', userId)
+            .maybeSingle();
+          if (error) return null;
+          return data || null;
+        } catch (err) {
+          return null;
+        }
+      },
+
+      async getAdminProfileFromSession() {
+        if (!supabaseClient || !supabaseClient.auth) return null;
+        try {
+          const { data } = await supabaseClient.auth.getSession();
+          const session = data ? data.session : null;
+          if (!session || !session.user) return null;
+          const profile = await this.fetchAdminProfile(session.user.id);
+          if (!profile || profile.role !== 'admin') return null;
+          this.adminUserId = session.user.id;
+          return profile;
+        } catch (err) {
+          return null;
+        }
+      },
+
+      async submitAdminLogin(e) {
         e.preventDefault();
-        const pin = document.getElementById('adminPinInput').value.trim();
-        if (pin !== ADMIN_PIN) {
-          this.toast('관리자 PIN 번호가 일치하지 않습니다.');
+        this.showAdminLoginError('');
+        const emailEl = document.getElementById('adminLoginEmail');
+        const pwEl = document.getElementById('adminLoginPassword');
+        const email = (emailEl ? emailEl.value : '').trim().toLowerCase();
+        const password = pwEl ? pwEl.value : '';
+
+        if (!email || !password) {
+          this.showAdminLoginError('이메일과 비밀번호를 모두 입력해 주세요.');
           return;
         }
-        this.closeAdminPinModal();
-        const ceo = this.state.users.find(u => u.role === 'admin') || {
-          id: '00000000-0000-4000-8000-000000000001',
-          name: '유진 대표',
-          email: 'ceo@arcanalave.kr',
-          role: 'admin',
-          coins: 1000
-        };
-        this.loginAsUser(ceo);
-        await this.openAdminConsole();
+        if (!supabaseClient || !supabaseClient.auth) {
+          this.showAdminLoginError('Supabase 연결이 없어 관리자 로그인을 할 수 없습니다.');
+          return;
+        }
+
+        this.setAdminLoginBusy(true);
+        try {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error || !data || !data.user) {
+            this.showAdminLoginError('이메일 또는 비밀번호가 올바르지 않습니다.');
+            return;
+          }
+
+          const profile = await this.fetchAdminProfile(data.user.id);
+          if (!profile || profile.role !== 'admin') {
+            try {
+              await supabaseClient.auth.signOut();
+            } catch (err) {}
+            this.adminUserId = null;
+            this.showAdminLoginError('이 계정은 관리자 권한이 없습니다. profiles.role = admin 인 계정만 콘솔을 열 수 있습니다.');
+            return;
+          }
+
+          if (pwEl) pwEl.value = '';
+          this.adminUserId = data.user.id;
+          const adminUser = this.attachAdminUser(profile, data.user.email || email);
+          this.closeAdminLoginModal();
+          this.loginAsUser(adminUser);
+          await this.openAdminConsole();
+        } catch (err) {
+          this.showAdminLoginError('로그인 중 오류가 발생했습니다: ' + (err && err.message ? err.message : err));
+        } finally {
+          this.setAdminLoginBusy(false);
+        }
+      },
+
+      attachAdminUser(profile, email) {
+        const id = profile.id;
+        let adminUser = this.state.users.find(u => u.id === id);
+        if (!adminUser) {
+          adminUser = {
+            id,
+            name: profile.nickname || '유진 대표',
+            email: profile.email || email || '',
+            password: '',
+            role: 'admin',
+            coins: Number(profile.coins ?? 0),
+            specialty: '총괄 운영',
+            bank: '등록 완료'
+          };
+          this.state.users.push(adminUser);
+        } else {
+          adminUser.role = 'admin';
+          adminUser.password = '';
+          adminUser.name = profile.nickname || adminUser.name || '유진 대표';
+          adminUser.email = profile.email || adminUser.email || email || '';
+          adminUser.coins = Number(profile.coins ?? adminUser.coins ?? 0);
+        }
+        this.save();
+        return adminUser;
       },
 
       loginAsUser(user) {
@@ -1295,6 +1411,13 @@
           }, true);
         }
         await this.cleanupCounselorRoomsOnLeave(leavingUser);
+        if (supabaseClient && supabaseClient.auth) {
+          try {
+            await supabaseClient.auth.signOut();
+          } catch (err) {}
+        }
+        this.adminUserId = null;
+        this.closeAdminConsole();
         this.stopRoomAutoSync();
         this.state.currentUser = null;
         this.currentRoomId = null;
@@ -2524,15 +2647,49 @@
           return;
         }
 
-        user.coins -= amount;
         const feeCoins = Math.round(amount * 0.05 * 10) / 10;
-        const netCoins = Math.round((amount - feeCoins) * 10) / 10;
-        this.state.ceoRevenueCoins = Math.round((this.state.ceoRevenueCoins + feeCoins) * 10) / 10;
+        let netCoins = Math.round((amount - feeCoins) * 10) / 10;
+
+        // 코인 잔액은 RLS로 클라이언트가 마음대로 못 바꾼다. 서버 함수(RPC)가 있으면
+        // 차감·지급을 서버에서 원자적으로 처리하고, 없으면(아직 SQL 미적용) 예전처럼 로컬에서 처리한다.
+        let serverResult = null;
+        const canUseRpc = Boolean(supabaseClient && typeof supabaseClient.rpc === 'function' && isValidUuid(user.id));
+        if (canUseRpc) {
+          try {
+            const { data, error } = await supabaseClient.rpc('arcana_transfer_tip', {
+              p_room_id: String(room.id),
+              p_sender_id: user.id,
+              p_amount: Number(amount)
+            });
+            if (error) {
+              const msg = String(error.message || '');
+              const missing = error.code === 'PGRST202' || /could not find the function|does not exist/i.test(msg);
+              if (!missing) {
+                this.toast('🪙 후원 처리에 실패했습니다: ' + (msg || '알 수 없는 오류'));
+                return;
+              }
+            } else if (data) {
+              serverResult = Array.isArray(data) ? data[0] : data;
+            }
+          } catch (err) {}
+        }
 
         const host = this.state.users.find(u => u.id === room.hostId || u.name === room.hostName);
-        if (host) {
-          host.coins = Math.round((host.coins + netCoins) * 10) / 10;
-          this.syncUserToCloud(host);
+
+        if (serverResult) {
+          user.coins = serverResult.sender_coins != null ? Number(serverResult.sender_coins) : user.coins - amount;
+          if (serverResult.net_coins != null) netCoins = Number(serverResult.net_coins);
+          if (host && serverResult.host_coins != null) host.coins = Number(serverResult.host_coins);
+          if (serverResult.fee_coins != null) {
+            this.state.ceoRevenueCoins = Math.round((this.state.ceoRevenueCoins + Number(serverResult.fee_coins)) * 10) / 10;
+          }
+        } else {
+          user.coins -= amount;
+          this.state.ceoRevenueCoins = Math.round((this.state.ceoRevenueCoins + feeCoins) * 10) / 10;
+          if (host) {
+            host.coins = Math.round((host.coins + netCoins) * 10) / 10;
+            this.syncUserToCloud(host);
+          }
         }
 
         this.state.settlements.unshift({
@@ -2545,7 +2702,9 @@
         });
 
         this.save();
-        this.syncUserToCloud(user);
+        if (!serverResult) {
+          this.syncUserToCloud(user);
+        }
         document.getElementById('roomCoinBalance').textContent = user.coins;
         document.getElementById('lobbyCoinBalance').textContent = user.coins;
 
@@ -2560,6 +2719,23 @@
       },
 
       async openAdminConsole() {
+        // 콘솔은 Supabase Auth 세션 + profiles.role='admin' 서버 확인을 통과했을 때만 열린다.
+        if (!supabaseClient || !supabaseClient.auth) {
+          this.toast('Supabase 연결이 없어 관리자 인증을 할 수 없습니다.');
+          return;
+        }
+        const profile = await this.getAdminProfileFromSession();
+        if (!profile) {
+          this.adminUserId = null;
+          this.closeAdminConsole();
+          this.openAdminLoginModal();
+          return;
+        }
+        this.closeAdminLoginModal();
+        const adminUser = this.attachAdminUser(profile, profile.email || '');
+        if (!this.getCurrentUser() || this.getCurrentUser().role !== 'admin') {
+          this.loginAsUser(adminUser);
+        }
         const modal = document.getElementById('adminConsoleModal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -2740,6 +2916,29 @@
 
         await this.refreshRoomsFromCloud(false);
         await this.loadUsersFromCloud();
+
+        // 관리자 세션 복구: 남아 있는 Auth 세션이 실제 관리자인지 서버에서 다시 확인한다.
+        if (supabaseClient && supabaseClient.auth) {
+          try {
+            const { data } = await supabaseClient.auth.getSession();
+            const session = data ? data.session : null;
+            if (session && session.user) {
+              const profile = await this.fetchAdminProfile(session.user.id);
+              if (profile && profile.role === 'admin') {
+                this.adminUserId = session.user.id;
+              } else {
+                await supabaseClient.auth.signOut();
+                this.adminUserId = null;
+              }
+            }
+            supabaseClient.auth.onAuthStateChange((event, sess) => {
+              if (event === 'SIGNED_OUT' || !sess) {
+                app.adminUserId = null;
+                app.closeAdminConsole();
+              }
+            });
+          } catch (err) {}
+        }
 
         const current = this.getCurrentUser();
         if (current) {
