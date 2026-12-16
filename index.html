@@ -619,7 +619,26 @@
           관리자 콘솔 입장
         </button>
       </form>
+      <button type="button" onclick="app.sendAdminPasswordReset()" class="w-full mt-2 text-[11px] font-bold text-[#964F5B]">비밀번호를 잊으셨나요? 메일로 재설정 링크 받기</button>
       <p class="text-[10px] text-[#6B5E70] mt-2.5 keep-all leading-relaxed">관리자 계정은 Supabase Authentication에 등록된 계정만 사용할 수 있습니다.</p>
+    </div>
+  </div>
+
+
+  <!-- 5-1. 새 비밀번호 설정 모달 (메일 재설정 링크로 들어온 세션에서 사용) -->
+  <div id="setPasswordModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/40 p-4">
+    <div class="opal-glass max-w-xs w-full rounded-3xl p-5">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-bold text-[#2D2430]">🔑 새 비밀번호 정하기</h3>
+        <button type="button" onclick="app.closeSetPasswordModal()" class="text-xs font-bold text-[#6B5E70]">닫기</button>
+      </div>
+      <p class="text-xs text-[#6B5E70] mb-3 keep-all">6자 이상으로 정해 주세요. 다음부터 이 비밀번호로 관리자 로그인합니다.</p>
+      <form onsubmit="app.submitNewPassword(event)" class="space-y-2.5">
+        <input id="setPasswordInput" type="password" autocomplete="new-password" minlength="6" required placeholder="새 비밀번호" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/30 text-sm outline-none focus:border-[#B76E79]" />
+        <input id="setPasswordConfirm" type="password" autocomplete="new-password" minlength="6" required placeholder="새 비밀번호 한 번 더" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/30 text-sm outline-none focus:border-[#B76E79]" />
+        <p id="setPasswordError" class="hidden text-[11px] font-semibold text-red-600 keep-all leading-relaxed"></p>
+        <button id="setPasswordSubmitBtn" type="submit" class="w-full rose-gold-btn py-2.5 rounded-xl text-xs font-bold">이 비밀번호로 저장</button>
+      </form>
     </div>
   </div>
 
@@ -1253,6 +1272,76 @@
         if (!modal) return;
         modal.classList.add('hidden');
         modal.classList.remove('flex');
+      },
+
+      openSetPasswordModal() {
+        const modal = document.getElementById('setPasswordModal');
+        if (!modal) return;
+        this.showSetPasswordError('');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      },
+
+      closeSetPasswordModal() {
+        const modal = document.getElementById('setPasswordModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      },
+
+      showSetPasswordError(msg) {
+        const el = document.getElementById('setPasswordError');
+        if (!el) return;
+        el.textContent = msg || '';
+        el.classList.toggle('hidden', !msg);
+      },
+
+      maybeOpenSetPasswordFromUrl() {
+        const hash = window.location.hash || '';
+        if (hash.indexOf('type=recovery') === -1) return;
+        setTimeout(() => this.openSetPasswordModal(), 700);
+      },
+
+      async submitNewPassword(e) {
+        e.preventDefault();
+        this.showSetPasswordError('');
+        const a = document.getElementById('setPasswordInput');
+        const b = document.getElementById('setPasswordConfirm');
+        const pw = a ? a.value : '';
+        const pw2 = b ? b.value : '';
+        if (!pw || pw.length < 6) { this.showSetPasswordError('비밀번호는 6자 이상이어야 합니다.'); return; }
+        if (pw !== pw2) { this.showSetPasswordError('두 비밀번호가 서로 다릅니다.'); return; }
+        if (!supabaseClient || !supabaseClient.auth) { this.showSetPasswordError('Supabase 연결이 없습니다.'); return; }
+        const btn = document.getElementById('setPasswordSubmitBtn');
+        if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
+        try {
+          const { error } = await supabaseClient.auth.updateUser({ password: pw });
+          if (error) throw error;
+          if (a) a.value = '';
+          if (b) b.value = '';
+          this.closeSetPasswordModal();
+          await this.openAdminConsole();
+        } catch (err) {
+          this.showSetPasswordError('저장하지 못했습니다: ' + (err && err.message ? err.message : err));
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = '이 비밀번호로 저장'; }
+        }
+      },
+
+      async sendAdminPasswordReset() {
+        const emailEl = document.getElementById('adminLoginEmail');
+        const email = (((emailEl && emailEl.value) || '').trim() || 'ddakdagury80@gmail.com').toLowerCase();
+        if (!supabaseClient || !supabaseClient.auth) { this.showAdminLoginError('Supabase 연결이 없습니다.'); return; }
+        try {
+          const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+            redirectTo: window.location.origin + window.location.pathname
+          });
+          if (error) throw error;
+          this.showAdminLoginError('');
+          window.alert('재설정 링크를 ' + email + ' 로 보냈습니다.\n메일의 링크를 누르면 새 비밀번호를 정할 수 있습니다.');
+        } catch (err) {
+          this.showAdminLoginError('메일을 보내지 못했습니다: ' + (err && err.message ? err.message : err));
+        }
       },
 
       async fetchAdminProfile(userId) {
@@ -2879,6 +2968,7 @@
       async init() {
         this.setupPullToRefresh();
         this.renderDepositAccountDisplay();
+        this.maybeOpenSetPasswordFromUrl();
 
         window.addEventListener('storage', (e) => {
           if (!e || !e.key || !this.currentRoomId) return;
