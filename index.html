@@ -641,6 +641,15 @@
         </div>
       </div>
 
+      <div id="roomQueuePanel" class="hidden opal-glass rounded-2xl p-4 mb-4">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h3 class="text-xs font-bold text-[#2D2430]">🎤 오늘의 내담자 줄</h3>
+          <span id="roomQueueCount" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FDF4F7] text-[#964F5B]">0명</span>
+        </div>
+        <ol id="roomQueueList" class="space-y-1.5 text-xs text-[#2D2430] max-h-40 overflow-y-auto pr-1"><li class="text-[#6B5E70]">아직 기다리는 내담자가 없어요.</li></ol>
+        <p class="text-[11px] text-[#6B5E70] mt-2">신청한 순서대로 상담하시면 됩니다.</p>
+      </div>
+
       <div id="clientSpreadControls" class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="flex items-center gap-1.5 flex-wrap">
           <span class="text-xs font-semibold text-[#6B5E70] mr-1">스프레드:</span>
@@ -1558,12 +1567,24 @@
         const rows = Array.isArray(this.speakerQueue) ? this.speakerQueue : [];
         if (count) count.textContent = rows.length + '명';
         if (bar) bar.classList.toggle('hidden', !this.adminUserId);
-        if (!list) return;
-        if (!rows.length) {
-          list.innerHTML = '<li class="text-[#6B5E70]">아직 신청한 사람이 없어요.</li>';
-          return;
+        if (list) list.innerHTML = this.speakerQueueRowsHtml(rows);
+        const roomList = document.getElementById('roomQueueList');
+        const roomCount = document.getElementById('roomQueueCount');
+        const roomPanel = document.getElementById('roomQueuePanel');
+        const staffUser = this.getCurrentUser();
+        const staff = Boolean(this.adminUserId) || Boolean(staffUser && (staffUser.role === 'counselor' || staffUser.role === 'admin'));
+        if (roomPanel) roomPanel.classList.toggle('hidden', !staff);
+        if (roomCount) roomCount.textContent = rows.length + '명';
+        if (roomList) roomList.innerHTML = rows.length
+          ? this.speakerQueueRowsHtml(rows)
+          : '<li class="text-[#6B5E70]">아직 기다리는 내담자가 없어요.</li>';
+      },
+
+      speakerQueueRowsHtml(rows) {
+        if (!Array.isArray(rows) || !rows.length) {
+          return '<li class="text-[#6B5E70]">아직 신청한 사람이 없어요.</li>';
         }
-        list.innerHTML = rows.map((r, i) => {
+        return rows.map((r, i) => {
           const dim = r.status === 'done' ? 'opacity-50 line-through' : '';
           const badge = r.status === 'called'
             ? '<span class="ml-1.5 px-1.5 py-0.5 rounded-full bg-[#B76E79] text-white text-[10px] font-bold">부르는 중</span>'
@@ -2425,10 +2446,12 @@
         this.enterRoom(newRoom.id);
       },
 
-      async enterRoom(roomId) {
+      async enterRoom(roomId, silentEntry) {
         const room = this.state.rooms.find(r => r.id === roomId);
         const user = this.getCurrentUser();
         if (!room || !user) return;
+
+        try { sessionStorage.setItem('arcana.currentRoom', room.id); } catch (err) {}
 
         this.currentRoomId = room.id;
         this._lastTableTs = 0;
@@ -2463,13 +2486,15 @@
         this.renderChat();
         this.subscribeChatRealtime(room.id);
         this.startRoomAutoSync();
-        await this.pushChatMessage({
-          sender: '시스템',
-          senderRole: 'system',
-          msgType: 'notice',
-          text: user.name + '님이 입장하셨습니다.',
-          time: this.formatNowTime()
-        }, true);
+        if (!silentEntry) {
+          await this.pushChatMessage({
+            sender: '시스템',
+            senderRole: 'system',
+            msgType: 'notice',
+            text: user.name + '님이 입장하셨습니다.',
+            time: this.formatNowTime()
+          }, true);
+        }
       },
 
       pullSavedChatsOnly(roomId) {
@@ -2825,6 +2850,7 @@
 
         this.stopRoomAutoSync();
         this.stopRoomStatusPing();
+        try { sessionStorage.removeItem('arcana.currentRoom'); } catch (err) {}
         if (leavingRoomId) this.setRoomStatus(leavingRoomId, 'waiting');
         this.currentRoomId = null;
         this.activeDetailIndex = null;
@@ -3439,6 +3465,12 @@
           document.getElementById('lobbyView').classList.remove('hidden');
           this.renderLobby();
           this.subscribeRoomsRealtime();
+          const savedRoom = (() => {
+            try { return sessionStorage.getItem('arcana.currentRoom'); } catch (err) { return null; }
+          })();
+          if (savedRoom && (this.state.rooms || []).some(r => r.id === savedRoom)) {
+            this.enterRoom(savedRoom, true);
+          }
         }
       }
     };
