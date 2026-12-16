@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217071109" />
+  <meta name="arcana-build" content="20261217071202" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -784,6 +784,12 @@
           </div>
         </div>
         <div id="drawnCardsBoard" class="grid grid-cols-1 sm:grid-cols-3 gap-4 min-h-[220px] items-center justify-items-center"></div>
+      </div>
+
+      <!-- 상담사 전용 종합 해석 (카드를 모두 뽑으면 표시) -->
+      <div id="overallReadingPanel" class="hidden opal-glass rounded-3xl p-4 mb-5 border border-[#B76E79]/30">
+        <p class="text-xs font-bold text-[#964F5B] mb-2">✦ 종합 해석 · 상담사 전용</p>
+        <div id="overallReadingBody" class="space-y-2"></div>
       </div>
 
       <!-- 내담자 전용 부채꼴 덱 -->
@@ -3228,6 +3234,53 @@
         }
       },
 
+      renderOverallReading() {
+        const panel = document.getElementById('overallReadingPanel');
+        const body = document.getElementById('overallReadingBody');
+        if (!panel || !body) return;
+
+        const isStaff = !this.isClientUser();
+        const full = this.spreadCount > 0 && this.drawnCards.length >= this.spreadCount;
+        if (!isStaff || !full) {
+          panel.classList.add('hidden');
+          body.innerHTML = '';
+          return;
+        }
+
+        const positions = {
+          1: ['핵심 메시지'],
+          3: ['과거', '현재', '미래'],
+          5: ['현재 상황', '장애물', '조언', '주변 환경', '결과']
+        }[this.spreadCount] || [];
+        const titles = { 1: '원 카드 리딩', 3: '과거·현재·미래 스프레드', 5: '오각 스프레드' };
+
+        const rows = this.drawnCards.map((card, i) => {
+          const pos = positions[i] || (i + 1) + '번째 카드';
+          const dir = card.isReversed ? '역방향' : '정방향';
+          const key = String(card.keywords || '').split(' · ')[0];
+          return '<div class="flex gap-2 items-start text-[12px] leading-relaxed">' +
+            '<span class="shrink-0 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>' +
+            '<span class="text-[#2D2430]"><b>' + card.nameKo + '</b> <span class="text-[10px] font-semibold text-[#6B5E70]">' + dir + '</span>' +
+            (key ? ' — ' + key : '') + '</span></div>';
+        });
+
+        const revCount = this.drawnCards.filter(c => c.isReversed).length;
+        let flow;
+        if (revCount === 0) {
+          flow = '모두 정방향이라 흐름이 곧게 뻗습니다. 내담자가 이미 방향을 잡고 움직이는 국면으로 보면 됩니다.';
+        } else if (revCount * 2 >= this.drawnCards.length) {
+          flow = '역방향이 많아 겉으로 드러난 것과 속내가 어긋납니다. 서두르기보다 안쪽의 망설임을 먼저 짚어 주세요.';
+        } else {
+          flow = '정방향과 역방향이 섞였습니다. 나아가는 힘은 있으나 한 군데에서 조정이 필요한 흐름입니다.';
+        }
+
+        body.innerHTML =
+          '<p class="text-[11px] font-bold text-[#2D2430] mb-1">' + (titles[this.spreadCount] || '') + '</p>' +
+          rows.join('') +
+          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 text-[12px] leading-relaxed text-[#2D2430]">' + flow + '</div>';
+        panel.classList.remove('hidden');
+      },
+
       renderBoard() {
         const board = document.getElementById('drawnCardsBoard');
         document.getElementById('remainingDeckCount').textContent = '남은 카드: ' + this.availableDeck.length + '장';
@@ -3237,6 +3290,8 @@
             ? (this.drawnCards.length ? '카드를 ' + this.drawnCards.length + '장 뽑았습니다.' : '카드를 한 장씩 뽑아 주세요.')
             : (this.spreadCount + '장 스프레드 · 내담자가 고른 카드 (' + this.drawnCards.length + '장)');
         }
+
+        this.renderOverallReading();
 
         const colsClass =
           this.spreadCount === 1 ? 'grid-cols-1' :
