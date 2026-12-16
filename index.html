@@ -202,7 +202,7 @@
       <header class="opal-glass rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 mb-6">
         <div class="flex items-center gap-2 min-w-0">
           <span class="w-8 h-8 rounded-full rose-gold-btn flex items-center justify-center text-xs font-bold shrink-0">✦</span>
-          <span class="font-display font-bold text-sm sm:text-base tracking-wide text-[#2D2430] whitespace-nowrap">ARCANA LIVE</span>
+          <span onclick="app.goHome()" role="button" tabindex="0" title="로비로 가기" class="font-display font-bold text-sm sm:text-base tracking-wide text-[#2D2430] whitespace-nowrap cursor-pointer select-none active:opacity-70">ARCANA LIVE</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" onclick="app.openAuthTab('login')" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap">
@@ -343,7 +343,7 @@
         <span class="w-9 h-9 rounded-full rose-gold-btn flex items-center justify-center text-sm font-bold shrink-0">✦</span>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="font-display font-bold text-base text-[#2D2430] whitespace-nowrap">ARCANA LIVE</span>
+            <span onclick="app.goHome()" role="button" tabindex="0" title="로비로 가기" class="font-display font-bold text-base text-[#2D2430] whitespace-nowrap cursor-pointer select-none active:opacity-70">ARCANA LIVE</span>
             <span id="lobbyRoleBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF4F7] text-[#964F5B] border border-[#B76E79]/25 whitespace-nowrap"></span>
           </div>
           <p id="lobbyUserSummary" class="text-xs text-[#6B5E70] truncate"></p>
@@ -2571,6 +2571,24 @@
             }
           }
         }
+      },
+
+      async goHome() {
+        const user = this.getCurrentUser();
+        const inRoom = !document.getElementById('roomView').classList.contains('hidden');
+        if (!user) {
+          document.getElementById('roomView').classList.add('hidden');
+          document.getElementById('lobbyView').classList.add('hidden');
+          document.getElementById('authScreen').classList.remove('hidden');
+        } else if (inRoom && this.currentRoomId) {
+          await this.exitRoomToLobby();
+        } else {
+          document.getElementById('roomView').classList.add('hidden');
+          document.getElementById('authScreen').classList.add('hidden');
+          document.getElementById('lobbyView').classList.remove('hidden');
+          this.renderLobby();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       },
 
       async exitRoomToLobby() {
