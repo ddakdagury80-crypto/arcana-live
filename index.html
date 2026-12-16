@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217080956" />
+  <meta name="arcana-build" content="20261217081004" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -44,13 +44,24 @@
 
     #speakerQueueList .queue-chip,
     #roomQueueList .queue-chip {
-      justify-content: center;
-      text-align: center;
+      justify-content: flex-start;
+      text-align: left;
     }
 
     #speakerQueueList,
     #roomQueueList {
-      text-align: center;
+      text-align: left;
+      line-height: 1.35;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #speakerQueueList > li,
+    #roomQueueList > li {
+      display: block;
+      margin: 0;
+      padding: 0;
     }
 
     #speakerQueueList .queue-empty,
@@ -66,9 +77,10 @@
       display: flex;
       align-items: baseline;
       gap: 7px;
-      padding: 0 2px;
+      padding: 0;
+      margin: 0;
       flex-wrap: wrap;
-      row-gap: 1px;
+      row-gap: 0;
     }
 
     .queue-chip__who {
@@ -85,7 +97,9 @@
       color: #9A8C9E;
       font-size: 11px;
       font-weight: 500;
-      min-width: 12px;
+      min-width: 14px;
+      text-align: right;
+      flex: 0 0 auto;
     }
 
     .queue-chip__name {
