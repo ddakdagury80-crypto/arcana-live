@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217074413" />
+  <meta name="arcana-build" content="20261217074422" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -176,9 +176,11 @@
 
     .settings-cat {
       position: relative;
-      width: 96px;
-      filter: drop-shadow(0 8px 14px rgba(96, 67, 88, 0.28));
+      width: 136px;
+      filter: drop-shadow(0 10px 16px rgba(60, 40, 55, 0.32));
       pointer-events: none;
+      -webkit-mask-image: linear-gradient(to bottom, #000 92%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 92%, transparent 100%);
     }
 
     .cat-layer {
@@ -211,8 +213,8 @@
 
     .cat-bubble {
       position: absolute;
-      left: calc(100% - 16px);
-      bottom: 118px;
+      left: calc(100% - 30px);
+      bottom: 150px;
       width: max-content;
       max-width: 200px;
       padding: 7px 10px;
@@ -694,7 +696,7 @@
     </div>
 
     <div id="counselorSettingsCard" class="relative mb-4 hidden" style="padding-top: 34px;">
-      <div class="absolute left-1 z-20" style="bottom: calc(100% - 10px);">
+      <div class="absolute left-0 z-20" style="bottom: calc(100% - 4px);">
         <div class="settings-cat" id="settingsCat">
           <img src="assets/cat-idle.png" alt="상담사 도우미 고양이" class="cat-layer cat-idle" />
           <img src="assets/cat-sip.png" alt="" class="cat-layer cat-sip" aria-hidden="true" />
