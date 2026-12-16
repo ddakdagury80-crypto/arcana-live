@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217072534" />
+  <meta name="arcana-build" content="20261217072830" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -15,6 +15,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --cardback-url: url('assets/card-back.jpg');
+    }
     :root {
       --bg-ivory: #FDFBF7;
       --bg-lavender: #F7F3FC;
@@ -302,7 +305,7 @@
       border-radius: 12px;
       background:
         linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 45%),
-        url('assets/card-back.jpg') center/cover no-repeat;
+        var(--cardback-url, url('assets/card-back.jpg')) center/cover no-repeat;
       border: 2px solid #D4AF37;
       box-shadow: 0 8px 18px rgba(96, 67, 88, 0.22);
       display: flex;
@@ -612,6 +615,51 @@
       <div id="speakerQueueAdminBar" class="hidden mt-3 flex items-center gap-2">
         <button type="button" onclick="app.callNextSpeaker()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-[11px] font-bold text-[#964F5B]">다음 내담자 부르기</button>
         <button type="button" onclick="app.clearSpeakerQueue()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-[11px] font-bold text-[#6B5E70]">줄 비우기</button>
+      </div>
+    </div>
+
+    <div id="counselorSettingsCard" class="hidden opal-glass rounded-3xl p-5 mb-5">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-base font-bold text-[#2D2430]">⚙ 상담사 설정</h2>
+          <p class="text-[11px] text-[#6B5E70]">상담방 분위기를 미리 꾸며 둘 수 있어요. 새로 여는 방에 그대로 적용됩니다.</p>
+        </div>
+        <button type="button" onclick="app.toggleCounselorSettings()" id="counselorSettingsToggle" class="soft-pill-btn px-3 py-1.5 rounded-xl text-[11px] font-bold text-[#964F5B] shrink-0">열기</button>
+      </div>
+
+      <div id="counselorSettingsBody" class="hidden space-y-4">
+        <div>
+          <p class="text-xs font-bold text-[#2D2430] mb-1">카드 뒷면</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="app.setCardBack(\'a\')" data-cardback="a" class="cardback-opt rounded-xl overflow-hidden border-2 border-[#B76E79]/25 w-14 shrink-0">
+              <img src="assets/card-back-a.jpg" alt="검정 금색" class="w-full h-full object-cover" />
+            </button>
+            <button type="button" onclick="app.setCardBack(\'b\')" data-cardback="b" class="cardback-opt rounded-xl overflow-hidden border-2 border-[#B76E79]/25 w-14 shrink-0">
+              <img src="assets/card-back-b.jpg" alt="아이보리 로즈골드" class="w-full h-full object-cover" />
+            </button>
+            <button type="button" onclick="app.setCardBack(\'c\')" data-cardback="c" class="cardback-opt rounded-xl overflow-hidden border-2 border-[#B76E79]/25 w-14 shrink-0">
+              <img src="assets/card-back-c.jpg" alt="보라 금색" class="w-full h-full object-cover" />
+            </button>
+          </div>
+          <p id="cardBackHint" class="text-[11px] text-[#6B5E70] mt-1"></p>
+        </div>
+
+        <div>
+          <p class="text-xs font-bold text-[#2D2430] mb-1">상담방 기본 배경</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="app.setDefaultRoomBg(\'opal\')" data-bgpreset="opal" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">오팔</button>
+            <button type="button" onclick="app.setDefaultRoomBg(\'lavender\')" data-bgpreset="lavender" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #F7F3FC, #FDFBF7, #EDE7FA);">라벤더</button>
+            <button type="button" onclick="app.setDefaultRoomBg(\'rose\')" data-bgpreset="rose" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #FDF4F7, #FFFDF9, #FCE8EE);">로즈</button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-[#B76E79]/20 p-3 bg-white/60">
+          <p class="text-[11px] font-bold text-[#964F5B] mb-1">미리보기</p>
+          <div class="flex items-center gap-2">
+            <div id="settingsCardBackPreview" class="tarot-card-back" style="width:56px;height:92px;border-radius:8px;"></div>
+            <div id="settingsBgPreview" class="flex-1 h-[92px] rounded-xl border border-[#B76E79]/20"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -2497,6 +2545,64 @@
         }
       },
 
+      toggleCounselorSettings() {
+        const body = document.getElementById('counselorSettingsBody');
+        const btn = document.getElementById('counselorSettingsToggle');
+        if (!body) return;
+        const open = body.classList.toggle('hidden') === false;
+        if (btn) btn.textContent = open ? '닫기' : '열기';
+        if (open) this.applyCounselorSettings();
+      },
+
+      getCounselorSettings() {
+        const defBg = localStorage.getItem('arcana_default_bg') || 'opal';
+        return {
+          cardBack: localStorage.getItem('arcana_card_back') || 'b',
+          defaultBg: defBg
+        };
+      },
+
+      setCardBack(key) {
+        if (!['a', 'b', 'c'].includes(key)) return;
+        localStorage.setItem('arcana_card_back', key);
+        this.applyCounselorSettings();
+        this.toast('카드 뒷면을 바꿨습니다.');
+      },
+
+      setDefaultRoomBg(preset) {
+        localStorage.setItem('arcana_default_bg', preset);
+        this.selectRoomPreset(preset);
+        this.applyCounselorSettings();
+        this.toast('상담방 기본 배경을 저장했습니다.');
+      },
+
+      applyCounselorSettings() {
+        const cfg = this.getCounselorSettings();
+        const file = 'assets/card-back-' + cfg.cardBack + '.jpg';
+        document.documentElement.style.setProperty('--cardback-url', "url('" + file + "')");
+
+        document.querySelectorAll('.cardback-opt').forEach((el) => {
+          const on = el.dataset.cardback === cfg.cardBack;
+          el.classList.toggle('border-[#B76E79]', on);
+          el.classList.toggle('border-[#B76E79]/25', !on);
+          el.style.boxShadow = on ? '0 0 0 2px rgba(183,110,121,0.35)' : 'none';
+        });
+        const hint = document.getElementById('cardBackHint');
+        if (hint) {
+          hint.textContent = { a: '검정 · 금색 라인', b: '아이보리 · 로즈골드', c: '보라 · 금색 고전풍' }[cfg.cardBack] || '';
+        }
+
+        document.querySelectorAll('.bgpreset-opt').forEach((el) => {
+          const on = el.dataset.bgpreset === cfg.defaultBg;
+          el.classList.toggle('border-[#B76E79]', on);
+          el.classList.toggle('border-[#B76E79]/25', !on);
+        });
+
+        if (!this.selectedBgStyle) this.selectRoomPreset(cfg.defaultBg);
+        const bgPrev = document.getElementById('settingsBgPreview');
+        if (bgPrev) bgPrev.style.background = this.selectedBgStyle || '';
+      },
+
       renderLobby() {
         const user = this.getCurrentUser();
         if (!user) return;
@@ -2513,6 +2619,8 @@
         const canCreateRoom = user.role === 'counselor' || user.role === 'admin';
         document.getElementById('counselorRoomCreator').classList.toggle('hidden', !canCreateRoom);
         document.getElementById('lobbyAdminConsoleBtn').classList.toggle('hidden', user.role !== 'admin');
+        document.getElementById('counselorSettingsCard').classList.toggle('hidden', !canCreateRoom);
+        this.applyCounselorSettings();
 
         document.getElementById('roomCountBadge').textContent = '총 ' + this.state.rooms.length + '개 방 운영중';
         const grid = document.getElementById('roomListGrid');
@@ -2609,6 +2717,8 @@
           .map((el) => Number(el.value));
         if (!spreads.length) spreads = [3];
         spreads.sort((a, b) => a - b);
+
+        if (!this.selectedBgStyle) this.selectRoomPreset(this.getCounselorSettings().defaultBg);
 
         const newRoom = {
           id: 'room-' + Date.now(),
