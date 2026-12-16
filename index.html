@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217071029" />
+  <meta name="arcana-build" content="20261217071109" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2081,11 +2081,11 @@
         if (fanSec) fanSec.classList.toggle('hidden', !isClient);
         if (deckBtn) deckBtn.classList.toggle('hidden', !isClient);
         if (clearBtn) clearBtn.classList.toggle('hidden', !isClient);
-        if (spreadCtrl) spreadCtrl.classList.remove('hidden');
+        if (spreadCtrl) spreadCtrl.classList.toggle('hidden', isClient);
         if (guideEl) {
           guideEl.textContent = isClient
-            ? (this.spreadCount + '장 스프레드 (' + this.drawnCards.length + '/' + this.spreadCount + '장 선택됨)')
-            : '내담자가 뽑은 카드가 실시간으로 표시됩니다.';
+            ? (this.drawnCards.length ? '카드를 ' + this.drawnCards.length + '장 뽑았습니다.' : '카드를 한 장씩 뽑아 주세요.')
+            : (this.spreadCount + '장 스프레드 · 내담자가 뽑은 카드가 실시간으로 표시됩니다.');
         }
       },
 
@@ -3131,7 +3131,7 @@
         this.hideDetailModalOnly();
         this.renderBoard();
         if (this.currentRoomId) {
-          await this.publishWholeTable('🃏 스프레드를 ' + n + '장으로 바꿨습니다.', null);
+          await this.publishWholeTable('🃏 리더가 스프레드를 새로 잡았습니다.', null);
         }
       },
 
@@ -3198,7 +3198,7 @@
       pickCardFromFan(cardId) {
         if (!this.isClientUser()) return;
         if (this.drawnCards.length >= this.spreadCount) {
-          this.toast('이번 스프레드는 최대 ' + this.spreadCount + '장까지 뽑을 수 있습니다.');
+          this.toast('이번 스프레드는 여기까지입니다.');
           return;
         }
         const idx = this.availableDeck.findIndex(c => c.id === cardId);
@@ -3234,8 +3234,8 @@
         const guideEl = document.getElementById('spreadGuideText');
         if (guideEl) {
           guideEl.textContent = this.isClientUser()
-            ? (this.spreadCount + '장 스프레드 (' + this.drawnCards.length + '/' + this.spreadCount + '장 선택됨)')
-            : '내담자가 고른 카드 (' + this.drawnCards.length + '장)';
+            ? (this.drawnCards.length ? '카드를 ' + this.drawnCards.length + '장 뽑았습니다.' : '카드를 한 장씩 뽑아 주세요.')
+            : (this.spreadCount + '장 스프레드 · 내담자가 고른 카드 (' + this.drawnCards.length + '장)');
         }
 
         const colsClass =
