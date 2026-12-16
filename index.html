@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217064827" />
+  <meta name="arcana-build" content="20261217065206" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -29,6 +29,11 @@
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    /* tailwind CDN이 늦게 뜨거나 실패해도 팝업이 화면을 덮지 않도록 */
+    .hidden {
+      display: none !important;
     }
 
     body {
@@ -3578,7 +3583,7 @@
       fetch('./index.html?cb=' + Date.now(), { cache: 'no-store' })
         .then((r) => (r.ok ? r.text() : ''))
         .then((text) => {
-          const m = text && text.match(/name="arcana-build" content="20261217064827"]+)"/);
+          const m = text && text.match(/name="arcana-build" content="20261217065206"]+)"/);
           if (!m || !m[1] || m[1] === current) return;
           const url = new URL(window.location.href);
           url.searchParams.set('v', m[1]);
