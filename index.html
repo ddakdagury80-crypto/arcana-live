@@ -2359,7 +2359,7 @@
             ? 'background-image: linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88)), url(\'' + room.bgImage + '\'); background-size: cover; background-position: center;'
             : 'background: ' + room.bgStyle + ';';
 
-          const online = this.roomIsCounseling(room) || this.isRoomCounselorOnline(room);
+          const online = this.roomIsCounseling(room);
           const statusBadge = online
             ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-300 whitespace-nowrap">● 상담 중</span>'
             : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/80 text-[#6B5E70] border border-[#B76E79]/20 whitespace-nowrap">대기중</span>';
