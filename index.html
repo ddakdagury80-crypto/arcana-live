@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217075011" />
+  <meta name="arcana-build" content="20261217075022" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -192,6 +192,16 @@
 
     .queue-bot--cheer .queue-bot-happy {
       display: block;
+    }
+
+    .cat-stage {
+      left: -6px;
+      padding: 10px 8px 18px;
+      width: 166px;
+      border-radius: 26px 26px 10px 10px;
+      background: radial-gradient(120% 100% at 50% 78%, rgba(255, 250, 252, 0.97) 0%, rgba(247, 240, 253, 0.95) 55%, rgba(240, 232, 250, 0.85) 100%);
+      border: 1px solid rgba(183, 110, 121, 0.16);
+      box-shadow: 0 10px 24px rgba(96, 67, 88, 0.14);
     }
 
     .settings-cat {
@@ -714,7 +724,7 @@
     </div>
 
     <div id="counselorSettingsCard" class="relative mb-4 hidden" style="padding-top: 16px; margin-top: 190px;">
-      <div class="absolute left-0 z-0" style="bottom: calc(100% - 34px);">
+      <div class="absolute left-0 z-0 cat-stage" style="bottom: calc(100% - 34px);">
         <div class="settings-cat" id="settingsCat">
           <img src="assets/cat-idle.png" alt="상담사 도우미 고양이" class="cat-layer cat-idle" />
           <img src="assets/cat-sip.png" alt="" class="cat-layer cat-sip" aria-hidden="true" />
