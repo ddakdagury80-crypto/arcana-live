@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217071002" />
+  <meta name="arcana-build" content="20261217071029" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2081,7 +2081,7 @@
         if (fanSec) fanSec.classList.toggle('hidden', !isClient);
         if (deckBtn) deckBtn.classList.toggle('hidden', !isClient);
         if (clearBtn) clearBtn.classList.toggle('hidden', !isClient);
-        if (spreadCtrl) spreadCtrl.classList.toggle('hidden', !isClient);
+        if (spreadCtrl) spreadCtrl.classList.remove('hidden');
         if (guideEl) {
           guideEl.textContent = isClient
             ? (this.spreadCount + '장 스프레드 (' + this.drawnCards.length + '/' + this.spreadCount + '장 선택됨)')
@@ -3117,15 +3117,22 @@
       },
 
       async setSpreadCount(count) {
-        if (!this.isClientUser()) return;
-        this.spreadCount = count;
+        const n = Number(count);
+        if (![1, 3, 5].includes(n)) return;
+        this.spreadCount = n;
         document.querySelectorAll('.spread-mode-btn').forEach(btn => {
-          const active = Number(btn.dataset.spread) === count;
+          const active = Number(btn.dataset.spread) === n;
           btn.className = active
             ? 'spread-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]'
             : 'spread-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]';
         });
-        await this.clearBoard();
+        this.drawnCards = [];
+        this.activeDetailIndex = null;
+        this.hideDetailModalOnly();
+        this.renderBoard();
+        if (this.currentRoomId) {
+          await this.publishWholeTable('🃏 스프레드를 ' + n + '장으로 바꿨습니다.', null);
+        }
       },
 
       applyRoomSpreads(room) {
@@ -3133,8 +3140,7 @@
           ? room.spreads
           : [1, 3, 5];
         document.querySelectorAll('.spread-mode-btn').forEach((btn) => {
-          const n = Number(btn.dataset.spread);
-          btn.classList.toggle('hidden', !allowed.includes(n));
+          btn.classList.remove('hidden');
         });
         if (!allowed.includes(this.spreadCount)) {
           const pick = allowed.includes(3) ? 3 : allowed[allowed.length - 1];
