@@ -619,7 +619,7 @@
           <button type="button" onclick="app.exitRoomToLobby()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap">
             ← 로비로
           </button>
-          <button type="button" onclick="app.exitRoomToLobby(true)" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap bg-[#B76E79] text-white">
+          <button type="button" onclick="app.exitRoomWithConfirm()" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap bg-[#B76E79] text-white">
             🚪 퇴장
           </button>
           <div class="min-w-0">
@@ -2836,6 +2836,11 @@
           this.renderLobby();
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      async exitRoomWithConfirm() {
+        const keepRoom = window.confirm('방을 유지하시겠습니까?\n\n확인: 방을 그대로 두고 나갑니다.\n취소: 상담을 종료하고 방을 닫습니다.');
+        await this.exitRoomToLobby(!keepRoom);
       },
 
       async exitRoomToLobby(endRoom = false) {
