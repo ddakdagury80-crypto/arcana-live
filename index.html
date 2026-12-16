@@ -1298,8 +1298,9 @@
 
       maybeOpenSetPasswordFromUrl() {
         const hash = window.location.hash || '';
-        if (hash.indexOf('type=recovery') === -1) return;
-        setTimeout(() => this.openSetPasswordModal(), 700);
+        const search = window.location.search || '';
+        if (hash.indexOf('type=recovery') === -1 && search.indexOf('reset=1') === -1) return;
+        setTimeout(() => this.openSetPasswordModal(), 900);
       },
 
       async submitNewPassword(e) {
@@ -1334,7 +1335,7 @@
         if (!supabaseClient || !supabaseClient.auth) { this.showAdminLoginError('Supabase 연결이 없습니다.'); return; }
         try {
           const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-            redirectTo: window.location.origin + window.location.pathname
+            redirectTo: window.location.origin + window.location.pathname + '?reset=1'
           });
           if (error) throw error;
           this.showAdminLoginError('');
