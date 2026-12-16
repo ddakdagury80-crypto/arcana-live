@@ -1,5 +1,6 @@
 #!/bin/sh
-# 커밋 직전에 실행: index.html의 빌드 토큰을 현재 시각으로 바꿔 새 화면을 폰이 자동으로 받게 함
+# 커밋 직전에 실행: index.html 머리말의 빌드 토큰만 현재 시각으로 바꿔
+# 폰이 새 화면을 자동으로 받게 함. (본문의 다른 문자열은 건드리지 않음)
 set -e
 cd "$(dirname "$0")"
 TOKEN=$(date +%Y%m%d%H%M%S)
@@ -7,8 +8,15 @@ python3 - "$TOKEN" <<'EOF'
 import re, sys
 token = sys.argv[1]
 p = 'index.html'
-s = open(p, encoding='utf-8').read()
-s2 = re.sub(r'name="arcana-build" content="[^"]*"', 'name="arcana-build" content="%s"' % token, s)
-open(p, 'w', encoding='utf-8').write(s2)
+lines = open(p, encoding='utf-8').read().split('\n')
+done = False
+for i in range(min(15, len(lines))):
+    if 'arcana-build' in lines[i]:
+        lines[i] = re.sub(r'(name="arcana-build" content=")[^"]*(")', r'\g<1>' + token + r'\g<2>', lines[i], count=1)
+        done = True
+        break
+if not done:
+    raise SystemExit('arcana-build meta not found')
+open(p, 'w', encoding='utf-8').write('\n'.join(lines))
 print('build token ->', token)
 EOF
