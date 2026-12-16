@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217065524" />
+  <meta name="arcana-build" content="20261217065718" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -32,6 +32,80 @@
     }
 
     /* tailwind CDN이 늦게 뜨거나 실패해도 팝업이 화면을 덮지 않도록 */
+    .queue-empty {
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #8A7C90;
+      padding: 4px 2px;
+    }
+
+    .queue-chip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px 6px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(183, 110, 121, 0.18);
+      box-shadow: 0 1px 3px rgba(183, 110, 121, 0.07);
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
+
+    .queue-chip__no {
+      width: 22px;
+      height: 22px;
+      flex: none;
+      border-radius: 999px;
+      background: linear-gradient(140deg, #FDF4F7, #F6EEFA);
+      color: #B76E79;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .queue-chip__name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #3A3040;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 40vw;
+    }
+
+    .queue-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .queue-pill--busy {
+      background: linear-gradient(135deg, #E8C6CF, #D7B7E0);
+      color: #6B3B49;
+    }
+
+    .queue-act {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #C9808E, #B76E79);
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .queue-act--soft {
+      background: #FDF4F7;
+      color: #964F5B;
+      border: 1px solid rgba(183, 110, 121, 0.25);
+    }
+
     .hidden {
       display: none !important;
     }
@@ -1616,7 +1690,7 @@
 
       speakerQueueRowsHtml(rows, inRoom) {
         if (!Array.isArray(rows) || !rows.length) {
-          return '<li class="text-[#6B5E70]">아직 신청한 사람이 없어요.</li>';
+          return '<li class="queue-empty">아직 기다리는 분이 없어요. 편하게 신청해 주세요.</li>';
         }
         const staffUser = this.getCurrentUser();
         const staff = Boolean(this.adminUserId) || Boolean(staffUser && (staffUser.role === 'counselor' || staffUser.role === 'admin'));
@@ -1624,16 +1698,18 @@
         return rows.map((r, i) => {
           let badge = '';
           if (r.status === 'called') {
-            const who = r.counselor ? this.speakerEscape(r.counselor) + ' 상담사가 상담 중' : '상담 중';
-            badge = '<span class="ml-1.5 px-1.5 py-0.5 rounded-full bg-[#B76E79] text-white text-[10px] font-bold whitespace-nowrap">' + who + '</span>';
+            const who = r.counselor ? this.speakerEscape(r.counselor) + ' 상담사와 이야기 중' : '이야기 중';
+            badge = '<span class="queue-pill queue-pill--busy">' + who + '</span>';
           }
           let btns = '';
           if (canAct && r.status === 'waiting') {
-            btns = '<button type="button" onclick="app.callSpeaker(\'' + r.id + '\')" class="ml-2 px-2 py-0.5 rounded-lg bg-[#B76E79] text-white text-[10px] font-bold whitespace-nowrap">불러들이기</button>';
+            btns = '<button type="button" onclick="app.callSpeaker(\'' + r.id + '\')" class="queue-act">불러들이기</button>';
           } else if (canAct && r.status === 'called') {
-            btns = '<button type="button" onclick="app.setSpeakerStatus(\'' + r.id + '\',\'done\')" class="ml-2 px-2 py-0.5 rounded-lg bg-[#FDF4F7] text-[10px] font-bold text-[#964F5B] whitespace-nowrap">상담 완료</button>';
+            btns = '<button type="button" onclick="app.setSpeakerStatus(\'' + r.id + '\',\'done\')" class="queue-act queue-act--soft">상담 완료</button>';
           }
-          return '<li class="flex items-center flex-wrap gap-y-1"><span class="font-bold text-[#964F5B] mr-1.5">' + (i + 1) + '.</span><span class="truncate">' + this.speakerEscape(r.nickname) + '</span>' + badge + btns + '</li>';
+          return '<li class="queue-chip"><span class="queue-chip__no">' + (i + 1) + '</span>'
+            + '<span class="queue-chip__name">' + this.speakerEscape(r.nickname) + '</span>'
+            + badge + btns + '</li>';
         }).join('');
       },
 
