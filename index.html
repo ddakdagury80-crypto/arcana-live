@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217065750" />
+  <meta name="arcana-build" content="20261217065807" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -61,7 +61,7 @@
       font-size: 17px;
       font-weight: 400;
       font-weight: 500;
-      color: #1F1A22;
+      color: #8E5461;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -1712,8 +1712,10 @@
           } else if (canAct && r.status === 'called') {
             btns = '<button type="button" onclick="app.setSpeakerStatus(\'' + r.id + '\',\'done\')" class="queue-act queue-act--soft">상담 완료</button>';
           }
+          const nameColors = ['#8E5461', '#6E5A8C', '#9A6B3F', '#3F6E6A', '#8C4A6E'];
+          const nameColor = nameColors[i % nameColors.length];
           return '<li class="queue-chip"><span class="queue-chip__no">' + (i + 1) + '</span>'
-            + '<span class="queue-chip__name">' + this.speakerEscape(r.nickname) + '</span>'
+            + '<span class="queue-chip__name" style="color:' + nameColor + '">' + this.speakerEscape(r.nickname) + '</span>'
             + badge + btns + '</li>';
         }).join('');
       },
