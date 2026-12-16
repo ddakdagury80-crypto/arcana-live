@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217073335" />
+  <meta name="arcana-build" content="20261217073554" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -175,25 +175,79 @@
     }
 
     .settings-cat {
+      position: relative;
       width: 58px;
-      height: auto;
-      transform-origin: 50% 0%;
-      animation: catSwing 3.2s ease-in-out infinite;
       filter: drop-shadow(0 6px 10px rgba(96, 67, 88, 0.18));
       pointer-events: none;
     }
 
+    .cat-layer {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .cat-body {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 4%;
+      animation: catSwing 3.6s ease-in-out infinite;
+    }
+
+    .cat-legs {
+      animation: catLegs 1.9s ease-in-out infinite;
+      transform-origin: 50% 80%;
+    }
+
     @keyframes catSwing {
-      0%, 100% { transform: rotate(-4deg) translateY(0); }
-      25% { transform: rotate(3deg) translateY(2px); }
-      50% { transform: rotate(-2deg) translateY(0); }
-      75% { transform: rotate(4deg) translateY(1px); }
+      0%, 100% { transform: rotate(-3deg); }
+      50% { transform: rotate(3deg); }
+    }
+
+    @keyframes catLegs {
+      0%, 100% { transform: rotate(-5deg); }
+      50% { transform: rotate(5deg); }
+    }
+
+    .cat-lid {
+      position: absolute;
+      border-radius: 50%;
+      background: #F8E7DD;
+      border-bottom: 1.5px solid #4E3E48;
+      opacity: 0;
+    }
+
+    .cat-lid-l {
+      left: 20.3%;
+      top: 44.8%;
+      width: 23%;
+      height: 11.9%;
+      animation: catBlink 6.2s ease-in-out infinite;
+    }
+
+    .cat-lid-r {
+      left: 53.4%;
+      top: 44.8%;
+      width: 23%;
+      height: 11.9%;
+      animation: catWink 8.5s ease-in-out infinite;
+    }
+
+    @keyframes catBlink {
+      0%, 90%, 100% { opacity: 0; }
+      93%, 96% { opacity: 1; }
+    }
+
+    @keyframes catWink {
+      0%, 34%, 46%, 92%, 100% { opacity: 0; }
+      37%, 42% { opacity: 1; }
+      94.5%, 96.5% { opacity: 1; }
     }
 
     .cat-bubble {
-      position: relative;
-      margin-right: 4px;
-      margin-bottom: 26px;
+      position: absolute;
+      right: calc(100% - 6px);
+      bottom: 42px;
       width: max-content;
       max-width: 200px;
       padding: 7px 10px;
@@ -207,7 +261,7 @@
       color: #964F5B;
       word-break: keep-all;
       opacity: 0;
-      transform: translateY(6px) scale(0.95);
+      transform: translateX(6px) scale(0.95);
       transition: opacity 0.25s ease, transform 0.25s ease;
       pointer-events: none;
     }
@@ -220,8 +274,8 @@
     .cat-bubble::after {
       content: '';
       position: absolute;
-      right: 10px;
-      bottom: -6px;
+      right: -5px;
+      bottom: 12px;
       width: 10px;
       height: 10px;
       background: #FFFFFF;
@@ -675,9 +729,14 @@
     </div>
 
     <div id="counselorSettingsCard" class="relative mb-4 hidden" style="padding-top: 34px;">
-      <div class="absolute right-3 z-0 flex items-end" style="bottom: calc(100% - 30px);">
+      <div class="absolute right-3 z-0" style="bottom: calc(100% - 34px);">
         <div id="settingsCatBubble" class="cat-bubble"></div>
-        <img src="assets/cat-chibi.png" alt="상담사 도우미 고양이" class="settings-cat" />
+        <div class="settings-cat">
+          <img src="assets/cat-chibi-bottom.png" alt="" class="cat-layer cat-legs" />
+          <img src="assets/cat-chibi-top.png" alt="상담사 도우미 고양이" class="cat-layer cat-body" />
+          <span class="cat-lid cat-lid-l"></span>
+          <span class="cat-lid cat-lid-r"></span>
+        </div>
       </div>
 
       <div class="opal-glass rounded-2xl pl-3.5 pr-2 py-2 flex items-center justify-between gap-2 relative z-10" style="background: linear-gradient(135deg, rgba(255,253,251,0.97), rgba(253,244,247,0.97));">
