@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217065919" />
+  <meta name="arcana-build" content="20261217070010" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1714,7 +1714,7 @@
           }
           let btns = '';
           if (canAct && r.status === 'waiting') {
-            btns = '<button type="button" onclick="app.callSpeaker(\'' + r.id + '\')" class="queue-act">불러들이기</button>';
+            btns = '<button type="button" onclick="app.callSpeaker(\'' + r.id + '\')" class="queue-act">상담하기</button>';
           } else if (canAct && r.status === 'called') {
             btns = '<button type="button" onclick="app.setSpeakerStatus(\'' + r.id + '\',\'done\')" class="queue-act queue-act--soft">상담 완료</button>';
           }
