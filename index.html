@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217074631" />
+  <meta name="arcana-build" content="20261217074702" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -40,6 +40,21 @@
       line-height: 1.5;
       color: #8A7C90;
       padding: 4px 2px;
+    }
+
+    #speakerQueueList .queue-chip,
+    #roomQueueList .queue-chip {
+      justify-content: flex-end;
+      text-align: right;
+    }
+
+    #speakerQueueList,
+    #roomQueueList {
+      text-align: right;
+    }
+
+    #speakerQueueAdminBar {
+      justify-content: flex-end;
     }
 
     .queue-chip {
