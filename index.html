@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217073827" />
+  <meta name="arcana-build" content="20261217074002" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -176,7 +176,7 @@
 
     .settings-cat {
       position: relative;
-      width: 84px;
+      width: 92px;
       filter: drop-shadow(0 6px 10px rgba(96, 67, 88, 0.18));
       pointer-events: none;
     }
@@ -187,56 +187,45 @@
       display: block;
     }
 
-    .cat-body {
-      transform-origin: 50% 2%;
-      animation: catSwing 4.2s ease-in-out infinite;
+    .cat-idle {
+      transform-origin: 50% 100%;
+      animation: catIdle 5.4s ease-in-out infinite;
     }
 
-    @keyframes catSwing {
-      0%, 100% { transform: rotate(-2.5deg) translateY(0); }
-      50% { transform: rotate(2.5deg) translateY(2px); }
-    }
-
-    .cat-lid {
+    .cat-talk {
       position: absolute;
-      border-radius: 48%;
-      background: #F6E4D9;
-      border-bottom: 1.4px solid #4B3A44;
+      top: 0;
+      left: 0;
       opacity: 0;
-      transform-origin: 50% 0%;
     }
 
-    .cat-lid-l {
-      left: 27.0%;
-      top: 43.0%;
-      width: 19.0%;
-      height: 7.2%;
-      animation: catBlink 5.8s ease-in-out infinite;
+    .settings-cat.is-talking .cat-idle {
+      animation: catIdle 5.4s ease-in-out infinite, catNod 1.1s ease-in-out infinite;
     }
 
-    .cat-lid-r {
-      left: 59.0%;
-      top: 43.0%;
-      width: 19.5%;
-      height: 7.2%;
-      animation: catWink 8.2s ease-in-out infinite;
+    .settings-cat.is-talking .cat-talk {
+      animation: catTalk 0.32s steps(1, end) infinite;
     }
 
-    @keyframes catBlink {
-      0%, 89%, 100% { opacity: 0; transform: scaleY(0.1); }
-      92%, 95% { opacity: 1; transform: scaleY(1); }
+    @keyframes catTalk {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
     }
 
-    @keyframes catWink {
-      0%, 33%, 45%, 91%, 100% { opacity: 0; transform: scaleY(0.1); }
-      36%, 42% { opacity: 1; transform: scaleY(1); }
-      93.5%, 95.5% { opacity: 1; transform: scaleY(1); }
+    @keyframes catIdle {
+      0%, 100% { transform: rotate(-1.4deg) translateY(0); }
+      50% { transform: rotate(1.4deg) translateY(1.5px); }
+    }
+
+    @keyframes catNod {
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -1.5px; }
     }
 
     .cat-bubble {
       position: absolute;
-      left: calc(100% - 14px);
-      bottom: 96px;
+      left: calc(100% - 16px);
+      bottom: 118px;
       width: max-content;
       max-width: 200px;
       padding: 7px 10px;
@@ -719,10 +708,9 @@
 
     <div id="counselorSettingsCard" class="relative mb-4 hidden" style="padding-top: 34px;">
       <div class="absolute left-1 z-20" style="bottom: calc(100% - 10px);">
-        <div class="settings-cat">
-          <img src="assets/cat-chibi-upper.png" alt="상담사 도우미 고양이" class="cat-layer cat-body" />
-          <span class="cat-lid cat-lid-l"></span>
-          <span class="cat-lid cat-lid-r"></span>
+        <div class="settings-cat" id="settingsCat">
+          <img src="assets/cat-chibi.png" alt="상담사 도우미 고양이" class="cat-layer cat-idle" />
+          <img src="assets/cat-chibi-talk.png" alt="" class="cat-layer cat-talk" aria-hidden="true" />
         </div>
         <div id="settingsCatBubble" class="cat-bubble"></div>
       </div>
@@ -2646,8 +2634,13 @@
           const lines = this.counselorCatLines();
           bubble.textContent = lines[Math.floor(Math.random() * lines.length)];
           bubble.classList.add('is-on');
+          const cat = document.getElementById('settingsCat');
+          if (cat) cat.classList.add('is-talking');
           clearTimeout(this._catBubbleTimer);
-          this._catBubbleTimer = setTimeout(() => bubble.classList.remove('is-on'), 4200);
+          this._catBubbleTimer = setTimeout(() => {
+            bubble.classList.remove('is-on');
+            if (cat) cat.classList.remove('is-talking');
+          }, 4200);
         };
         this._catTalkTimer = setInterval(say, 9000);
         setTimeout(say, 1800);
