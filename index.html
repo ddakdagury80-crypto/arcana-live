@@ -3464,14 +3464,17 @@
         const current = this.getCurrentUser();
         if (current) {
           document.getElementById('authScreen').classList.add('hidden');
-          document.getElementById('lobbyView').classList.remove('hidden');
-          this.renderLobby();
-          this.subscribeRoomsRealtime();
           const savedRoom = (() => {
             try { return localStorage.getItem(LAST_ROOM_KEY); } catch (err) { return null; }
           })();
-          if (savedRoom && (this.state.rooms || []).some(r => r.id === savedRoom)) {
-            this.enterRoom(savedRoom, true);
+          const canRestore = savedRoom && (this.state.rooms || []).some(r => r.id === savedRoom);
+          if (canRestore) {
+            this.subscribeRoomsRealtime();
+            await this.enterRoom(savedRoom, true);
+          } else {
+            document.getElementById('lobbyView').classList.remove('hidden');
+            this.renderLobby();
+            this.subscribeRoomsRealtime();
           }
         }
       }
