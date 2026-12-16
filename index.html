@@ -619,6 +619,9 @@
           <button type="button" onclick="app.exitRoomToLobby()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap">
             ← 로비로
           </button>
+          <button type="button" onclick="app.exitRoomToLobby(true)" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap bg-[#B76E79] text-white">
+            🚪 퇴장
+          </button>
           <div class="min-w-0">
             <h2 id="currentRoomTitle" class="text-sm sm:text-base font-bold text-[#2D2430] truncate"></h2>
             <p id="currentRoomMeta" class="text-[11px] text-[#6B5E70]"></p>
@@ -2835,12 +2838,12 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       },
 
-      async exitRoomToLobby() {
+      async exitRoomToLobby(endRoom = false) {
         const leavingRoomId = this.currentRoomId;
         const user = this.getCurrentUser();
         const leavingRoom = (this.state.rooms || []).find(r => r.id === leavingRoomId);
 
-        if (leavingRoomId && user) {
+        if (endRoom && leavingRoomId && user) {
           await this.pushChatMessage({
             sender: '시스템',
             senderRole: 'system',
@@ -2860,6 +2863,7 @@
         document.getElementById('lobbyView').classList.remove('hidden');
 
         const isHostLeaving = Boolean(
+          endRoom &&
           user &&
           (user.role === 'counselor' || user.role === 'admin') &&
           leavingRoom &&
@@ -2880,7 +2884,7 @@
               await supabaseClient.from('room_chats').delete().eq('room_id', leavingRoomId);
             } catch (err) {}
           }
-          this.toast('상담사가 퇴장하여 개설한 방이 종료되었습니다.');
+          this.toast('상담을 종료했습니다.');
         }
 
         this.renderLobby();
