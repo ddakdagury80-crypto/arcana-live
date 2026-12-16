@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217065718" />
+  <meta name="arcana-build" content="20261217065724" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -13,7 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-ivory: #FDFBF7;
@@ -106,13 +106,26 @@
       border: 1px solid rgba(183, 110, 121, 0.25);
     }
 
+    .heading-kr {
+      font-family: 'Gowun Batang', 'Noto Sans KR', serif;
+      letter-spacing: -0.015em;
+      line-height: 1.45;
+    }
+
+    .btn-kr {
+      font-family: 'Gowun Dodum', 'Noto Sans KR', sans-serif;
+      letter-spacing: -0.015em;
+    }
+
     .hidden {
       display: none !important;
     }
 
     body {
       margin: 0;
-      font-family: 'Noto Sans KR', sans-serif;
+      font-family: 'Gowun Dodum', 'Noto Sans KR', sans-serif;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
       color: var(--ink-main);
       background:
         radial-gradient(circle at 12% 10%, rgba(255, 228, 236, 0.72), transparent 45%),
@@ -391,7 +404,7 @@
           <span>1:1 프라이빗 비주얼 타로 살롱</span>
         </div>
 
-        <h1 class="text-2xl sm:text-[26px] font-bold leading-snug text-[#2D2430] mb-2 keep-all">
+        <h1 class="heading-kr text-[23px] sm:text-[27px] font-bold text-[#2D2430] mb-2 keep-all">
           당신의 운명을 비추는 오팔빛 신비
         </h1>
         <p class="font-display text-sm tracking-wider text-[#B76E79] font-semibold mb-3">
