@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218081817" />
+  <meta name="arcana-build" content="20261218085430" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1045,14 +1045,14 @@
             <div id="pinnedQuestionList" class="space-y-1.5 max-h-32 overflow-y-auto pr-0.5"></div>
           </div>
           <div id="chatLogBox" class="h-52 overflow-y-auto space-y-2 p-3 rounded-xl bg-[#FDFBF7] border border-[#B76E79]/15 mb-2.5 text-xs"></div>
-          <form onsubmit="app.sendChatMessage(event)" class="flex gap-2 mb-2">
-            <input id="chatInput" type="text" autocomplete="off" placeholder="상담사·내담자와 실시간 대화를 나눠보세요..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-xs sm:text-sm outline-none focus:border-[#B76E79]" />
-            <button type="submit" class="rose-gold-btn px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap">전송</button>
-          </form>
-          <form id="clientQuestionForm" onsubmit="app.sendClientQuestion(event)" class="flex flex-wrap sm:flex-nowrap gap-2 items-center p-2 rounded-xl bg-[#FDF4F7] border border-[#B76E79]/30">
+          <form id="clientQuestionForm" onsubmit="app.sendClientQuestion(event)" class="flex flex-wrap sm:flex-nowrap gap-2 items-center p-2 mb-2 rounded-xl bg-[#FDF4F7] border border-[#B76E79]/30">
             <label for="clientQuestionInput" class="text-[11px] font-bold text-[#964F5B] whitespace-nowrap pl-1">❓ 내 질문</label>
             <input id="clientQuestionInput" type="text" autocomplete="off" placeholder="대화 중에도 위에 계속 고정되는 내 질문을 적어 주세요" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-[#B76E79]/25 text-xs sm:text-sm outline-none focus:border-[#B76E79]" />
             <button type="submit" class="soft-pill-btn px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap">질문 올리기</button>
+          </form>
+          <form onsubmit="app.sendChatMessage(event)" class="flex gap-2">
+            <input id="chatInput" type="text" autocomplete="off" placeholder="상담사·내담자와 실시간 대화를 나눠보세요..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-xs sm:text-sm outline-none focus:border-[#B76E79]" />
+            <button type="submit" class="rose-gold-btn px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap">전송</button>
           </form>
         </div>
 

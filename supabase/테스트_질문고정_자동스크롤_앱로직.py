@@ -796,6 +796,8 @@ checks.append(("질문 입력 칸(#clientQuestionInput)과 '질문 올리기' �
 checks.append(("'내 질문' 라벨이 화면에 분명히 표시된다", "❓ 내 질문" in html))
 checks.append(("고정 패널(#pinnedQuestionBox)이 #chatLogBox 위에 있다",
                0 < html.find('id="pinnedQuestionBox"') < html.find('id="chatLogBox"')))
+checks.append(("질문 입력 칸(#clientQuestionForm)이 채팅 스크롤 영역 아래·채팅 입력 창(#chatInput) 바로 위에 있다",
+               0 < html.find('id="chatLogBox"') < html.find('id="clientQuestionForm"') < html.find('id="chatInput"')))
 
 panel_start = html.find('id="pinnedQuestionBox"')
 panel_end = html.find('id="clientQuestionForm"')
