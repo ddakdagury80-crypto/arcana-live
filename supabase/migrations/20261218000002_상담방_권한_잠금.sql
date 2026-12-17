@@ -231,10 +231,24 @@ grant execute on function public.arcana_close_room(text, text) to anon, authenti
 -- ============================================================================
 alter table public.rooms enable row level security;
 
-drop policy if exists arcana_rooms_insert on public.rooms;
+-- 이전에 어떤 이름으로 만들어 두었든, rooms 의 '만들기'·'지우기' 정책은 모두 지운다.
+-- (이름이 달라서 못 지우는 일을 막기 위해 목록을 돌면서 지운다.)
+do $$
+declare
+  r record;
+begin
+  for r in
+    select policyname
+      from pg_policies
+     where schemaname = 'public'
+       and tablename = 'rooms'
+       and cmd in ('INSERT', 'DELETE')
+  loop
+    execute format('drop policy if exists %I on public.rooms', r.policyname);
+  end loop;
+end $$;
 
-drop policy if exists arcana_rooms_delete on public.rooms;
-drop policy if exists arcana_rooms_delete_admin on public.rooms;
+-- 지우기는 관리자(대표)만 표에서 직접 가능하다. (일반 상담사는 위의 arcana_close_room 함수로만)
 create policy arcana_rooms_delete_admin on public.rooms
   for delete to authenticated
   using (public.arcana_is_admin());
@@ -258,8 +272,9 @@ select proname
    and proname in ('arcana_hash_key', 'arcana_create_room', 'arcana_close_room')
  order by proname;
 
--- 6-3. rooms 정책 — insert 정책이 없어야 하고, delete 는 관리자 정책 하나여야 한다
-select policyname, cmd, roles
+-- 6-3. rooms 정책 — insert 정책이 없어야 하고, delete 는 '관리자' 정책 하나여야 한다
+--      (qual 칸에 true 가 보이면 누구나 지울 수 있다는 뜻이니, 그런 줄이 나오면 알려 주세요)
+select policyname, cmd, roles, qual
   from pg_policies
  where schemaname = 'public'
    and tablename = 'rooms'
