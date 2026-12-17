@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 채팅 질문 고정 + 자동 스크롤 위치 보존 앱 로직 자체 점검 — python3 로 실행
+# 채팅 질문 고정(누적) + 상담사 화면 표시 + 질문 지우기 + 자동 스크롤 위치 보존 앱 로직 자체 점검
 #   사용법: python3 supabase/테스트_질문고정_자동스크롤_앱로직.py
 import json, re, sys, os
 import quickjs
@@ -79,10 +79,14 @@ var fake = {
   calls: [],
   selectRows: [],
   selectError: null,
+  deleteRows: [],
+  deleteError: null,
+  rpcResult: null,
   pgHandler: null,
   broadcastHandlers: {},
   rpc: function (name, args) {
     fake.calls.push({ kind: 'rpc', name: name, args: args });
+    if (name === 'arcana_delete_question' && fake.rpcResult) return Promise.resolve(fake.rpcResult);
     return Promise.resolve({ data: null, error: null });
   },
   channel: function (name) {
@@ -101,18 +105,29 @@ var fake = {
   removeChannel: function () { return Promise.resolve(); },
   from: function (table) {
     var q = {
-      _table: table, _op: null,
+      _table: table, _op: null, _filters: {},
       select: function (cols) { this._op = 'select'; this._cols = cols; return this; },
       order: function () { return this; },
       limit: function () { return this; },
       insert: function (rows) { fake.calls.push({ kind: 'insert', table: table, rows: rows }); return Promise.resolve({ data: null, error: null }); },
       upsert: function (rows, opts) { fake.calls.push({ kind: 'upsert', table: table, rows: rows, opts: opts }); return Promise.resolve({ data: null, error: null }); },
       update: function () { this._op = 'update'; return this; },
-      delete: function () { this._op = 'delete'; return this; },
-      eq: function () { return this; },
+      delete: function () {
+        this._op = 'delete';
+        this._del = { kind: 'delete', table: table, filters: {} };
+        fake.calls.push(this._del);
+        return this;
+      },
+      eq: function (col, val) { this._filters[col] = val; if (this._del) this._del.filters[col] = val; return this; },
       maybeSingle: function () { return Promise.resolve({ data: null, error: null }); },
       then: function (res, rej) {
-        return Promise.resolve(fake.selectError ? { data: null, error: fake.selectError } : { data: fake.selectRows, error: null }).then(res, rej);
+        var payload;
+        if (this._op === 'delete') {
+          payload = fake.deleteError ? { data: null, error: fake.deleteError } : { data: fake.deleteRows, error: null };
+        } else {
+          payload = fake.selectError ? { data: null, error: fake.selectError } : { data: fake.selectRows, error: null };
+        }
+        return Promise.resolve(payload).then(res, rej);
       }
     };
     return q;
@@ -136,6 +151,9 @@ function reset() {
   fake.calls.length = 0;
   fake.selectRows = [];
   fake.selectError = null;
+  fake.deleteRows = [];
+  fake.deleteError = null;
+  fake.rpcResult = null;
   fake.pgHandler = null;
   fake.broadcastHandlers = {};
   _store = {};
@@ -146,13 +164,28 @@ function reset() {
   app.state.users = [];
   app.state.rooms = [];
   app.currentRoomId = null;
+  app.chatChannel = null;
   app._lastChatHtml = null;
+  app._lastPinnedHtml = null;
   app._scrollToBottomNext = false;
+  app._deletedQuestionIds = null;
   app.adminUserId = null;
 }
 app.toast = function (m) { logs.push('toast:' + m); };
 function el(id) { return document.getElementById(id); }
 function box() { return document.getElementById('chatLogBox'); }
+function pinnedHtml() { return document.getElementById('pinnedQuestionList').innerHTML; }
+function pinnedLabel() { return document.getElementById('pinnedQuestionLabel').textContent; }
+function pinnedCount() { return document.getElementById('pinnedQuestionCount').textContent; }
+function deleteBtnCount() { return (pinnedHtml().match(/deletePinnedQuestion/g) || []).length; }
+// 새로고침: 화면 요소와 기억은 새로, 브라우저 저장소(localStorage)는 그대로 둔다.
+function reloadDevice() {
+  _els = {};
+  app.state.chats = {};
+  app._lastChatHtml = null;
+  app._lastPinnedHtml = null;
+  app._deletedQuestionIds = null;
+}
 function setupClientRoom() {
   app.state.users = [{ id: 'u-client', name: '내담자', role: 'client', coins: 10 }];
   app.state.currentUser = 'u-client';
@@ -170,6 +203,15 @@ function setupCounselorRoom() {
     spreads: [1, 3, 5], spreadCount: 3
   }];
   app.currentRoomId = 'room-1';
+}
+var Q1 = '11111111-1111-4111-8111-111111111101';
+var Q2 = '11111111-1111-4111-8111-111111111102';
+function twoQuestions() {
+  return [
+    { id: Q1, sender: '내담자', senderRole: 'client', msgType: 'question', text: '첫 번째 질문', time: '10:01' },
+    { id: '11111111-1111-4111-8111-111111111103', sender: '상담사', senderRole: 'counselor', msgType: 'chat', text: '대화', time: '10:02' },
+    { id: Q2, sender: '내담자', senderRole: 'client', msgType: 'question', text: '두 번째 질문', time: '10:03' }
+  ];
 }
 """
 
@@ -234,8 +276,10 @@ app.sendClientQuestion({ preventDefault: function () {} }).then(function () {
     inserts: inserts,
     chats: app.state.chats['room-1'],
     pinnedHidden: el('pinnedQuestionBox').classList.contains('hidden'),
-    pinnedText: el('pinnedQuestionText').textContent,
-    pinnedTime: el('pinnedQuestionTime').textContent,
+    pinnedHtml: pinnedHtml(),
+    pinnedCount: pinnedCount(),
+    pinnedLabel: pinnedLabel(),
+    deleteBtnCount: deleteBtnCount(),
     sentTime: app.state.chats['room-1'][app.state.chats['room-1'].length - 1].time,
     chatHtml: b.innerHTML,
     inputValue: el('clientQuestionInput').value,
@@ -244,60 +288,164 @@ app.sendClientQuestion({ preventDefault: function () {} }).then(function () {
   globalThis.__done = true;
 });
 """,
-    "가장 최근 질문 하나만 고정": r"""
+    "질문을 두 번 올리면 아래로 쌓인다": r"""
 reset();
 setupClientRoom();
-app.state.chats['room-1'] = [
-  { sender: '내담자', senderRole: 'client', msgType: 'question', text: '첫 번째 질문', time: '10:01' },
-  { sender: '상담사', senderRole: 'counselor', msgType: 'chat', text: '대화', time: '10:02' },
-  { sender: '내담자', senderRole: 'client', msgType: 'question', text: '두 번째 질문', time: '10:03' },
-  { sender: '상담사', senderRole: 'counselor', msgType: 'chat', text: '또 대화', time: '10:04' }
-];
-app.renderChat();
-var html = box().innerHTML;
-globalThis.__res = {
-  pinnedHidden: el('pinnedQuestionBox').classList.contains('hidden'),
-  pinnedText: el('pinnedQuestionText').textContent,
-  pinnedTime: el('pinnedQuestionTime').textContent,
-  questionLabelCount: (html.match(/❓ 질문/g) || []).length
-};
-""",
-    "상담사 화면: 고정 패널·질문 입력칸 숨김, 질문 올려도 안 깨짐": r"""
-reset();
-setupCounselorRoom();
 app.applyRoomRoleLayout();
-var formHiddenForStaff = el('clientQuestionForm').classList.contains('hidden');
-app.state.chats['room-1'] = [
-  { sender: '내담자', senderRole: 'client', msgType: 'question', text: '내담자 질문', time: '10:01' }
-];
-app.renderChat();
-var pinnedHiddenForStaff = el('pinnedQuestionBox').classList.contains('hidden');
-el('clientQuestionInput').value = '상담사가 남긴 질문';
+el('clientQuestionInput').value = '첫 질문입니다';
 globalThis.__done = false;
 app.sendClientQuestion({ preventDefault: function () {} }).then(function () {
-  var inserts = fake.calls.filter(function (c) { return c.kind === 'insert' && c.table === 'room_chats'; });
+  el('clientQuestionInput').value = '두 번째 질문입니다';
+  return app.sendClientQuestion({ preventDefault: function () {} });
+}).then(function () {
   globalThis.__res = {
-    formHiddenForStaff: formHiddenForStaff,
-    pinnedHiddenForStaff: pinnedHiddenForStaff,
-    inserts: inserts,
-    last: app.state.chats['room-1'][app.state.chats['room-1'].length - 1],
-    pinnedStillHidden: el('pinnedQuestionBox').classList.contains('hidden')
+    pinnedHidden: el('pinnedQuestionBox').classList.contains('hidden'),
+    pinnedHtml: pinnedHtml(),
+    pinnedCount: pinnedCount(),
+    firstPos: pinnedHtml().indexOf('첫 질문입니다'),
+    secondPos: pinnedHtml().indexOf('두 번째 질문입니다'),
+    chats: app.state.chats['room-1'].length,
+    saved: localStorage.getItem('arcana_room_chat_sync_v1_room-1')
   };
   globalThis.__done = true;
 });
 """,
-    "저장된 채팅에서 최신 질문 복원(pullSavedChatsOnly)": r"""
+    "새로고침해도 쌓인 질문 두 개가 그대로": r"""
+reset();
+setupClientRoom();
+app.applyRoomRoleLayout();
+el('clientQuestionInput').value = '첫 질문입니다';
+globalThis.__done = false;
+app.sendClientQuestion({ preventDefault: function () {} }).then(function () {
+  el('clientQuestionInput').value = '두 번째 질문입니다';
+  return app.sendClientQuestion({ preventDefault: function () {} });
+}).then(function () {
+  reloadDevice();
+  setupClientRoom();
+  app.applyRoomRoleLayout();
+  app.pullSavedChatsOnly('room-1');
+  globalThis.__res = {
+    pinnedHidden: el('pinnedQuestionBox').classList.contains('hidden'),
+    pinnedHtml: pinnedHtml(),
+    pinnedCount: pinnedCount(),
+    firstPos: pinnedHtml().indexOf('첫 질문입니다'),
+    secondPos: pinnedHtml().indexOf('두 번째 질문입니다'),
+    chatCount: (app.state.chats['room-1'] || []).length
+  };
+  globalThis.__done = true;
+});
+""",
+    "상담사 화면: 고정 질문이 보이고 질문 입력 칸은 숨김": r"""
+reset();
+setupCounselorRoom();
+app.applyRoomRoleLayout();
+var formHiddenForStaff = el('clientQuestionForm').classList.contains('hidden');
+app.state.chats['room-1'] = twoQuestions();
+app.renderChat();
+globalThis.__res = {
+  formHiddenForStaff: formHiddenForStaff,
+  pinnedHidden: el('pinnedQuestionBox').classList.contains('hidden'),
+  pinnedHtml: pinnedHtml(),
+  pinnedCount: pinnedCount(),
+  pinnedLabel: pinnedLabel(),
+  deleteBtnCount: deleteBtnCount(),
+  chatHtml: box().innerHTML
+};
+""",
+    "상담사가 질문을 지운다(서버 함수 성공)": r"""
+reset();
+setupCounselorRoom();
+app.state.chats['room-1'] = twoQuestions();
+localStorage.setItem('arcana_room_chat_sync_v1_room-1', JSON.stringify(app.state.chats['room-1']));
+app.renderChat();
+var beforeHtml = pinnedHtml();
+var beforeCount = pinnedCount();
+fake.rpcResult = { data: { ok: true, removed: 1 }, error: null };
+globalThis.__done = false;
+app.deletePinnedQuestion(Q2).then(function () {
+  var rpcCalls = fake.calls.filter(function (c) { return c.kind === 'rpc' && c.name === 'arcana_delete_question'; });
+  var saved = localStorage.getItem('arcana_room_chat_sync_v1_room-1');
+  globalThis.__res = {
+    beforeHtml: beforeHtml,
+    beforeCount: beforeCount,
+    rpcCalls: rpcCalls,
+    deleteCalls: fake.calls.filter(function (c) { return c.kind === 'delete'; }),
+    pinnedHidden: el('pinnedQuestionBox').classList.contains('hidden'),
+    pinnedHtml: pinnedHtml(),
+    pinnedCount: pinnedCount(),
+    chatTexts: (app.state.chats['room-1'] || []).map(function (m) { return m.text; }),
+    savedTexts: JSON.parse(saved || '[]').map(function (m) { return m.text; }),
+    chatHtml: box().innerHTML,
+    logs: logs
+  };
+  globalThis.__done = true;
+});
+""",
+    "서버 삭제가 막혀도 이 기기에서는 지워진다": r"""
+reset();
+setupCounselorRoom();
+app.state.chats['room-1'] = twoQuestions();
+localStorage.setItem('arcana_room_chat_sync_v1_room-1', JSON.stringify(app.state.chats['room-1']));
+app.renderChat();
+fake.rpcResult = null;
+fake.deleteRows = [];
+globalThis.__done = false;
+app.deletePinnedQuestion(Q2).then(function () {
+  var firstPass = {
+    pinnedHtml: pinnedHtml(),
+    hidden: el('pinnedQuestionBox').classList.contains('hidden'),
+    deleteCalls: fake.calls.filter(function (c) { return c.kind === 'delete'; }),
+    logs: logs.slice()
+  };
+  // 650ms 동기화가 서버에서 같은 질문을 다시 불러와도 되살아나면 안 된다.
+  fake.selectRows = [
+    { id: Q1, sender: '내담자', sender_role: 'client', msg_type: 'question', text: '첫 번째 질문', time_label: '10:01', created_at: '2026-12-18T01:01:00Z' },
+    { id: Q2, sender: '내담자', sender_role: 'client', msg_type: 'question', text: '두 번째 질문', time_label: '10:03', created_at: '2026-12-18T01:03:00Z' }
+  ];
+  return app.loadRoomChatsFromCloud().then(function () { return firstPass; });
+}).then(function (firstPass) {
+  globalThis.__res = {
+    firstPass: firstPass,
+    afterSyncPinnedHtml: pinnedHtml(),
+    afterSyncCount: pinnedCount(),
+    chatTexts: (app.state.chats['room-1'] || []).map(function (m) { return m.text; })
+  };
+  globalThis.__done = true;
+});
+""",
+    "내담자 화면: 실시간 삭제 알림이 오면 고정 질문에서도 사라진다": r"""
+reset();
+setupClientRoom();
+localStorage.setItem('arcana_room_chat_sync_v1_room-1', JSON.stringify(twoQuestions()));
+globalThis.__done = false;
+app.enterRoom('room-1', true).then(function () {
+  var beforeHtml = pinnedHtml();
+  var handler = fake.broadcastHandlers['question_delete'];
+  if (typeof handler === 'function') handler({ payload: { id: Q2 } });
+  globalThis.__res = {
+    handlerReady: typeof handler === 'function',
+    beforeHtml: beforeHtml,
+    pinnedHtml: pinnedHtml(),
+    pinnedCount: pinnedCount(),
+    chatHtml: box().innerHTML,
+    deleteBtnCount: deleteBtnCount()
+  };
+  globalThis.__done = true;
+});
+""",
+    "저장된 채팅에서 질문 복원(pullSavedChatsOnly)": r"""
 reset();
 setupClientRoom();
 localStorage.setItem('arcana_room_chat_sync_v1_room-1', JSON.stringify([
-  { sender: '내담자', senderRole: 'client', msgType: 'question', text: '저장된 옛 질문', time: '09:50' },
+  { id: Q1, sender: '내담자', senderRole: 'client', msgType: 'question', text: '저장된 옛 질문', time: '09:50' },
   { sender: '상담사', senderRole: 'counselor', msgType: 'chat', text: '대화', time: '09:55' },
-  { sender: '내담자', senderRole: 'client', msgType: 'question', text: '저장된 최신 질문', time: '09:59' }
+  { id: Q2, sender: '내담자', senderRole: 'client', msgType: 'question', text: '저장된 최신 질문', time: '09:59' }
 ]));
 app.pullSavedChatsOnly('room-1');
 globalThis.__res = {
   pinnedHidden: el('pinnedQuestionBox').classList.contains('hidden'),
-  pinnedText: el('pinnedQuestionText').textContent,
+  pinnedHtml: pinnedHtml(),
+  pinnedCount: pinnedCount(),
   chatCount: (app.state.chats['room-1'] || []).length
 };
 """,
@@ -305,7 +453,7 @@ globalThis.__res = {
 reset();
 setupClientRoom();
 localStorage.setItem('arcana_room_chat_sync_v1_room-1', JSON.stringify([
-  { sender: '내담자', senderRole: 'client', msgType: 'question', text: '다시 입장해도 보여야 할 질문', time: '09:59' },
+  { id: Q1, sender: '내담자', senderRole: 'client', msgType: 'question', text: '다시 입장해도 보여야 할 질문', time: '09:59' },
   { sender: '상담사', senderRole: 'counselor', msgType: 'chat', text: '환영합니다', time: '10:00' }
 ]));
 var b = box();
@@ -314,7 +462,7 @@ globalThis.__done = false;
 app.enterRoom('room-1', true).then(function () {
   globalThis.__res = {
     pinnedHidden: el('pinnedQuestionBox').classList.contains('hidden'),
-    pinnedText: el('pinnedQuestionText').textContent,
+    pinnedHtml: pinnedHtml(),
     scrollTop: b.scrollTop,
     handlerReady: typeof fake.pgHandler === 'function'
   };
@@ -336,7 +484,7 @@ app.enterRoom('room-1', true).then(function () {
   });
   globalThis.__res = {
     pinnedHidden: el('pinnedQuestionBox').classList.contains('hidden'),
-    pinnedText: el('pinnedQuestionText').textContent,
+    pinnedHtml: pinnedHtml(),
     chatHtml: box().innerHTML,
     chatCount: (app.state.chats['room-1'] || []).length
   };
@@ -355,8 +503,10 @@ globalThis.__done = false;
 app.loadRoomChatsFromCloud().then(function () {
   globalThis.__res = {
     pinnedHidden: el('pinnedQuestionBox').classList.contains('hidden'),
-    pinnedText: el('pinnedQuestionText').textContent,
-    pinnedTime: el('pinnedQuestionTime').textContent,
+    pinnedHtml: pinnedHtml(),
+    pinnedCount: pinnedCount(),
+    firstPos: pinnedHtml().indexOf('서버의 첫 질문'),
+    secondPos: pinnedHtml().indexOf('서버의 최신 질문'),
     chatCount: (app.state.chats['room-1'] || []).length
   };
   globalThis.__done = true;
@@ -412,47 +562,108 @@ checks.append(("room_chats에 msg_type=question으로 저장", len(ins) == 1 and
                and row.get("sender") == "내담자" and row.get("sender_role") == "client"
                and row.get("room_id") == "room-1", row))
 checks.append(("상태 채팅에 질문이 남는다", bool(d) and any(m.get("msgType") == "question" for m in d["chats"]), d))
+checks.append(("내담자 화면 고정 패널 라벨은 '📌 고정된 내 질문'",
+               bool(d) and d["pinnedLabel"] == "📌 고정된 내 질문", d.get("pinnedLabel") if d else None))
 checks.append(("고정 패널이 보이고 질문 내용·시간이 표시된다",
-               bool(d) and d["pinnedHidden"] is False and d["pinnedText"] == "그 사람은 지금 나를 어떻게 생각하고 있을까요?" and d["pinnedTime"] == d["sentTime"] and bool(d["sentTime"]),
+               bool(d) and d["pinnedHidden"] is False
+               and "그 사람은 지금 나를 어떻게 생각하고 있을까요?" in d["pinnedHtml"]
+               and d["sentTime"] and d["sentTime"] in d["pinnedHtml"] and d["pinnedCount"] == "1개",
                d))
+checks.append(("내담자 화면에는 질문 지우기 버튼이 없다", bool(d) and d["deleteBtnCount"] == 0, d))
 checks.append(("채팅 기록에 '❓ 질문' 강조 블록으로 그려진다",
                bool(d) and "❓ 질문" in d["chatHtml"] and "그 사람은 지금 나를 어떻게 생각하고 있을까요?" in d["chatHtml"]
                and "border-2 border-[#B76E79]" in d["chatHtml"], d.get("chatHtml") if d else None))
 checks.append(("질문 올리면 입력 칸이 비워진다", bool(d) and d["inputValue"] == "", d))
 checks.append(("질문 올리면 맨 아래로 내려간다", bool(d) and d["scrollTop"] == 800, d))
 
-e = res["가장 최근 질문 하나만 고정"]
-checks.append(("고정 패널에는 가장 최근 질문 하나만", bool(e) and e["pinnedHidden"] is False
-               and e["pinnedText"] == "두 번째 질문" and e["pinnedTime"] == "10:03", e))
-checks.append(("질문 두 개가 각각 강조 블록으로 그려진다", bool(e) and e["questionLabelCount"] == 2, e))
+e = res["질문을 두 번 올리면 아래로 쌓인다"]
+checks.append(("질문을 두 번 올리면 고정 패널에 2개가 보인다",
+               bool(e) and e["pinnedHidden"] is False and e["pinnedCount"] == "2개"
+               and "첫 질문입니다" in e["pinnedHtml"] and "두 번째 질문입니다" in e["pinnedHtml"], e))
+checks.append(("먼저 올린 질문이 위, 새 질문이 아래로 붙는다",
+               bool(e) and 0 <= e["firstPos"] < e["secondPos"], e))
+checks.append(("두 질문 모두 채팅 상태와 브라우저 저장소에 남는다",
+               bool(e) and e["chats"] == 2 and "두 번째 질문입니다" in (e["saved"] or ""), e))
 
-f = res["상담사 화면: 고정 패널·질문 입력칸 숨김, 질문 올려도 안 깨짐"]
-fins = (f or {}).get("inserts") or []
-frow = fins[0]["rows"][0] if fins and fins[0].get("rows") else {}
+e2 = res["새로고침해도 쌓인 질문 두 개가 그대로"]
+checks.append(("새로고침 뒤에도 질문 2개가 같은 순서로 복원된다",
+               bool(e2) and e2["pinnedHidden"] is False and e2["pinnedCount"] == "2개"
+               and 0 <= e2["firstPos"] < e2["secondPos"], e2))
+checks.append(("새로고침 뒤 채팅 기록에도 두 질문이 남아 있다", bool(e2) and e2["chatCount"] == 2, e2))
+
+f = res["상담사 화면: 고정 질문이 보이고 질문 입력 칸은 숨김"]
 checks.append(("상담사 화면에서 질문 입력 칸 숨김", bool(f) and f["formHiddenForStaff"] is True, f))
-checks.append(("상담사 화면에서 고정 패널 숨김", bool(f) and f["pinnedHiddenForStaff"] is True and f["pinnedStillHidden"] is True, f))
-checks.append(("상담사가 질문을 올려도 오류 없이 question으로 저장",
-               bool(f) and len(fins) == 1 and frow.get("msg_type") == "question" and frow.get("sender_role") == "counselor"
-               and f["last"].get("msgType") == "question", f))
+checks.append(("상담사 화면에서도 고정 패널이 보인다", bool(f) and f["pinnedHidden"] is False, f))
+checks.append(("상담사 화면 라벨은 '📌 고정된 질문'", bool(f) and f["pinnedLabel"] == "📌 고정된 질문", f.get("pinnedLabel") if f else None))
+checks.append(("상담사 화면에도 질문 2개가 순서대로 보인다",
+               bool(f) and f["pinnedCount"] == "2개"
+               and 0 <= f["pinnedHtml"].find("첫 번째 질문") < f["pinnedHtml"].find("두 번째 질문"), f))
+checks.append(("상담사 화면 질문마다 지우기 버튼이 있다", bool(f) and f["deleteBtnCount"] == 2, f))
+checks.append(("상담사 화면 채팅 기록에 '❓ 질문' 강조 블록 유지", bool(f) and "❓ 질문" in f["chatHtml"], f))
 
-g = res["저장된 채팅에서 최신 질문 복원(pullSavedChatsOnly)"]
-checks.append(("저장된 채팅에서 최신 질문이 고정 패널에 복원", bool(g) and g["pinnedHidden"] is False
-               and g["pinnedText"] == "저장된 최신 질문" and g["chatCount"] == 3, g))
+g = res["상담사가 질문을 지운다(서버 함수 성공)"]
+gcalls = (g or {}).get("rpcCalls") or []
+gargs = gcalls[0]["args"] if gcalls else {}
+gdel = (g or {}).get("deleteCalls") or []
+checks.append(("지우기 전에는 질문 2개가 보인다", bool(g) and g["beforeCount"] == "2개"
+               and "두 번째 질문" in g["beforeHtml"], g.get("beforeHtml") if g else None))
+checks.append(("서버 함수 arcana_delete_question 을 방·질문 id 로 부른다",
+               len(gcalls) == 1 and gargs.get("p_room_id") == "room-1" and gargs.get("p_question_id") == "11111111-1111-4111-8111-111111111102",
+               gargs))
+checks.append(("서버 함수가 성공하면 표 직접 삭제는 하지 않는다", bool(g) and len(gdel) == 0, gdel))
+checks.append(("지운 질문은 고정 패널에서 빠진다",
+               bool(g) and g["pinnedCount"] == "1개" and "두 번째 질문" not in g["pinnedHtml"]
+               and "첫 번째 질문" in g["pinnedHtml"], g))
+checks.append(("지운 질문은 채팅 상태·브라우저 저장소에서도 빠진다",
+               bool(g) and "두 번째 질문" not in g["chatTexts"] and "두 번째 질문" not in g["savedTexts"], g))
+checks.append(("지운 질문은 채팅 기록에서도 사라진다", bool(g) and "두 번째 질문" not in g["chatHtml"], g))
+checks.append(("지우면 '질문을 지웠습니다.' 안내가 뜬다",
+               bool(g) and any("질문을 지웠습니다" in x for x in g["logs"]), g.get("logs") if g else None))
 
-h = res["방 새로 입장(enterRoom): 최신 질문 복원·맨 아래 스크롤"]
-checks.append(("enterRoom 후 고정 패널에 최신 질문 표시", bool(h) and h["pinnedHidden"] is False
-               and h["pinnedText"] == "다시 입장해도 보여야 할 질문", h))
-checks.append(("enterRoom 후 맨 아래 근처였으면 맨 아래로", bool(h) and h["scrollTop"] == 400, h))
-checks.append(("실시간 구독 핸들러 등록", bool(h) and h["handlerReady"] is True, h))
+h = res["서버 삭제가 막혀도 이 기기에서는 지워진다"]
+hp = (h or {}).get("firstPass") or {}
+hdel = hp.get("deleteCalls") or []
+hfilter = hdel[0]["filters"] if hdel else {}
+checks.append(("서버 함수가 없으면 표에서 직접 지우기를 시도한다",
+               len(hdel) == 1 and hdel[0]["table"] == "room_chats"
+               and hfilter.get("id") == "11111111-1111-4111-8111-111111111102"
+               and hfilter.get("room_id") == "room-1", hdel))
+checks.append(("서버가 막혀도 이 기기에서는 그 질문만 지워진다",
+               bool(h) and "두 번째 질문" not in (hp.get("pinnedHtml") or "")
+               and "첫 번째 질문" in (hp.get("pinnedHtml") or ""), hp))
+checks.append(("서버가 막히면 정직하게 안내한다",
+               any("이 기기에서만 지워졌습니다" in x for x in (hp.get("logs") or [])), hp.get("logs")))
+checks.append(("동기화가 서버에서 다시 불러와도 지운 질문은 되살아나지 않는다",
+               bool(h) and "두 번째 질문" not in h["afterSyncPinnedHtml"]
+               and "두 번째 질문" not in h["chatTexts"] and h["afterSyncCount"] == "1개", h))
 
-i = res["실시간 새 질문 수신(subscribeChatRealtime)"]
-checks.append(("실시간으로 질문이 오면 고정 패널 갱신", bool(i) and i["pinnedHidden"] is False
-               and i["pinnedText"] == "실시간으로 올라온 질문" and i["chatCount"] == 1, i))
-checks.append(("실시간 질문도 채팅 기록에 강조 블록으로 표시", bool(i) and "❓ 질문" in i["chatHtml"] and "실시간으로 올라온 질문" in i["chatHtml"], i))
+i2 = res["내담자 화면: 실시간 삭제 알림이 오면 고정 질문에서도 사라진다"]
+checks.append(("실시간 삭제 알림 핸들러가 등록된다", bool(i2) and i2["handlerReady"] is True, i2))
+checks.append(("내담자 화면에서도 지운 질문이 고정 패널에서 사라진다",
+               bool(i2) and "두 번째 질문" not in i2["pinnedHtml"] and "첫 번째 질문" in i2["pinnedHtml"]
+               and i2["pinnedCount"] == "1개", i2))
+checks.append(("내담자 채팅 기록에서도 지운 질문이 사라진다", bool(i2) and "두 번째 질문" not in i2["chatHtml"], i2))
+checks.append(("삭제 알림을 받아도 내담자 화면에 지우기 버튼은 생기지 않는다", bool(i2) and i2["deleteBtnCount"] == 0, i2))
 
-j = res["서버 채팅 불러오기(loadRoomChatsFromCloud) 질문 반영"]
-checks.append(("서버에서 불러온 최신 질문이 고정 패널에 표시", bool(j) and j["pinnedHidden"] is False
-               and j["pinnedText"] == "서버의 최신 질문" and j["pinnedTime"] == "10:12" and j["chatCount"] == 3, j))
+j = res["저장된 채팅에서 질문 복원(pullSavedChatsOnly)"]
+checks.append(("저장된 채팅에서 질문 2개가 순서대로 복원", bool(j) and j["pinnedHidden"] is False
+               and j["pinnedCount"] == "2개" and "저장된 옛 질문" in j["pinnedHtml"]
+               and "저장된 최신 질문" in j["pinnedHtml"] and j["chatCount"] == 3, j))
+
+k = res["방 새로 입장(enterRoom): 최신 질문 복원·맨 아래 스크롤"]
+checks.append(("enterRoom 후 고정 패널에 저장된 질문 표시", bool(k) and k["pinnedHidden"] is False
+               and "다시 입장해도 보여야 할 질문" in k["pinnedHtml"], k))
+checks.append(("enterRoom 후 맨 아래 근처였으면 맨 아래로", bool(k) and k["scrollTop"] == 400, k))
+checks.append(("실시간 구독 핸들러 등록", bool(k) and k["handlerReady"] is True, k))
+
+l = res["실시간 새 질문 수신(subscribeChatRealtime)"]
+checks.append(("실시간으로 질문이 오면 고정 패널 갱신", bool(l) and l["pinnedHidden"] is False
+               and "실시간으로 올라온 질문" in l["pinnedHtml"] and l["chatCount"] == 1, l))
+checks.append(("실시간 질문도 채팅 기록에 강조 블록으로 표시", bool(l) and "❓ 질문" in l["chatHtml"] and "실시간으로 올라온 질문" in l["chatHtml"], l))
+
+m = res["서버 채팅 불러오기(loadRoomChatsFromCloud) 질문 반영"]
+checks.append(("서버에서 불러온 질문이 모두 고정 패널에 순서대로 표시", bool(m) and m["pinnedHidden"] is False
+               and m["pinnedCount"] == "2개" and 0 <= m["firstPos"] < m["secondPos"] and m["chatCount"] == 3, m))
 
 # HTML 구조 정적 점검 (한국어 라벨·위치·기존 톤)
 checks.append(("질문 입력 칸(#clientQuestionInput)과 '질문 올리기' 버튼이 따로 있다",
@@ -460,11 +671,18 @@ checks.append(("질문 입력 칸(#clientQuestionInput)과 '질문 올리기' �
 checks.append(("'내 질문' 라벨이 화면에 분명히 표시된다", "❓ 내 질문" in html))
 checks.append(("고정 패널(#pinnedQuestionBox)이 #chatLogBox 위에 있다",
                0 < html.find('id="pinnedQuestionBox"') < html.find('id="chatLogBox"')))
+
+panel_start = html.find('id="pinnedQuestionBox"')
+panel_end = html.find('id="clientQuestionForm"')
+panel_html = html[panel_start:panel_end]
 checks.append(("고정 패널은 채팅 스크롤 영역(#chatLogBox) 밖에 있다",
-               html.find('</div>', html.find('id="pinnedQuestionBox"')) < html.find('id="chatLogBox"')))
-checks.append(("기존 오팔·로즈골드 색상 톤·keep-all 사용",
-               "#FDF4F7" in html[html.find('id="pinnedQuestionBox"'):html.find('id="clientQuestionForm"') + 1200]
-               and "keep-all" in html[html.find('id="pinnedQuestionBox"'):html.find('id="pinnedQuestionBox"') + 400]))
+               panel_end > 0 and html.find('</div>', html.find('id="pinnedQuestionBox"')) < html.find('id="chatLogBox"')))
+checks.append(("고정 패널 목록은 높이 제한(max-h-32)과 스크롤(overflow-y-auto)을 갖는다",
+               'id="pinnedQuestionList"' in panel_html and 'max-h-32' in panel_html and 'overflow-y-auto' in panel_html))
+checks.append(("기존 오팔·로즈골드 색상 톤·keep-all 유지",
+               "#FDF4F7" in panel_html and "keep-all" in panel_html))
+checks.append(("고정 패널 안에 상담사 전용 지우기 버튼 코드가 있다",
+               "deletePinnedQuestion" in html and "이 질문 지우기" in html))
 
 fails = 0
 for name, ok, *rest in checks:
