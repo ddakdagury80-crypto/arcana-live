@@ -220,6 +220,8 @@ end;
 $$;
 
 revoke all on function public.arcana_queue_set_status(uuid, text, text, text, text) from public;
+-- 익명 키(로그인 없는 손남)에게는 실행 권한도 주지 않는다. (기본 설정이 anon 에게도 주기 때문에 따로 회수)
+revoke execute on function public.arcana_queue_set_status(uuid, text, text, text, text) from anon;
 grant execute on function public.arcana_queue_set_status(uuid, text, text, text, text) to authenticated;
 
 
