@@ -102,8 +102,8 @@ select column_name, data_type, is_nullable, column_default
    and table_name = 'app_settings'
  order by ordinal_position;
 
--- 3-2. RLS 가 켜졌는지 (rowsecurity 가 true 여야 함)
-select relname, rowsecurity
+-- 3-2. RLS 가 켜졌는지 (relrowsecurity 가 true 여야 함)
+select relname, relrelrowsecurity
   from pg_class
  where oid = 'public.app_settings'::regclass;
 
