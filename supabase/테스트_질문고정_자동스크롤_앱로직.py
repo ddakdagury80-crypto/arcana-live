@@ -491,6 +491,96 @@ app.enterRoom('room-1', true).then(function () {
   globalThis.__done = true;
 });
 """,
+    "내담자 화면: 상담사가 서버에서 지운 질문은 동기화 때 사라진다": r"""
+reset();
+setupClientRoom();
+app.applyRoomRoleLayout();
+app.state.chats['room-1'] = twoQuestions();
+localStorage.setItem('arcana_room_chat_sync_v1_room-1', JSON.stringify(app.state.chats['room-1']));
+app.renderChat();
+var beforePinned = pinnedHtml();
+var beforeCount = pinnedCount();
+// 상담사가 서버(room_chats)에서 두 번째 질문을 지웠다. 서버에는 첫 질문과 대화만 남았다.
+fake.selectRows = [
+  { id: Q1, sender: '내담자', sender_role: 'client', msg_type: 'question', text: '첫 번째 질문', time_label: '10:01', created_at: '2026-12-18T01:01:00Z' },
+  { id: '11111111-1111-4111-8111-111111111103', sender: '상담사', sender_role: 'counselor', msg_type: 'chat', text: '대화', time_label: '10:02', created_at: '2026-12-18T01:02:00Z' }
+];
+globalThis.__done = false;
+app.loadRoomChatsFromCloud().then(function () {
+  globalThis.__res = {
+    beforePinned: beforePinned,
+    beforeCount: beforeCount,
+    pinnedHidden: el('pinnedQuestionBox').classList.contains('hidden'),
+    pinnedHtml: pinnedHtml(),
+    pinnedCount: pinnedCount(),
+    chatTexts: (app.state.chats['room-1'] || []).map(function (m) { return m.text; }),
+    savedTexts: JSON.parse(localStorage.getItem('arcana_room_chat_sync_v1_room-1') || '[]').map(function (m) { return m.text; }),
+    chatHtml: box().innerHTML,
+    deleteBtnCount: deleteBtnCount()
+  };
+  globalThis.__done = true;
+});
+""",
+    "서버가 빈 목록을 돌려주면 남은 질문이 모두 사라진다": r"""
+reset();
+setupClientRoom();
+app.applyRoomRoleLayout();
+localStorage.setItem('arcana_room_chat_sync_v1_room-1', JSON.stringify(twoQuestions()));
+app.pullSavedChatsOnly('room-1');
+var beforeCount = pinnedCount();
+var beforePinned = pinnedHtml();
+// 방의 질문이 전부 지워져 서버가 0줄([])을 돌려준다.
+fake.selectRows = [];
+globalThis.__done = false;
+app.loadRoomChatsFromCloud().then(function () {
+  globalThis.__res = {
+    beforePinned: beforePinned,
+    beforeCount: beforeCount,
+    pinnedHidden: el('pinnedQuestionBox').classList.contains('hidden'),
+    pinnedHtml: pinnedHtml(),
+    pinnedCount: pinnedCount(),
+    chatTexts: (app.state.chats['room-1'] || []).map(function (m) { return m.text; }),
+    savedTexts: JSON.parse(localStorage.getItem('arcana_room_chat_sync_v1_room-1') || '[]').map(function (m) { return m.text; }),
+    chatHtml: box().innerHTML
+  };
+  globalThis.__done = true;
+});
+""",
+    "방금 올린 질문은 서버 응답 전까지 잠시 유지된다": r"""
+reset();
+setupClientRoom();
+app.applyRoomRoleLayout();
+el('clientQuestionInput').value = '방금 올린 질문';
+var nowStart = Date.now();
+globalThis.__done = false;
+app.sendClientQuestion({ preventDefault: function () {} }).then(function () {
+  var list = app.state.chats['room-1'] || [];
+  var sent = list[list.length - 1];
+  var pendingUntilInFuture = Boolean(sent && sent._localPendingUntil && sent._localPendingUntil > nowStart);
+  fake.selectRows = [];  // 서버 목록에는 아직 이 질문이 안 보인다.
+  return app.loadRoomChatsFromCloud().then(function () {
+    var keptAfterSync = (app.state.chats['room-1'] || []).some(function (m) { return m.text === '방금 올린 질문'; });
+    var pinnedAfterSync = pinnedHtml();
+    var countAfterSync = pinnedCount();
+    // 보호 시간이 지나고 서버에도 없으면 그때는 정리된다.
+    (app.state.chats['room-1'] || []).forEach(function (m) {
+      if (m.text === '방금 올린 질문') m._localPendingUntil = Date.now() - 1;
+    });
+    return app.loadRoomChatsFromCloud().then(function () {
+      globalThis.__res = {
+        pendingUntilInFuture: pendingUntilInFuture,
+        keptAfterSync: keptAfterSync,
+        pinnedAfterSync: pinnedAfterSync,
+        countAfterSync: countAfterSync,
+        goneAfterExpiry: !(app.state.chats['room-1'] || []).some(function (m) { return m.text === '방금 올린 질문'; }),
+        pinnedHiddenAfterExpiry: el('pinnedQuestionBox').classList.contains('hidden'),
+        pinnedHtmlAfterExpiry: pinnedHtml()
+      };
+      globalThis.__done = true;
+    });
+  });
+});
+""",
     "서버 채팅 불러오기(loadRoomChatsFromCloud) 질문 반영": r"""
 reset();
 setupClientRoom();
@@ -665,6 +755,38 @@ m = res["서버 채팅 불러오기(loadRoomChatsFromCloud) 질문 반영"]
 checks.append(("서버에서 불러온 질문이 모두 고정 패널에 순서대로 표시", bool(m) and m["pinnedHidden"] is False
                and m["pinnedCount"] == "2개" and 0 <= m["firstPos"] < m["secondPos"] and m["chatCount"] == 3, m))
 
+n = res["내담자 화면: 상담사가 서버에서 지운 질문은 동기화 때 사라진다"]
+checks.append(("동기화 전에는 기기에 남은 질문 2개가 보인다", bool(n) and n["beforeCount"] == "2개"
+               and "두 번째 질문" in n["beforePinned"], n.get("beforePinned") if n else None))
+checks.append(("서버에서 사라진 질문은 내담자 고정 목록에서도 사라진다",
+               bool(n) and n["pinnedCount"] == "1개" and "두 번째 질문" not in n["pinnedHtml"]
+               and "첫 번째 질문" in n["pinnedHtml"], n))
+checks.append(("서버에서 사라진 질문은 내담자 상태·브라우저 저장소에서도 빠진다",
+               bool(n) and "두 번째 질문" not in n["chatTexts"] and "두 번째 질문" not in n["savedTexts"]
+               and "첫 번째 질문" in n["chatTexts"], n))
+checks.append(("서버에서 사라진 질문은 내담자 채팅 기록에서도 사라진다",
+               bool(n) and "두 번째 질문" not in n["chatHtml"], n.get("chatHtml") if n else None))
+checks.append(("동기화로 질문이 빠져도 내담자 화면에 지우기 버튼은 생기지 않는다",
+               bool(n) and n["deleteBtnCount"] == 0, n))
+
+o = res["서버가 빈 목록을 돌려주면 남은 질문이 모두 사라진다"]
+checks.append(("동기화 전에는 저장된 질문 2개가 보인다", bool(o) and o["beforeCount"] == "2개", o.get("beforePinned") if o else None))
+checks.append(("서버가 0줄을 돌려주면 고정 패널이 숨는다",
+               bool(o) and o["pinnedHidden"] is True and o["pinnedHtml"] == "" and o["pinnedCount"] == "", o))
+checks.append(("서버가 0줄을 돌려주면 질문은 상태·브라우저 저장소에서도 모두 사라진다",
+               bool(o) and not any(t in ("첫 번째 질문", "두 번째 질문") for t in o["chatTexts"])
+               and not any(t in ("첫 번째 질문", "두 번째 질문") for t in o["savedTexts"]), o))
+checks.append(("질문이 아닌 대화 기록은 남는다", bool(o) and "대화" in o["chatTexts"], o))
+
+p = res["방금 올린 질문은 서버 응답 전까지 잠시 유지된다"]
+checks.append(("방금 올린 질문에 보호 시간이 붙는다", bool(p) and p["pendingUntilInFuture"] is True, p))
+checks.append(("서버 목록에 아직 없어도 방금 올린 질문은 잠시 유지된다",
+               bool(p) and p["keptAfterSync"] is True and "방금 올린 질문" in p["pinnedAfterSync"]
+               and p["countAfterSync"] == "1개", p))
+checks.append(("보호 시간이 지나고 서버에도 없으면 그때는 정리된다",
+               bool(p) and p["goneAfterExpiry"] is True and p["pinnedHiddenAfterExpiry"] is True
+               and "방금 올린 질문" not in p["pinnedHtmlAfterExpiry"], p))
+
 # HTML 구조 정적 점검 (한국어 라벨·위치·기존 톤)
 checks.append(("질문 입력 칸(#clientQuestionInput)과 '질문 올리기' 버튼이 따로 있다",
                'id="clientQuestionInput"' in html and "질문 올리기" in html and 'id="clientQuestionForm"' in html))
@@ -683,6 +805,9 @@ checks.append(("기존 오팔·로즈골드 색상 톤·keep-all 유지",
                "#FDF4F7" in panel_html and "keep-all" in panel_html))
 checks.append(("고정 패널 안에 상담사 전용 지우기 버튼 코드가 있다",
                "deletePinnedQuestion" in html and "이 질문 지우기" in html))
+checks.append(("서버 목록은 최신 150줄을 받아 오래된 순으로 다시 세운다",
+               ".order('created_at', { ascending: false })" in html
+               and "localeCompare" in html and "data" in html))
 
 fails = 0
 for name, ok, *rest in checks:
