@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218071114" />
+  <meta name="arcana-build" content="20261218072004" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2448,14 +2448,52 @@
         return false;
       },
 
-      saveDepositAccount() {
+      // 입금 계좌 안내를 서버(app_settings 표)에서 읽어 이 기기에도 반영한다.
+      // 표가 아직 없거나 오프라인이면 조용히 로컬 값을 유지하고 에러를 내지 않는다.
+      async loadDepositAccountFromCloud() {
+        if (!supabaseClient) return false;
+        try {
+          const { data, error } = await supabaseClient
+            .from('app_settings')
+            .select('value')
+            .eq('key', 'deposit_account_info')
+            .maybeSingle();
+          if (error) return false;
+          if (data && typeof data.value === 'string') {
+            this.state.depositAccountInfo = data.value;
+            this.save();
+            this.renderDepositAccountDisplay();
+            return true;
+          }
+          return false;
+        } catch (err) {
+          return false;
+        }
+      },
+
+      async saveDepositAccount() {
         const input = document.getElementById('adminDepositAccountInput');
         if (!input) return;
         const val = input.value.trim();
         this.state.depositAccountInfo = val;
         this.save();
         this.renderDepositAccountDisplay();
-        this.toast(val ? '🏦 입금 계좌 안내가 저장되었습니다.' : '입금 계좌 안내가 초기화되었습니다.');
+        let serverOk = false;
+        if (supabaseClient) {
+          try {
+            const { error } = await supabaseClient
+              .from('app_settings')
+              .upsert([{ key: 'deposit_account_info', value: val, updated_at: new Date().toISOString() }], { onConflict: 'key' });
+            serverOk = !error;
+          } catch (err) {
+            serverOk = false;
+          }
+        }
+        if (serverOk) {
+          this.toast(val ? '🏦 입금 계좌 안내가 모든 기기에 저장되었습니다.' : '입금 계좌 안내가 모든 기기에서 초기화되었습니다.');
+        } else {
+          this.toast('이 기기에만 저장되었습니다. (서버 설정 확인 필요)');
+        }
       },
 
       renderDepositAccountDisplay() {
@@ -2465,7 +2503,7 @@
         displayEl.textContent = info || '관리자 콘솔에서 입금 계좌를 등록해 주세요.';
       },
 
-      openCoinChargeModal() {
+      async openCoinChargeModal() {
         const user = this.getCurrentUser();
         if (!user) {
           this.toast('로그인 후 코인 충전을 신청할 수 있습니다.');
@@ -2477,6 +2515,8 @@
         const modal = document.getElementById('coinChargeModal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
+        // 창을 연 직후 서버의 최신 입금 계좌를 한 번 더 확인한다. (다른 기기에서 바꿨을 수 있음)
+        await this.loadDepositAccountFromCloud();
       },
 
       closeCoinChargeModal() {
@@ -4225,6 +4265,7 @@
         const accountInput = document.getElementById('adminDepositAccountInput');
         if (accountInput) accountInput.value = this.state.depositAccountInfo || '';
         await this.refreshRoomsFromCloud(false);
+        await this.loadDepositAccountFromCloud();
         await this.loadUsersFromCloud();
         this.renderAdminConsole();
       },
@@ -4469,6 +4510,7 @@
         });
 
         await this.refreshRoomsFromCloud(false);
+        await this.loadDepositAccountFromCloud();
         await this.loadUsersFromCloud();
 
         // 관리자 세션 복구: 남아 있는 Auth 세션이 실제 관리자인지 서버에서 다시 확인한다.
