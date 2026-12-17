@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218070631" />
+  <meta name="arcana-build" content="20261218071114" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -824,13 +824,15 @@
             <span class="text-[11px] text-[#6B5E70]">정산 예정금 (원)</span>
             <span id="counselorPendingWon" class="text-xs font-bold text-[#964F5B]">0원</span>
           </div>
-          <div class="flex items-center justify-between gap-2 mb-2">
+          <p class="text-[10.5px] text-[#964F5B] text-right mb-1.5 keep-all">원천징수 3.3% 제외 실수령 예상액: 약 <span id="counselorPendingNetWon" class="font-bold">0원</span></p>
+          <div class="flex items-center justify-between gap-2 mb-1">
             <span class="text-[11px] text-[#6B5E70]">정산 신청됨 (지급 대기)</span>
             <span id="counselorRequestedWon" class="text-xs font-bold text-[#6B5E70]">0원</span>
           </div>
+          <p class="text-[10.5px] text-[#6B5E70] text-right mb-2 keep-all">원천징수 3.3% 제외 실수령 예상액: 약 <span id="counselorRequestedNetWon" class="font-bold">0원</span></p>
           <button type="button" id="counselorSettlementBtn" onclick="app.requestSettlement()" class="w-full rose-gold-btn py-2 rounded-xl text-xs font-bold">정산 신청</button>
           <p class="text-[10.5px] text-[#6B5E70] mt-2 keep-all leading-relaxed">
-            문코인은 상담 전용이며 양도·선물·현금교환이 불가하고, 상담에 쓰이면 소멸합니다. 정산은 상담사에게 원화로 지급되며 사업소득 원천징수(3.3%) 대상입니다.
+            문코인은 상담 전용이며 양도·선물·현금교환이 불가하고, 상담에 쓰이면 소멸합니다. 정산은 상담사에게 원화로 지급되며 사업소득 원천징수(3.3%) 대상입니다. 사업자등록 후 세금계산서를 발행하면 3.3%는 공제하지 않습니다.
           </p>
         </div>
         <div>
@@ -4131,6 +4133,14 @@
         } catch (err) {}
       },
 
+      // 원천징수(사업소득 3.3%)를 뺀 실수령 예상액을 정수 원으로 계산한다.
+      // 정수 연산(원 x 33 / 1000)으로 계산해 반올림 오차 없이 원 미만을 버린다.
+      netAfterWithholdingTax(won) {
+        const gross = Math.max(0, Math.round(Number(won) || 0));
+        const tax = Math.floor((gross * 33) / 1000);
+        return gross - tax;
+      },
+
       renderCounselorSettlementCard() {
         const user = this.getCurrentUser();
         if (!user) return;
@@ -4139,8 +4149,14 @@
         const received = document.getElementById('counselorReceivedCoins');
         if (!received) return;
         received.textContent = Math.round(Number(user.totalReceivedCoins || 0) * 10) / 10 + ' MC';
-        document.getElementById('counselorPendingWon').textContent = Number(Math.round(user.settlementPendingWon || 0)).toLocaleString() + '원';
-        document.getElementById('counselorRequestedWon').textContent = Number(Math.round(user.settlementRequestedWon || 0)).toLocaleString() + '원';
+        const pendingWon = Math.round(Number(user.settlementPendingWon || 0));
+        const requestedWon = Math.round(Number(user.settlementRequestedWon || 0));
+        document.getElementById('counselorPendingWon').textContent = Number(pendingWon).toLocaleString() + '원';
+        document.getElementById('counselorRequestedWon').textContent = Number(requestedWon).toLocaleString() + '원';
+        const pendingNet = document.getElementById('counselorPendingNetWon');
+        if (pendingNet) pendingNet.textContent = Number(this.netAfterWithholdingTax(pendingWon)).toLocaleString() + '원';
+        const requestedNet = document.getElementById('counselorRequestedNetWon');
+        if (requestedNet) requestedNet.textContent = Number(this.netAfterWithholdingTax(requestedWon)).toLocaleString() + '원';
         const btn = document.getElementById('counselorSettlementBtn');
         if (btn) {
           const pending = Math.round(user.settlementPendingWon || 0);
@@ -4286,9 +4302,11 @@
               const netWon = s.netWon != null ? Math.round(s.netWon) : Math.round(s.netCoins * 100);
               const feeWon = s.feeWon != null ? Math.round(s.feeWon) : grossWon - netWon;
               const isRequest = s.kind === 'request';
+              // 원천징수 3.3%를 뺀 실수령 예상액도 함께 보여 준다.
+              const netAfterTax = this.netAfterWithholdingTax(netWon);
               const detail = isRequest
-                ? '정산 신청 예정금 ' + Number(netWon).toLocaleString() + '원 (원화 지급)'
-                : '후원 총액 ' + Number(grossWon).toLocaleString() + '원 → 실지급 ' + Number(netWon).toLocaleString() + '원 (수수료 ' + Number(feeWon).toLocaleString() + '원 · 5.0%)';
+                ? '정산 신청 예정금 ' + Number(netWon).toLocaleString() + '원 (원화 지급 · 원천징수 3.3% 제외 시 약 ' + Number(netAfterTax).toLocaleString() + '원)'
+                : '후원 총액 ' + Number(grossWon).toLocaleString() + '원 → 실지급 ' + Number(netWon).toLocaleString() + '원 (수수료 ' + Number(feeWon).toLocaleString() + '원 · 5.0% · 원천징수 3.3% 제외 시 약 ' + Number(netAfterTax).toLocaleString() + '원)';
               return (
                 '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex items-center justify-between gap-2">' +
                   '<div>' +
