@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218072004" />
+  <meta name="arcana-build" content="20261218074303" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1037,10 +1037,22 @@
             </div>
             <span class="text-[11px] font-semibold text-[#6B5E70]">내담자 카드 선택·대화 실시간 반영</span>
           </div>
+          <div id="pinnedQuestionBox" class="hidden mb-2.5 rounded-xl bg-[#FDF4F7] border border-[#B76E79]/45 px-3.5 py-2.5 keep-all">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-[11px] font-bold text-[#964F5B]">📌 고정된 내 질문</span>
+              <span id="pinnedQuestionTime" class="ml-auto text-[10px] font-semibold text-[#6B5E70]"></span>
+            </div>
+            <p id="pinnedQuestionText" class="text-xs sm:text-sm font-semibold text-[#2D2430] whitespace-pre-wrap break-words"></p>
+          </div>
           <div id="chatLogBox" class="h-52 overflow-y-auto space-y-2 p-3 rounded-xl bg-[#FDFBF7] border border-[#B76E79]/15 mb-2.5 text-xs"></div>
-          <form onsubmit="app.sendChatMessage(event)" class="flex gap-2">
-            <input id="chatInput" type="text" autocomplete="off" placeholder="상담사·내담자와 실시간 대화를 나눠보세요..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-xs sm:text-sm outline-none focus:border-[#B76E79]" />
+          <form onsubmit="app.sendChatMessage(event)" class="flex gap-2 mb-2">
+            <input id="chatInput" type="text" autocomplete="off" placeholder="상담사·내담자와 실시간 대화를 나눠보세요..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-xs sm:text-sm outline-none focus:border-[#B76E79]" />
             <button type="submit" class="rose-gold-btn px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap">전송</button>
+          </form>
+          <form id="clientQuestionForm" onsubmit="app.sendClientQuestion(event)" class="flex flex-wrap sm:flex-nowrap gap-2 items-center p-2 rounded-xl bg-[#FDF4F7] border border-[#B76E79]/30">
+            <label for="clientQuestionInput" class="text-[11px] font-bold text-[#964F5B] whitespace-nowrap pl-1">❓ 내 질문</label>
+            <input id="clientQuestionInput" type="text" autocomplete="off" placeholder="대화 중에도 위에 계속 고정되는 내 질문을 적어 주세요" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-[#B76E79]/25 text-xs sm:text-sm outline-none focus:border-[#B76E79]" />
+            <button type="submit" class="soft-pill-btn px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap">질문 올리기</button>
           </form>
         </div>
 
@@ -2397,11 +2409,15 @@
         const clearBtn = document.getElementById('clientClearBoardBtn');
         const spreadCtrl = document.getElementById('clientSpreadControls');
         const guideEl = document.getElementById('spreadGuideText');
+        const questionForm = document.getElementById('clientQuestionForm');
+        const pinnedBox = document.getElementById('pinnedQuestionBox');
 
         if (fanSec) fanSec.classList.toggle('hidden', !isClient);
         if (deckBtn) deckBtn.classList.toggle('hidden', !isClient);
         if (clearBtn) clearBtn.classList.toggle('hidden', !isClient);
         if (spreadCtrl) spreadCtrl.classList.toggle('hidden', isClient);
+        if (questionForm) questionForm.classList.toggle('hidden', !isClient);
+        if (pinnedBox && !isClient) pinnedBox.classList.add('hidden');
         if (guideEl) {
           guideEl.textContent = isClient
             ? (this.drawnCards.length ? '카드를 ' + this.drawnCards.length + '장 뽑았습니다.' : '카드를 한 장씩 뽑아 주세요.')
@@ -3308,6 +3324,36 @@
             }
           }
         } catch (err) {}
+        this.updatePinnedQuestion();
+      },
+
+      // 그 방에서 가장 최근에 올라온 '질문'(msgType: 'question') 하나를 찾아
+      // 채팅창 위 고정 패널에 보여 준다. 내담자 화면에서만 표시한다.
+      updatePinnedQuestion() {
+        const panel = document.getElementById('pinnedQuestionBox');
+        if (!panel) return;
+        if (!this.isClientUser()) {
+          panel.classList.add('hidden');
+          return;
+        }
+        const list = this.state.chats[this.currentRoomId] || [];
+        let latest = null;
+        for (let i = list.length - 1; i >= 0; i--) {
+          const m = list[i];
+          if (m && m.msgType === 'question' && String(m.text || '').trim()) {
+            latest = m;
+            break;
+          }
+        }
+        if (!latest) {
+          panel.classList.add('hidden');
+          return;
+        }
+        const textEl = document.getElementById('pinnedQuestionText');
+        const timeEl = document.getElementById('pinnedQuestionTime');
+        if (textEl) textEl.textContent = latest.text;
+        if (timeEl) timeEl.textContent = latest.time || '';
+        panel.classList.remove('hidden');
       },
 
       makeTableSnapshot(detailIdx = this.activeDetailIndex) {
@@ -3980,18 +4026,27 @@
         this.hideDetailModalOnly();
       },
 
-      renderChat() {
+      renderChat(forceBottom) {
         const box = document.getElementById('chatLogBox');
         const list = this.state.chats[this.currentRoomId] || [];
         const me = this.getCurrentUser();
         const myName = me ? me.name : '';
 
-        if (list.length === 0) {
-          box.innerHTML = '<p class="text-center text-[#6B5E70] py-6">아직 채팅이 없습니다. 첫 메시지를 남겨보세요.</p>';
-          return;
-        }
+        this.updatePinnedQuestion();
 
-        box.innerHTML = list.map(m => {
+        // 스크롤 위치 보존: 맨 아래 근처에 있을 때만 새 내용을 따라 내려가고,
+        // 위로 올려 지난 대화를 보는 중이면 그 위치를 그대로 유지한다.
+        // 내가 보낸 메시지일 때만 강제로 맨 아래로 내린다.
+        const force = Boolean(forceBottom || this._scrollToBottomNext);
+        this._scrollToBottomNext = false;
+        const prevScrollTop = box.scrollTop || 0;
+        const prevScrollHeight = box.scrollHeight || 0;
+        const viewHeight = box.clientHeight || 0;
+        const nearBottom = (prevScrollHeight - prevScrollTop - viewHeight) < 40;
+
+        const html = list.length === 0
+          ? '<p class="text-center text-[#6B5E70] py-6">아직 채팅이 없습니다. 첫 메시지를 남겨보세요.</p>'
+          : list.map(m => {
           if (m.sender === '시스템' || m.msgType === 'notice' || m.msgType === 'table_cast') {
             if (!m.text) return '';
             return (
@@ -3999,6 +4054,25 @@
                 '<span class="inline-block px-3 py-1 rounded-full bg-[#FDF4F7] border border-[#B76E79]/20 text-[11px] font-semibold text-[#964F5B] keep-all">' +
                   m.text +
                 '</span>' +
+              '</div>'
+            );
+          }
+
+          if (m.msgType === 'question') {
+            const isMineQuestion = myName && m.sender === myName;
+            const safeQuestionText = String(m.text || '')
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;');
+            return (
+              '<div class="rounded-xl border-2 border-[#B76E79] bg-[#FDF4F7] px-3 py-2 keep-all">' +
+                '<div class="flex items-center gap-1.5 text-[10px] font-bold text-[#964F5B] mb-1">' +
+                  '<span>❓ 질문</span>' +
+                  '<span class="text-[#6B5E70] font-semibold">' + (isMineQuestion ? '내 질문' : m.sender) + '</span>' +
+                  '<span class="ml-auto text-[#6B5E70] font-semibold">' + m.time + '</span>' +
+                '</div>' +
+                '<p class="text-xs sm:text-sm font-semibold text-[#2D2430] whitespace-pre-wrap break-words">' + safeQuestionText + '</p>' +
               '</div>'
             );
           }
@@ -4036,7 +4110,19 @@
             '</div>'
           );
         }).join('');
-        box.scrollTop = box.scrollHeight;
+
+        // 내용이 그대로면 DOM을 다시 그리지 않는다. (650ms 자동 동기화 때마다
+        // 다시 그리면서 모바일 스크롤이 튀는 것을 막는다.)
+        if (html !== this._lastChatHtml) {
+          this._lastChatHtml = html;
+          box.innerHTML = html;
+        }
+
+        if (force || nearBottom) {
+          box.scrollTop = box.scrollHeight;
+        } else {
+          box.scrollTop = prevScrollTop;
+        }
       },
 
       async sendChatMessage(e) {
@@ -4047,10 +4133,32 @@
         if (!text || !user || !this.currentRoomId) return;
 
         input.value = '';
+        this._scrollToBottomNext = true;
         await this.pushChatMessage({
           sender: user.name,
           senderRole: user.role,
           msgType: 'chat',
+          text,
+          time: this.formatNowTime()
+        });
+      },
+
+      // 내담자가 자기 질문을 따로 올린다. 일반 채팅과 별개인 '질문' 메시지로 저장되어
+      // 채팅창 위 고정 패널과 채팅 기록에 강조 블록으로 함께 남는다.
+      async sendClientQuestion(e) {
+        if (e && e.preventDefault) e.preventDefault();
+        const input = document.getElementById('clientQuestionInput');
+        const user = this.getCurrentUser();
+        if (!input || !user || !this.currentRoomId) return;
+        const text = input.value.trim();
+        if (!text) return;
+
+        input.value = '';
+        this._scrollToBottomNext = true;
+        await this.pushChatMessage({
+          sender: user.name,
+          senderRole: user.role || 'client',
+          msgType: 'question',
           text,
           time: this.formatNowTime()
         });
