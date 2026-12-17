@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261217081326" />
+  <meta name="arcana-build" content="20261218064740" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -797,6 +797,25 @@
       </div>
 
       <div id="counselorSettingsBody" class="hidden space-y-4">
+        <div id="counselorSettlementCard" class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 hidden">
+          <p class="text-xs font-bold text-[#2D2430] mb-2">💰 받은 코인 · 정산 예정금</p>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[11px] text-[#6B5E70]">받은 코인 (참고용)</span>
+            <span id="counselorReceivedCoins" class="text-xs font-bold text-[#2D2430]">0 MC</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[11px] text-[#6B5E70]">정산 예정금 (원)</span>
+            <span id="counselorPendingWon" class="text-xs font-bold text-[#964F5B]">0원</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] text-[#6B5E70]">정산 신청됨 (지급 대기)</span>
+            <span id="counselorRequestedWon" class="text-xs font-bold text-[#6B5E70]">0원</span>
+          </div>
+          <button type="button" id="counselorSettlementBtn" onclick="app.requestSettlement()" class="w-full rose-gold-btn py-2 rounded-xl text-xs font-bold">정산 신청</button>
+          <p class="text-[10.5px] text-[#6B5E70] mt-2 keep-all leading-relaxed">
+            문코인은 상담 전용이며 양도·선물·현금교환이 불가하고, 상담에 쓰이면 소멸합니다. 정산은 상담사에게 원화로 지급되며 사업소득 원천징수(3.3%) 대상입니다.
+          </p>
+        </div>
         <div>
           <p class="text-xs font-bold text-[#2D2430] mb-1">카드 뒷면</p>
           <div class="flex gap-2">
@@ -1009,11 +1028,14 @@
         <div class="opal-glass rounded-2xl p-4 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2 mb-1">
-              <h3 class="text-xs font-bold text-[#2D2430]">🪙 상담 코인 후원 & 정산</h3>
+              <h3 class="text-xs font-bold text-[#2D2430]">🪙 상담 코인 후원</h3>
               <button type="button" onclick="app.openCoinChargeModal()" class="text-[11px] font-bold text-[#964F5B] underline">코인 충전 신청</button>
             </div>
+            <p class="text-[11px] text-[#6B5E70] mb-2 keep-all">
+              문코인은 상담 전용입니다. 양도·선물·현금교환이 불가하고 상담에 쓰이면 소멸합니다.
+            </p>
             <p class="text-[11px] text-[#6B5E70] mb-3 keep-all">
-              1 MC = 100원 기준 · 플랫폼 최저 수수료 5.0% 적용 (상담사 95.0% 정산)
+              1 MC = 100원 기준 · 후원 코인은 상담사에게 <span class="font-bold text-[#964F5B]">원화 정산 예정금</span>으로 적립 (수수료 5.0%)
             </p>
             <div class="grid grid-cols-3 gap-2 mb-3">
               <button type="button" onclick="app.sendTipCoins(10)" class="soft-pill-btn py-2 rounded-xl text-xs font-bold">+10 MC</button>
@@ -1118,7 +1140,7 @@
       <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[#B76E79]/20">
         <div>
           <h2 class="text-base sm:text-lg font-bold text-[#2D2430]">👑 유진 대표 관리자 콘솔</h2>
-          <p class="text-xs text-[#6B5E70]">입금 계좌 설정 · 코인 충전 승인 · 회원 관리 · 5.0% 수수료 정산 · 수익 출금</p>
+          <p class="text-xs text-[#6B5E70]">입금 계좌 설정 · 코인 충전 승인 · 회원 관리 · 5.0% 수수료 원화 정산 · 수익 출금</p>
         </div>
         <button type="button" onclick="app.closeAdminConsole()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-bold">닫기</button>
       </div>
@@ -1163,7 +1185,7 @@
       </div>
 
       <div class="mb-5">
-        <h3 class="text-xs font-bold text-[#2D2430] mb-2">💳 상담사 정산 요청 (95.0% 지급 / 5.0% 수수료)</h3>
+        <h3 class="text-xs font-bold text-[#2D2430] mb-2">💳 상담사 정산 (원화 지급 95.0% / 수수료 5.0%)</h3>
         <div id="settlementListBox" class="space-y-2 text-xs"></div>
       </div>
 
@@ -2473,7 +2495,11 @@
                   role: inferredRole,
                   coins: Number(row.coins ?? existing.coins ?? 0),
                   specialty: row.specialty || existing.specialty || '',
-                  bank: row.bank || existing.bank || ''
+                  bank: row.bank || existing.bank || '',
+                  // 정산 예정금 필드: DB에 컬럼이 있으면 DB 값을, 없으면 로컬 값을 그대로 쓴다.
+                  totalReceivedCoins: row.received_coins != null ? Number(row.received_coins) : Number(existing.totalReceivedCoins ?? 0),
+                  settlementPendingWon: row.settlement_pending_won != null ? Math.round(Number(row.settlement_pending_won)) : Math.round(Number(existing.settlementPendingWon ?? 0)),
+                  settlementRequestedWon: row.settlement_requested_won != null ? Math.round(Number(row.settlement_requested_won)) : Math.round(Number(existing.settlementRequestedWon ?? 0))
                 });
               });
               this.state.users = Array.from(map.values());
@@ -2854,6 +2880,7 @@
         document.getElementById('counselorSettingsCard').classList.toggle('hidden', !canCreateRoom);
         if (canCreateRoom) this.startCounselorCatTalk();
         else this.stopCounselorCatTalk();
+        this.renderCounselorSettlementCard();
         this.applyCounselorSettings();
 
         document.getElementById('roomCountBadge').textContent = '총 ' + this.state.rooms.length + '개 방 운영중';
@@ -3811,11 +3838,15 @@
           return;
         }
 
-        const feeCoins = Math.round(amount * 0.05 * 10) / 10;
-        let netCoins = Math.round((amount - feeCoins) * 10) / 10;
+        // 1 MC = 100원. 돈 계산은 반올림 오차가 없게 정수 원 단위로 처리한다.
+        const amountInt = Math.round(Number(amount));
+        const grossWon = amountInt * 100;
+        const feeWon = Math.round(grossWon * 0.05);
+        const netWon = grossWon - feeWon;
+        const feeCoins = Math.round(amountInt * 0.05 * 10) / 10;
 
         // 코인 잔액은 RLS로 클라이언트가 마음대로 못 바꾼다. 서버 함수(RPC)가 있으면
-        // 차감·지급을 서버에서 원자적으로 처리하고, 없으면(아직 SQL 미적용) 예전처럼 로컬에서 처리한다.
+        // 차감·정산 예정금 적립을 서버에서 원자적으로 처리하고, 없으면(아직 SQL 미적용) 로컬에서 처리한다.
         let serverResult = null;
         const canUseRpc = Boolean(supabaseClient && typeof supabaseClient.rpc === 'function' && isValidUuid(user.id));
         if (canUseRpc) {
@@ -3840,28 +3871,46 @@
 
         const host = this.state.users.find(u => u.id === room.hostId || u.name === room.hostName);
 
+        // 중요: 상담사에게는 코인 잔액을 절대 더하지 않는다. 코인은 참고용 '받은 코인'으로만
+        // 세고, 실제로는 원화 정산 예정금이 쌓인다. 서버가 누적값을 주면 그 값으로 덮어쓰고,
+        // 없으면(예전 RPC) 로컬에서 증가분을 더한다.
+        const applyHostSettlement = (serverReceived, serverPending) => {
+          if (!host) return;
+          host.totalReceivedCoins = serverReceived != null
+            ? Math.round(Number(serverReceived) * 10) / 10
+            : Math.round(Number(host.totalReceivedCoins || 0) + amountInt) * 10 / 10;
+          host.settlementPendingWon = serverPending != null
+            ? Math.round(Number(serverPending))
+            : Math.round(Number(host.settlementPendingWon || 0) + netWon);
+          this.syncUserToCloud(host);
+          this.syncSettlementFieldsToCloud(host);
+        };
+
         if (serverResult) {
-          user.coins = serverResult.sender_coins != null ? Number(serverResult.sender_coins) : user.coins - amount;
-          if (serverResult.net_coins != null) netCoins = Number(serverResult.net_coins);
-          if (host && serverResult.host_coins != null) host.coins = Number(serverResult.host_coins);
+          user.coins = serverResult.sender_coins != null ? Number(serverResult.sender_coins) : user.coins - amountInt;
           if (serverResult.fee_coins != null) {
             this.state.ceoRevenueCoins = Math.round((this.state.ceoRevenueCoins + Number(serverResult.fee_coins)) * 10) / 10;
           }
+          applyHostSettlement(
+            serverResult.received_coins != null ? Number(serverResult.received_coins) : null,
+            serverResult.settlement_pending_won != null ? Number(serverResult.settlement_pending_won) : null
+          );
         } else {
-          user.coins -= amount;
+          user.coins -= amountInt;
           this.state.ceoRevenueCoins = Math.round((this.state.ceoRevenueCoins + feeCoins) * 10) / 10;
-          if (host) {
-            host.coins = Math.round((host.coins + netCoins) * 10) / 10;
-            this.syncUserToCloud(host);
-          }
+          applyHostSettlement(null, null);
         }
 
         this.state.settlements.unshift({
           id: 'st-' + Date.now(),
+          kind: 'tip',
           counselorName: room.hostName,
-          grossCoins: amount,
+          grossCoins: amountInt,
           feeRate: 0.05,
-          netCoins,
+          netCoins: netWon / 100,
+          grossWon,
+          feeWon,
+          netWon,
           status: 'pending'
         });
 
@@ -3876,10 +3925,74 @@
           sender: '시스템',
           senderRole: 'system',
           msgType: 'notice',
-          text: '🪙 ' + user.name + '님이 ' + amount + ' MC 후원 (수수료 5.0% · 상담사 ' + netCoins + ' MC 정산)',
+          text: '🪙 ' + user.name + '님이 ' + amountInt + ' MC 후원 (수수료 5.0% · 상담사 정산 예정금 ' + Number(netWon).toLocaleString() + '원 적립)',
           time: this.formatNowTime()
         }, true);
-        this.toast('🪙 ' + amount + ' MC 후원 완료 (수수료 5.0% 반영)');
+        this.toast('🪙 ' + amountInt + ' MC 후원 완료 (수수료 5.0% 반영)');
+      },
+
+      // 정산 예정금 필드만 클라우드에 반영한다. 기존 profiles 테이블에 이 컬럼이 없으면
+      // 이 호출은 조용히 실패하고(오류 무시), SQL 마이그레이션을 실행하면 그때부터 동기화된다.
+      async syncSettlementFieldsToCloud(user) {
+        if (!supabaseClient || !user || !isValidUuid(user.id)) return;
+        try {
+          await supabaseClient.from('profiles').upsert([{
+            id: user.id,
+            received_coins: Number(user.totalReceivedCoins ?? 0),
+            settlement_pending_won: Math.round(Number(user.settlementPendingWon ?? 0)),
+            settlement_requested_won: Math.round(Number(user.settlementRequestedWon ?? 0))
+          }], { onConflict: 'id' });
+        } catch (err) {}
+      },
+
+      renderCounselorSettlementCard() {
+        const user = this.getCurrentUser();
+        if (!user) return;
+        const box = document.getElementById('counselorSettlementCard');
+        if (box) box.classList.toggle('hidden', !(user.role === 'counselor' || user.role === 'admin'));
+        const received = document.getElementById('counselorReceivedCoins');
+        if (!received) return;
+        received.textContent = Math.round(Number(user.totalReceivedCoins || 0) * 10) / 10 + ' MC';
+        document.getElementById('counselorPendingWon').textContent = Number(Math.round(user.settlementPendingWon || 0)).toLocaleString() + '원';
+        document.getElementById('counselorRequestedWon').textContent = Number(Math.round(user.settlementRequestedWon || 0)).toLocaleString() + '원';
+        const btn = document.getElementById('counselorSettlementBtn');
+        if (btn) {
+          const pending = Math.round(user.settlementPendingWon || 0);
+          btn.disabled = pending <= 0;
+          btn.textContent = pending > 0 ? '정산 신청 (' + pending.toLocaleString() + '원)' : '정산 신청할 예정금이 없습니다';
+          btn.classList.toggle('opacity-50', pending <= 0);
+        }
+      },
+
+      requestSettlement() {
+        const user = this.getCurrentUser();
+        if (!user) return;
+        const amount = Math.round(user.settlementPendingWon || 0);
+        if (amount <= 0) {
+          this.toast('정산 신청할 예정금이 없습니다.');
+          return;
+        }
+        // 정산 예정금을 '정산 신청됨'으로 옮겨 잠근다. 대표가 승인하면 원화로 지급된다.
+        user.settlementPendingWon = 0;
+        user.settlementRequestedWon = Math.round(Number(user.settlementRequestedWon || 0) + amount);
+        this.state.settlements.unshift({
+          id: 'st-' + Date.now(),
+          kind: 'request',
+          counselorId: user.id,
+          counselorName: user.name,
+          grossCoins: amount / 100,
+          feeRate: 0.05,
+          netCoins: amount / 100,
+          grossWon: amount,
+          feeWon: 0,
+          netWon: amount,
+          status: 'pending'
+        });
+        this.save();
+        this.syncUserToCloud(user);
+        this.syncSettlementFieldsToCloud(user);
+        this.renderCounselorSettlementCard();
+        this.toast('정산 ' + amount.toLocaleString() + '원의 지급 신청이 접수되었습니다. 대표 확인 후 원화로 지급됩니다.');
       },
 
       async openAdminConsole() {
@@ -3925,7 +4038,7 @@
 
       renderAdminConsole() {
         document.getElementById('kpiTotalUsers').textContent = this.state.users.length + '명';
-        document.getElementById('kpiCeoRevenue').textContent = this.state.ceoRevenueCoins + ' MC';
+        document.getElementById('kpiCeoRevenue').textContent = this.state.ceoRevenueCoins + ' MC (' + Math.round(this.state.ceoRevenueCoins * 100).toLocaleString() + '원)';
         const accountInput = document.getElementById('adminDepositAccountInput');
         if (accountInput && document.activeElement !== accountInput) {
           accountInput.value = this.state.depositAccountInfo || '';
@@ -3949,17 +4062,26 @@
 
         const settleBox = document.getElementById('settlementListBox');
         settleBox.innerHTML = this.state.settlements.length
-          ? this.state.settlements.map(s => (
-              '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex items-center justify-between gap-2">' +
-                '<div>' +
-                  '<span class="font-bold text-[#2D2430]">' + s.counselorName + '</span>' +
-                  '<span class="text-[#6B5E70] ml-1.5">총 ' + s.grossCoins + ' MC → 실지급 ' + s.netCoins + ' MC (수수료 5.0%)</span>' +
-                '</div>' +
-                (s.status === 'approved'
-                  ? '<span class="px-2.5 py-1 rounded-full bg-[#F7F3FC] text-[#6B5E70] font-bold">승인 완료</span>'
-                  : '<button type="button" onclick="app.approveSettlement(\'' + s.id + '\')" class="rose-gold-btn px-3 py-1 rounded-lg font-bold">정산 승인</button>') +
-              '</div>'
-            )).join('')
+          ? this.state.settlements.map(s => {
+              const grossWon = s.grossWon != null ? Math.round(s.grossWon) : Math.round(s.grossCoins * 100);
+              const netWon = s.netWon != null ? Math.round(s.netWon) : Math.round(s.netCoins * 100);
+              const feeWon = s.feeWon != null ? Math.round(s.feeWon) : grossWon - netWon;
+              const isRequest = s.kind === 'request';
+              const detail = isRequest
+                ? '정산 신청 예정금 ' + Number(netWon).toLocaleString() + '원 (원화 지급)'
+                : '후원 총액 ' + Number(grossWon).toLocaleString() + '원 → 실지급 ' + Number(netWon).toLocaleString() + '원 (수수료 ' + Number(feeWon).toLocaleString() + '원 · 5.0%)';
+              return (
+                '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex items-center justify-between gap-2">' +
+                  '<div>' +
+                    '<span class="font-bold text-[#2D2430]">' + s.counselorName + '</span>' +
+                    '<span class="text-[#6B5E70] ml-1.5">' + detail + '</span>' +
+                  '</div>' +
+                  (s.status === 'approved'
+                    ? '<span class="px-2.5 py-1 rounded-full bg-[#F7F3FC] text-[#6B5E70] font-bold">지급 완료</span>'
+                    : '<button type="button" onclick="app.approveSettlement(\'' + s.id + '\')" class="rose-gold-btn px-3 py-1 rounded-lg font-bold">정산 승인</button>') +
+                '</div>'
+              );
+            }).join('')
           : '<p class="text-[#6B5E70]">정산 요청 내역이 없습니다.</p>';
 
         const usersBox = document.getElementById('adminUsersBox');
@@ -4020,11 +4142,22 @@
 
       approveSettlement(settlementId) {
         const item = this.state.settlements.find(s => s.id === settlementId);
-        if (!item) return;
+        if (!item || item.status === 'approved') return;
         item.status = 'approved';
+        // 상담사가 신청한 정산 요청이면, 지급 완료로 신청됨 금액을 정리한다.
+        if (item.kind === 'request' && item.counselorId) {
+          const counselor = this.state.users.find(u => u.id === item.counselorId);
+          if (counselor) {
+            counselor.settlementRequestedWon = Math.max(0, Math.round(Number(counselor.settlementRequestedWon || 0) - Math.round(item.netWon)));
+            this.syncUserToCloud(counselor);
+            this.syncSettlementFieldsToCloud(counselor);
+            this.renderCounselorSettlementCard();
+          }
+        }
+        const netWon = item.netWon != null ? Math.round(item.netWon) : Math.round(item.netCoins * 100);
         this.save();
         this.renderAdminConsole();
-        this.toast(item.counselorName + '님 정산(' + item.netCoins + ' MC)이 승인되었습니다.');
+        this.toast(item.counselorName + '님 정산 ' + Number(netWon).toLocaleString() + '원 지급이 승인되었습니다.');
       },
 
       withdrawCeoRevenue() {
