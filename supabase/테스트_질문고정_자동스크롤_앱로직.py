@@ -133,7 +133,10 @@ var fake = {
     return q;
   },
   auth: {
-    getSession: function () { return Promise.resolve({ data: { session: null } }); },
+    // 3단계 잠금 뒤로는 채팅 저장에 '로그인한 기기'(익명 세션)가 필요하다.
+    // 이 검사는 '질문이 question 으로 저장되는지'를 보는 것이므로 세션이 있는 기기를 흥내낸다.
+    getSession: function () { return Promise.resolve({ data: { session: { user: { id: 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', is_anonymous: true }, access_token: 'anon-token' } } }); },
+    signInAnonymously: function () { return Promise.resolve({ data: { user: { id: 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', is_anonymous: true }, session: { user: { id: 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', is_anonymous: true }, access_token: 'anon-token' } }, error: null }); },
     signOut: function () { return Promise.resolve({}); },
     onAuthStateChange: function () {},
     signInWithPassword: function () { return Promise.resolve({ data: null, error: { message: 'no' } }); }

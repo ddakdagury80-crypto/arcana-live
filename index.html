@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218080707" />
+  <meta name="arcana-build" content="20261218081817" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1350,6 +1350,47 @@
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { detectSessionInUrl: false } })
       : null;
 
+    // ── 익명 세션(자동 로그인) ─────────────────────────────────────────────
+    // 채팅과 '오늘의 내담자 줄' 쓰기는 이제 '로그인한 기기'만 할 수 있게 서버에서 잠급니다.
+    // 내담자·상담사 모두 처음 한 번만 자동으로 익명 세션을 받고, 그 뒤로는 이 브라우저에
+    // 저장된 세션을 그대로 써서 화면에 로그인 절차가 새로 생기지 않습니다.
+    // (나중에 카카오·구글 계정을 붙일 때는 이 세션에 linkIdentity 로 이어 붙이면 됩니다.)
+    let arcanaSession = null;
+    let arcanaSessionPromise = null;
+
+    function rememberArcanaSession(session) {
+      arcanaSession = session || null;
+    }
+
+    async function ensureArcanaSession() {
+      if (!supabaseClient || !supabaseClient.auth) return null;
+      if (arcanaSession) return arcanaSession;
+      if (arcanaSessionPromise) return arcanaSessionPromise;
+      arcanaSessionPromise = (async () => {
+        try {
+          const existing = await supabaseClient.auth.getSession();
+          if (existing && existing.data && existing.data.session) return existing.data.session;
+          const made = await supabaseClient.auth.signInAnonymously();
+          if (made && !made.error && made.data && made.data.session) return made.data.session;
+          return null;
+        } catch (err) {
+          return null;
+        }
+      })();
+      const session = await arcanaSessionPromise;
+      arcanaSessionPromise = null;
+      if (session) arcanaSession = session;
+      return session;
+    }
+
+    // 세션이 '익명 세션'인지 확인한다. (관리자 이메일 로그인 세션과 구분)
+    function isAnonymousSession(session) {
+      const user = session && session.user ? session.user : null;
+      if (!user) return false;
+      if (user.is_anonymous === true) return true;
+      return Boolean(user.app_metadata && user.app_metadata.provider === 'anonymous');
+    }
+
     function generateUuid() {
       if (window.crypto && typeof window.crypto.randomUUID === 'function') {
         return window.crypto.randomUUID();
@@ -1776,6 +1817,16 @@
         return Boolean(u && u.demo);
       },
 
+      // 이 기기의 익명 세션 id. 새로 가입하는 회원의 프로필 id 로 쓴다.
+      // 이렇게 해 두면 서버가 '이 기기 = 이 프로필'을 확인할 수 있고, 나중에 카카오·구글
+      // 계정을 붙일 때(linkIdentity)도 같은 id 가 그대로 유지된다.
+      // 관리자 이메일 계정으로 로그인한 기기에서는 쓰지 않는다.
+      async myAnonymousSessionId() {
+        const session = await ensureArcanaSession();
+        if (!isAnonymousSession(session)) return '';
+        return session.user && session.user.id ? session.user.id : '';
+      },
+
       enterDemoMode(role) {
         const demoId = role === 'counselor' ? DEMO_ACCOUNT_IDS[0] : DEMO_ACCOUNT_IDS[1];
         const found = this.state.users.find(u => u.id === demoId);
@@ -1806,7 +1857,7 @@
         }
 
         const newUser = {
-          id: generateUuid(),
+          id: (await this.myAnonymousSessionId()) || generateUuid(),
           name: nickname,
           email,
           password: pw,
@@ -1849,7 +1900,7 @@
         const email = this.socialProvider + '_' + Date.now() + '@social.arcanalave.kr';
 
         const user = {
-          id: generateUuid(),
+          id: (await this.myAnonymousSessionId()) || generateUuid(),
           name: nick,
           email,
           password: '',
@@ -2162,6 +2213,12 @@
         const btn = document.getElementById('speakerApplyBtn');
         if (btn) { btn.disabled = true; btn.textContent = '신청 중…'; }
         try {
+          // 줄에 오르려면 '로그인한 기기'여야 한다. (처음 한 번 익명 세션을 자동으로 받는다)
+          const session = await ensureArcanaSession();
+          if (!session) {
+            window.alert('서버 연결이 잠시 불안정해요. 잠시 뒤 다시 신청해 주세요.');
+            return;
+          }
           const { error } = await supabaseClient.from('speaker_queue').insert([{
             session_key: this.speakerSessionKey(),
             nickname: nickname,
@@ -2182,6 +2239,17 @@
         }
       },
 
+      // 이 기기가 '상담사 기기'임을 증명하는 방 주인 열쇠 하나를 고른다.
+      // (이 기기에서 만든 방의 열쇠. 서버는 이 열쇠로 줄 정리 권한을 확인한다)
+      counselorOwnerKey() {
+        const rooms = this.state.rooms || [];
+        for (let i = 0; i < rooms.length; i++) {
+          const k = getRoomOwnerKey(rooms[i].id);
+          if (k) return k;
+        }
+        return this.currentRoomId ? (getRoomOwnerKey(this.currentRoomId) || null) : null;
+      },
+
       async setSpeakerStatus(id, status) {
         if (!supabaseClient || !id) return;
         try {
@@ -2193,8 +2261,20 @@
           } else if (status === 'done') {
             patch.called_at = new Date().toISOString();
           }
-          const { error } = await supabaseClient.from('speaker_queue').update(patch).eq('id', id);
-          if (error) throw error;
+          // 로그인한 기기인지 먼저 확인하고, 서버 함수로 바꾼다.
+          // (서버 함수가 아직 없으면 예전처럼 표에 직접 쓴다 — 준비 전에도 화면이 멈추지 않도록)
+          await ensureArcanaSession();
+          const viaRpc = await supabaseClient.rpc('arcana_queue_set_status', {
+            p_id: id,
+            p_status: status,
+            p_counselor: patch.counselor || null,
+            p_room_id: patch.room_id || null,
+            p_owner_key: this.counselorOwnerKey()
+          });
+          if (viaRpc && viaRpc.error) {
+            const { error } = await supabaseClient.from('speaker_queue').update(patch).eq('id', id);
+            if (error) throw error;
+          }
           await this.loadSpeakerQueue();
         } catch (err) {
           window.alert('바꾸지 못했습니다: ' + (err && err.message ? err.message : err));
@@ -2291,6 +2371,8 @@
 
           if (pwEl) pwEl.value = '';
           this.adminUserId = data.user.id;
+          // 관리자 세션으로 바뀌었으니 이 기기의 세션 기억도 같이 바꿔 둘다.
+          rememberArcanaSession(data.session || null);
           const adminUser = this.attachAdminUser(profile, data.user.email || email);
           this.closeAdminLoginModal();
           this.loginAsUser(adminUser);
@@ -2383,6 +2465,9 @@
           try {
             await supabaseClient.auth.signOut();
           } catch (err) {}
+          rememberArcanaSession(null);
+          // 로그아웃해도 이 기기는 채팅을 쓸 수 있어야 하므로 익명 세션을 다시 받는다.
+          await ensureArcanaSession();
         }
         this.adminUserId = null;
         this.closeAdminConsole();
@@ -2432,8 +2517,15 @@
 
       async setRoomStatus(roomId, status) {
         if (!supabaseClient || !roomId) return;
+        // 이 기기에 방 주인 열쇠가 있으면 함께 보낸다. 서버는 열쇠가 맞거나 대표 관리자일 때만
+        // 방 상태를 바꾼다. (내담자 기기·남의 기기에서는 조용히 거절된다)
+        const ownerKey = getRoomOwnerKey(roomId) || null;
         try {
-          await supabaseClient.rpc('arcana_set_room_status', { p_room_id: roomId, p_status: status });
+          await supabaseClient.rpc('arcana_set_room_status', {
+            p_room_id: roomId,
+            p_status: status,
+            p_owner_key: ownerKey
+          });
         } catch (err) {}
       },
 
@@ -3252,6 +3344,7 @@
         const rid = this.currentRoomId;
         if (!rid) return;
         this.stopRoomStatusPing();
+        if (!getRoomOwnerKey(rid)) return;   // 방 주인 기기에서만 상태를 바꾼다
         try {
           fetch(SUPABASE_URL + '/rest/v1/rpc/arcana_set_room_status', {
             method: 'POST',
@@ -3261,7 +3354,7 @@
               'Authorization': 'Bearer ' + SUPABASE_KEY,
               'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ p_room_id: rid, p_status: 'waiting' })
+            body: JSON.stringify({ p_room_id: rid, p_status: 'waiting', p_owner_key: getRoomOwnerKey(rid) })
           });
         } catch (err) {}
       },
@@ -3832,20 +3925,27 @@
         }
 
         if (supabaseClient) {
-          try {
-            await supabaseClient.from('room_chats').insert([{
-              id: isValidUuid(item.id) ? item.id : generateUuid(),
-              room_id: roomId,
-              sender: item.sender,
-              sender_role: item.senderRole,
-              msg_type: item.msgType,
-              text: this.serializeMessageForDb(item),
-              time_label: item.time
-            }]);
-          } catch (err) {
-            if (!silentCloudError) {
-              this.toast('채팅이 전송되었습니다.');
+          // 서버에 저장하기 전에 '로그인한 기기'인지 먼저 확인한다. (익명 세션 자동 확보)
+          const session = await ensureArcanaSession();
+          if (session) {
+            try {
+              await supabaseClient.from('room_chats').insert([{
+                id: isValidUuid(item.id) ? item.id : generateUuid(),
+                room_id: roomId,
+                sender: item.sender,
+                sender_role: item.senderRole,
+                msg_type: item.msgType,
+                text: this.serializeMessageForDb(item),
+                time_label: item.time
+              }]);
+            } catch (err) {
+              if (!silentCloudError) {
+                this.toast('채팅이 전송되었습니다.');
+              }
             }
+          } else if (!silentCloudError && !this._sessionWarned) {
+            this._sessionWarned = true;
+            this.toast('서버 연결을 다시 잡는 중이에요. 잠시 뒤 새로고침해 주세요.');
           }
         }
       },
@@ -4809,6 +4909,10 @@
 
         await this.refreshRoomsFromCloud(false);
         await this.loadDepositAccountFromCloud();
+
+        // 이 기기의 로그인 세션을 먼저 확보한다. (처음 방문이면 익명 세션이 자동으로 생긴다)
+        await ensureArcanaSession();
+
         await this.loadUsersFromCloud();
 
         // 관리자 세션 복구: 남아 있는 Auth 세션이 실제 관리자인지 서버에서 다시 확인한다.
@@ -4820,12 +4924,16 @@
               const profile = await this.fetchAdminProfile(session.user.id);
               if (profile && profile.role === 'admin') {
                 this.adminUserId = session.user.id;
+              } else if (isAnonymousSession(session)) {
+                // 일반 내담자·상담사 기기의 익명 세션은 지우지 않고 그대로 쓴다.
+                rememberArcanaSession(session);
               } else {
                 await supabaseClient.auth.signOut();
                 this.adminUserId = null;
               }
             }
             supabaseClient.auth.onAuthStateChange((event, sess) => {
+              rememberArcanaSession(sess);
               if (event === 'SIGNED_OUT' || !sess) {
                 app.adminUserId = null;
                 app.closeAdminConsole();
