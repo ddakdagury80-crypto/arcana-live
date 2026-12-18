@@ -1191,7 +1191,237 @@ checks.append(("역방향 카드가 나온 모든 리딩에 '완전히 안 된�
 checks.append(("모든 질문 리딩 첫머리가 '지금 딱 결론부터 말씀드리면'으로 시작한다",
                len(ex_conclusion) == 0, ex_conclusion[:5]))
 
-# ── 17. 코드 구조 정적 점검 ─────────────────────────────────────────────
+
+# ── 17. 덱별 고유 해석 기준 (유니버설·마르세유·데카메론풍) ─────────────────
+DECK_SCEN = r"""
+reset();
+setupRoom('counselor');
+var out = {};
+['universal', 'marseille', 'decameron'].forEach(function (deck) {
+  app.applyDeckStyle(deck);
+  app.spreadCount = 3;
+  app.drawnCards = [['maj-0', false], ['min-swords-05', true], ['min-cups-01', false]].map(function (x) {
+    return Object.assign({}, DECK_MAP_BY_ID.get(x[0]), { isReversed: x[1] });
+  });
+  app.availableDeck = FULL_78_DECK.slice(3);
+  app.state.chats['room-1'] = [askQ('그 사람은 지금 나를 어떻게 생각하고 있을까요?', Q_W)];
+  app.renderChat();
+  app.renderDetailModalOnly(0);
+  out[deck] = {
+    html: readingHtml(),
+    modal: el('detailCardMeaning').textContent,
+    keywords: el('detailCardKeywords').textContent,
+    reversedModal: app.cardMeaningForDeck(app.drawnCards[1], true)
+  };
+});
+app.applyDeckStyle('universal');
+globalThis.__res = out;
+"""
+DECK_EXHAUSTIVE = r"""
+reset();
+var qs = [
+  '그 사람은 지금 나를 어떻게 생각하고 있을까요?',
+  '지금 회사에서 이직하는 게 좋을까요?',
+  '이번 시험에 합격할 수 있을까요?',
+  '앞으로의 흐름이 궁금합니다'
+];
+var posMap = {1:['핵심 메시지'],3:['과거','현재','미래'],5:['현재 상황','장애물','조언','주변 환경','결과']};
+function fixedOther(id, rev) { return Object.assign({}, DECK_MAP_BY_ID.get(id), { isReversed: rev }); }
+var out = {};
+['marseille', 'decameron'].forEach(function (deck) {
+  app.applyDeckStyle(deck);
+  var items = [];
+  for (var ci = 0; ci < FULL_78_DECK.length; ci++) {
+    for (var d = 0; d < 2; d++) {
+      var rev = d === 1;
+      var card = Object.assign({}, FULL_78_DECK[ci], { isReversed: rev });
+      for (var sp = 0; sp < 3; sp++) {
+        var spread = sp === 0 ? 1 : (sp === 1 ? 3 : 5);
+        var cards;
+        if (spread === 1) cards = [card];
+        else {
+          var pool = [['maj-19', false], ['maj-6', true], ['maj-17', false], ['maj-18', true], ['maj-21', false], ['maj-15', true]].filter(function (x) { return x[0] !== card.id; });
+          var ciPos = ci % spread;
+          cards = [];
+          for (var z = 0; z < spread; z++) cards.push(null);
+          cards[ciPos] = card;
+          var pi = 0;
+          for (var z2 = 0; z2 < spread; z2++) {
+            if (cards[z2] === null) { cards[z2] = fixedOther(pool[pi][0], pool[pi][1]); pi++; }
+          }
+        }
+        for (var qi = 0; qi < qs.length; qi++) {
+          var q = qs[qi];
+          var topic = app.detectReadingTopic(q);
+          var positions = posMap[spread];
+          var parts = [];
+          for (var k = 0; k < cards.length; k++) parts.push(app.buildReadingCardParagraph(cards[k], k, cards.length, positions, topic));
+          var sum = app.buildReadingAnswerSummary(cards, spread, q, topic);
+          var closing = app.buildReadingClosing(cards, topic, spread, q);
+          var cardPlain = app.readingCardPlainMeaning(card, topic);
+          items.push({ card: card.id, rev: rev, spread: spread, q: qi, ptext: cardPlain.text, text: parts.join(' ') + ' ' + sum.opener + ' ' + closing });
+        }
+      }
+    }
+  }
+  out[deck] = items;
+});
+app.applyDeckStyle('universal');
+globalThis.__res = out;
+"""
+
+DECK_PLAIN = r"""
+reset();
+var decks = ['universal', 'marseille', 'decameron'];
+var texts = {};
+var empty = [];
+var placeholder = [];
+var uniqShort = {};
+var uniqText = {};
+decks.forEach(function (deck) {
+  texts[deck] = [];
+  for (var i = 0; i < FULL_78_DECK.length; i++) {
+    for (var d = 0; d < 2; d++) {
+      var card = Object.assign({}, FULL_78_DECK[i], { isReversed: d === 1 });
+      var m = app.readingCardPlainMeaning(card, READING_TOPICS[0], deck);
+      if (!m || !m.short || !m.text || m.short.length < 5 || m.text.length < 20) empty.push(deck + ':' + card.id + (d ? ':rev' : ':up'));
+      if (String(m.text).indexOf('{') >= 0 || String(m.short).indexOf('{') >= 0) placeholder.push(deck + ':' + card.id);
+      texts[deck].push({ id: card.id + (d ? ':rev' : ':up'), short: m.short, text: m.text });
+    }
+  }
+  var sSet = {};
+  var tSet = {};
+  texts[deck].forEach(function (x) { sSet[x.short] = 1; tSet[x.text] = 1; });
+  uniqShort[deck] = Object.keys(sSet).length;
+  uniqText[deck] = Object.keys(tSet).length;
+});
+var crossSame = [];
+for (var j = 0; j < texts.universal.length; j++) {
+  if (texts.universal[j].text === texts.marseille[j].text) crossSame.push('universal=marseille:' + texts.universal[j].id);
+  if (texts.universal[j].text === texts.decameron[j].text) crossSame.push('universal=decameron:' + texts.universal[j].id);
+  if (texts.marseille[j].text === texts.decameron[j].text) crossSame.push('marseille=decameron:' + texts.marseille[j].id);
+}
+var counts = {
+  marseilleMajors: Object.keys(MARSEILLE_MAJOR_PLAIN).length,
+  marseilleMinors: 0,
+  decameronMajors: Object.keys(DECAMERON_MAJOR_PLAIN).length,
+  decameronMinors: 0
+};
+for (var s in MARSEILLE_MINOR_PLAIN) counts.marseilleMinors += Object.keys(MARSEILLE_MINOR_PLAIN[s]).length;
+for (var s2 in DECAMERON_MINOR_PLAIN) counts.decameronMinors += Object.keys(DECAMERON_MINOR_PLAIN[s2]).length;
+globalThis.__res = {
+  empty: empty, placeholder: placeholder, crossSame: crossSame,
+  uniqShort: uniqShort, uniqText: uniqText, counts: counts
+};
+"""
+
+
+def reading_plain():
+    return ''
+
+
+deck_scen = run_scenario(DECK_SCEN.replace('<div class="deck-scen-helper"></div>', ''))
+d_uni = (deck_scen or {}).get('universal', {})
+d_mar = (deck_scen or {}).get('marseille', {})
+d_dec = (deck_scen or {}).get('decameron', {})
+uni_plain = plain(d_uni.get('html', ''))
+mar_plain = plain(d_mar.get('html', ''))
+dec_plain = plain(d_dec.get('html', ''))
+
+checks.append(("같은 카드·같은 질문이라도 덱이 다르면 리딩 문장이 서로 다르다",
+               bool(deck_scen) and d_uni.get('html') and d_uni.get('html') != d_mar.get('html')
+               and d_mar.get('html') != d_dec.get('html') and d_uni.get('html') != d_dec.get('html'),
+               [len(d_uni.get('html', '')), len(d_mar.get('html', '')), len(d_dec.get('html', ''))]))
+checks.append(("유니버설 리딩은 지금까지의 인물·심리 기준 문장을 그대로 지킨다",
+               "지금 딱 결론부터 말씀드리면" in uni_plain
+               and "상대가 겉으로 말하지 않는 진짜 속마음을 보면" in uni_plain
+               and "과거·현재·미래 스프레드 · 유니버셜 기준" in uni_plain, uni_plain[:400]))
+checks.append(("마르세유 리딩은 원소 균형과 수의 흐름을 먼저 짚는다",
+               "마르세유 기준으로 결론부터 말씀드리면" in mar_plain
+               and "원소로 나눠 보면" not in mar_plain
+               and "3장 가운데" in mar_plain and "장이 섞여 있어요" in mar_plain
+               and "수로 보면" in mar_plain and ("올라가는 흐름이에요" in mar_plain or "내려오는 흐름이에요" in mar_plain)
+               and "과거·현재·미래 스프레드 · 마르세유 기준" in mar_plain, mar_plain[:600]))
+checks.append(("마르세유 카드별 이야기에 원소·수 기준 풀이가 들어간다",
+               "마르세유의 바보는 번호도 자리도 없이" in mar_plain
+               and "공기 기운이 그 자리에서" in mar_plain
+               and "물 기운이 그 자리에서 마음의 온도로 번져요" in mar_plain
+               and "수라," in mar_plain, mar_plain[:1200]))
+checks.append(("데카메론풍 리딩은 사람 사이의 본심·온도로 읽는다",
+               "이야기로 결론부터 말씀드리면" in dec_plain
+               and "본심 읽기" in dec_plain
+               and "장 가운데" in dec_plain and "이 섞여 있어요" in dec_plain
+               and "사람 마음은 결국 오늘 건넨 한마디에서 갈려요" in dec_plain
+               and "과거·현재·미래 스프레드 · 데카메론풍 기준" in dec_plain, dec_plain[:600]))
+checks.append(("데카메론풍 카드별 이야기에 본심·자존심 기준 풀이가 들어간다",
+               "이야기의 첫날처럼 규칙도 계산도 없이 마음이 먼저" in dec_plain
+               and "하고 싶은 말을 삼켜 속으로만 앓는 장면이라" in dec_plain
+               and "마음의 온도가 그 자리에서 한 뼘 올라가요" in dec_plain, dec_plain[:1200]))
+checks.append(("카드 확대 모달의 정·역방향 해설도 덱 기준 문장으로 나온다",
+               (d_uni.get('modal') or '').startswith("바보 (The Fool) 정방향:")
+               and "정방향 · 마르세유 기준: 마르세유의 바보는" in (d_mar.get('modal') or '')
+               and "정방향 · 데카메론풍 기준: 이야기의 첫날처럼" in (d_dec.get('modal') or '')
+               and "역방향 · 마르세유 기준" in (d_mar.get('reversedModal') or '')
+               and "역방향 · 데카메론풍 기준" in (d_dec.get('reversedModal') or ''),
+               [d_mar.get('modal'), d_dec.get('modal')]))
+checks.append(("카드 확대 모달의 키워드 줄에도 지금 덱 기준임이 붙는다",
+               "마르세유 기준" in (d_mar.get('keywords') or '')
+               and "데카메론풍 기준" in (d_dec.get('keywords') or '')
+               and "유니버셜 기준" in (d_uni.get('keywords') or ''), [d_mar.get('keywords'), d_dec.get('keywords')]))
+
+dp = run_scenario(DECK_PLAIN) or {}
+checks.append(("마르세유·데카메론풍도 78장×정·역 156가지 풀이가 모두 표에서 나온다",
+               dp.get('empty') == [] and dp.get('placeholder') == []
+               and dp.get('counts', {}).get('marseilleMajors') == 22 and dp.get('counts', {}).get('marseilleMinors') == 56
+               and dp.get('counts', {}).get('decameronMajors') == 22 and dp.get('counts', {}).get('decameronMinors') == 56,
+               [dp.get('counts'), (dp.get('empty') or [])[:5], (dp.get('placeholder') or [])[:5]]))
+checks.append(("세 덱의 카드 풀이가 서로 겹치지 않는다(같은 카드라도 덱마다 다른 문장)",
+               dp.get('crossSame') == [], (dp.get('crossSame') or [])[:5]))
+checks.append(("덱마다 156가지 풀이 문장이 서로 다르고 한 줄 요약도 겹치지 않는다",
+               dp.get('uniqText', {}).get('marseille') == 156 and dp.get('uniqText', {}).get('decameron') == 156
+               and dp.get('uniqShort', {}).get('marseille') == 156 and dp.get('uniqShort', {}).get('decameron') == 156,
+               [dp.get('uniqText'), dp.get('uniqShort')]))
+
+dex = run_scenario(DECK_EXHAUSTIVE) or {}
+for deck_key, deck_label in [('marseille', '마르세유'), ('decameron', '데카메론풍')]:
+    d_items = dex.get(deck_key, [])
+    d_josa, d_dup, d_cliche, d_stiff, d_rev, d_empty = [], [], [], [], [], []
+    for it in d_items:
+        t = it['text']
+        if (not t) or len(t) < 40:
+            d_empty.append((it['card'], it['rev'], it['spread'], it['q']))
+            continue
+        if '습니다' in t or '—' in t or 'undefined' in t or 'null' in t or 'NaN' in t or '[object' in t or '{' in t:
+            d_stiff.append((it['card'], it['rev'], it['spread'], it['q'], t[:80]))
+        for w in CLICHE_PATTERNS:
+            if w in t:
+                d_cliche.append((it['card'], it['rev'], it['spread'], it['q'], w))
+                break
+        for m3 in re.finditer(r'(.)(이라는|라는|을|를|과|와)(?![가-힣])', t):
+            prev, j3 = m3.group(1), m3.group(2)
+            code = ord(prev)
+            if not (0xAC00 <= code <= 0xD7A3):
+                continue
+            if (((code - 0xAC00) % 28) != 0) != ex_josa_map[j3]:
+                d_josa.append((it['card'], it['rev'], it['spread'], it['q'], prev + j3))
+                break
+        ss = [x.strip() for x in re.split(r'(?<=[.!?])\s+', t) if len(x.strip()) >= 10]
+        seen2 = {}
+        for s3 in ss:
+            seen2[s3] = seen2.get(s3, 0) + 1
+        if any(n > 1 for n in seen2.values()):
+            d_dup.append((it['card'], it['rev'], it['spread'], it['q'], [s3 for s3, n in seen2.items() if n > 1][:1]))
+        if it['rev'] and ('역방향' not in t or it.get('ptext') not in t):
+            d_rev.append((it['card'], it['spread'], it['q'], (it.get('ptext') or '')[:40]))
+    checks.append((deck_label + " 78장×정·역×1·3·5장×질문 4종 리딩이 모두 채워져 나온다",
+                   len(d_items) == 1872 and d_empty == [], [len(d_items), d_empty[:5]]))
+    checks.append((deck_label + " 리딩에 조사 어긋남이 하나도 없다", d_josa == [], d_josa[:5]))
+    checks.append((deck_label + " 리딩에 같은 문장이 두 번 반복되지 않는다", d_dup == [], d_dup[:5]))
+    checks.append((deck_label + " 리딩에 옛 상투적 연결어(이라는 결·쪽이에요·자리라서 등)가 없다", d_cliche == [], d_cliche[:5]))
+    checks.append((deck_label + " 리딩에 '~습니다'·대시·깨진 값(빈 값·중괄호)이 없다", d_stiff == [], d_stiff[:5]))
+    checks.append((deck_label + " 역방향 카드가 나온 리딩은 역방향임을 분명히 밝힌다", d_rev == [], d_rev[:5]))
+
+# ── 18. 코드 구조 정적 점검 ─────────────────────────────────────────────
 checks.append(("질문 맞춤 리딩 함수와 주제 사전·질문 유형 판별 함수가 앱에 들어 있다",
                "getPinnedQuestionsForReading" in html and "detectReadingTopic" in html
                and "selectReadingQuestion" in html and "READING_TOPICS" in html

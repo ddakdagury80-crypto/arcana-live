@@ -517,7 +517,7 @@ waitUntil(function () { return ret !== null; }, 40).then(function () {
   globalThis.__done = true;
 });
 """,
-    "덱을 바꿔도 뽑힌 카드의 의미·자리·리딩 구조는 그대로다": r"""
+    "덱을 바꾸면 뽑힌 카드는 그대로 두고 해석 기준만 그 덱으로 바뀐다": r"""
 reset(); resetDeck(); setupCounselorRoom(); app.applyRoomRoleLayout();
 app.spreadCount = 3;
 app.drawnCards = makeCards(3);
@@ -525,11 +525,33 @@ app.availableDeck = FULL_78_DECK.slice(3);
 app.renderBoard();
 var readingBefore = el('overallReadingBody').innerHTML;
 var namesBefore = app.drawnCards.map(function (c) { return c.nameKo + '/' + c.keywords + '/' + c.arcana; }).join('|');
+var meaningsBefore = app.drawnCards.map(function (c) { return c.uprightMeaning + '|' + c.reversedMeaning; }).join('|');
+app.renderDetailModalOnly(0);
+var modalUniFirst = el('detailCardMeaning').textContent;
 app.applyDeckStyle('marseille');
+var readingMar = el('overallReadingBody').innerHTML;
+app.renderDetailModalOnly(0);
+var modalMar = el('detailCardMeaning').textContent;
+app.applyDeckStyle('decameron');
+var readingDec = el('overallReadingBody').innerHTML;
+app.renderDetailModalOnly(0);
+var modalDec = el('detailCardMeaning').textContent;
+app.applyDeckStyle('universal');
+var readingUni = el('overallReadingBody').innerHTML;
+app.renderDetailModalOnly(0);
+var modalUni = el('detailCardMeaning').textContent;
 globalThis.__res = {
-  readingSame: el('overallReadingBody').innerHTML === readingBefore,
+  readingBefore: readingBefore,
+  readingMar: readingMar,
+  readingDec: readingDec,
+  readingUni: readingUni,
+  readingSameUni: readingUni === readingBefore,
+  modalUniFirst: modalUniFirst,
+  modalMar: modalMar,
+  modalDec: modalDec,
+  modalUni: modalUni,
   namesSame: app.drawnCards.map(function (c) { return c.nameKo + '/' + c.keywords + '/' + c.arcana; }).join('|') === namesBefore,
-  readingLen: el('overallReadingBody').innerHTML.length,
+  meaningsSame: app.drawnCards.map(function (c) { return c.uprightMeaning + '|' + c.reversedMeaning; }).join('|') === meaningsBefore,
   boardMarseille: boardHas('Jean%20Dodal'),
   deck: app.deckStyle
 };
@@ -865,10 +887,20 @@ add("없는 덱 이름으로 바꾸려 하면 거절된다", i and i["ret"] is F
 add("알 수 없는 값은 유니버설로 되돌아간다", i and i["fallback"] == "universal" and i["deck"] == "universal", i)
 add("없는 덱 이름은 저장·방송되지 않는다", i and i["serverCalls"] == 0, i)
 
-j = res["덱을 바꿔도 뽑힌 카드의 의미·자리·리딩 구조는 그대로다"]
+j = res["덱을 바꾸면 뽑힌 카드는 그대로 두고 해석 기준만 그 덱으로 바뀐다"]
 add("덱을 바꿔도 카드 이름·키워드·분류가 그대로다", j and j["namesSame"] is True, j)
-add("덱을 바꿔도 상담사 종합 해석 내용이 그대로다", j and j["readingSame"] is True, j)
-add("덱을 바꾸면 보드 그림만 마르세유로 바뀐다", j and j["boardMarseille"] is True and j["deck"] == "marseille", j)
+add("덱을 바꿔도 카드의 기본 뜻 데이터는 그대로다", j and j["meaningsSame"] is True, j)
+add("덱을 바꾸면 상담사 종합 해석이 그 덱 기준으로 다시 그려진다",
+    j and j["readingMar"] != j["readingBefore"] and j["readingDec"] != j["readingMar"], j)
+add("마르세유 기준 리딩에는 원소·수 해석이, 데카메론풍에는 사람 마음 해석이 담긴다",
+    j and "마르세유 기준" in j["readingMar"] and "데카메론풍 기준" in j["readingDec"]
+    and "유니버셜 기준" in j["readingBefore"], j)
+add("상담 중 덱을 되돌리면 종합 해석도 유니버설 기준으로 돌아온다",
+    j and j["readingSameUni"] is True and "유니버셜 기준" in j["readingUni"], j)
+add("카드 확대 해설도 덱 기준 문장으로 바뀐다",
+    j and "정방향 · 마르세유 기준" in j["modalMar"] and "정방향 · 데카메론풍 기준" in j["modalDec"]
+    and j["modalUni"] == j["modalUniFirst"] and "정방향:" in j["modalUni"], j)
+add("세 덱을 오간 뒤에는 화면 덱이 마지막에 고른 덱으로 남는다", j and j["deck"] == "universal", j)
 
 k = res["상담 중 덱을 데카메론풍으로 바꾸면 뽑힌 카드·확대 모달 그림이 즉시 바뀐다"]
 add("데카메론풍은 바꾸기 전 보드·모달이 라이더-웨이트 그림이다", k and k["beforeBoard"] is True and k["beforeModal"] is True, k)

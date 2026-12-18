@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218135534" />
+  <meta name="arcana-build" content="20261218140800" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1057,7 +1057,7 @@
       <!-- 내담자 전용 부채꼴 덱 -->
       <div id="clientFanDeckSection" class="mb-5">
         <div class="flex items-center justify-between px-1 mb-1">
-          <span class="text-xs font-bold text-[#2D2430]">✦ 78장 라이더-웨이트-스미스 부채꼴 덱 (내담자 선택용)</span>
+          <span id="clientFanDeckTitle" class="text-xs font-bold text-[#2D2430]">✦ 78장 라이더-웨이트-스미스 부채꼴 덱 (내담자 선택용)</span>
           <span class="text-[11px] text-[#6B5E70]">좌우로 스크롤하며 카드를 선택하세요</span>
         </div>
         <div id="fanDeckContainer" class="fan-scroll-track rounded-2xl bg-white/60 border border-[#B76E79]/20"></div>
@@ -2314,6 +2314,391 @@
           rev: { short: '돈과 성과에만 매달려 주변을 살피지 못하는 상태', text: '완전히 안 된다는 뜻은 아니고요, 지금은 돈이나 성과에만 매달려 주변 사람을 살피지 못하거나 고집이 세지는 부분 때문에 한 박자 쉬어 가라는 뜻이에요. 숫자 말고 사람의 마음도 한 번 들여다보세요.' }
         }
       }
+    };
+
+    // ── 덱별 고유 해석 기준 ──────────────────────────────────────────────────
+    // 유니버설은 위의 라이더-웨이트식 인물·심리 풀이(READING_MAJOR_PLAIN·READING_MINOR_PLAIN)를 그대로 쓰고,
+    // 마르세유는 '원소(불·물·공기·흙) + 수(1~10·코트)' 기준으로, 데카메론풍은 '사람 사이의 본심·온도·자존심·현실 계산'
+    // 기준으로 78장 정·역 풀이를 따로 둔다. 상담 중 덱을 바꾸면 리딩과 카드 확대 해설이 이 표를 따라 다시 그려진다.
+
+    // ① 마르세유 — 메이저 22장 (전통 마르세유 그림·번호의 결)
+    const MARSEILLE_MAJOR_PLAIN = {
+      'maj-0': {
+        up: { short: '아직 어느 자리에도 속하지 않은 채 길을 나서는 한 걸음', text: '마르세유의 바보는 번호도 자리도 없이 지팡이 하나만 들고 길을 나서는 사람이에요. 원소로 치면 어디에도 묶이지 않은 빈 그릇이라, 지금은 계산보다 발이 먼저 나가는 편이 맞아요.' },
+        rev: { short: '짐도 지도도 없이 나선 발이 방향을 잃은 때', text: '나설 마음은 이미 났는데 어디로 갈지가 비어 있는 상태예요. 원소가 하나도 붙지 않은 카드라, 한 걸음 떼기 전에 갈 곳부터 정하는 편이 나아요.' }
+      },
+      'maj-1': {
+        up: { short: '손에 쥔 네 가지 도구로 판을 여는 첫 솜씨', text: '마법사는 탁자 위에 동전과 컵과 검과 지팡이를 나란히 놓고 첫 수를 두는 사람이에요. 네 원소를 다 다룰 줄 안다는 뜻이라, 지금은 가진 것 안에서 방법을 찾으면 판이 열려요.' },
+        rev: { short: '도구는 다 있는데 손이 겉도는 때', text: '네 가지 도구를 늘어놓고도 어느 것부터 써야 할지 못 정한 상태예요. 원소가 제자리를 못 찾아 손만 바쁘고 결과는 비어 있으니, 오늘은 하나만 골라 끝까지 써 보세요.' }
+      },
+      'maj-2': {
+        up: { short: '책을 펼친 채 말없이 안을 읽는 사람', text: '여사제는 펼친 책을 무릎에 두고 입을 다문 채 안을 읽는 사람이에요. 물이 조용히 스며들 듯 안쪽으로 번지는 자리라, 지금은 말보다 마음의 소리를 먼저 들어 보라는 카드예요.' },
+        rev: { short: '입은 다물고 있는데 안이 텅 빈 때', text: '조용함이 깊이가 아니라 피하는 쪽으로 흐른 상태예요. 물이 고여 흐르지 못하면 안이 흐려지니, 혼자 삼키기보다 한 사람에게라도 꺼내 놓는 편이 나아요.' }
+      },
+      'maj-3': {
+        up: { short: '씨를 받아 넉넉히 키워 내는 땅의 힘', text: '여황제는 씨를 받아 품고 키워 내는 땅의 사람이에요. 흙과 물이 만나 싹이 트는 자리라, 지금은 서두르지 않고 돌보며 기다리는 쪽이 결실로 이어져요.' },
+        rev: { short: '돌보느라 내 밭이 메말라 가는 때', text: '줄 것만 챙기다 정작 내 몫이 비어 버린 상태예요. 흙이 말라 있으면 물을 부어도 싹이 늦으니, 오늘은 남을 돌보는 시간을 한 칸 줄여 보세요.' }
+      },
+      'maj-4': {
+        up: { short: '네 귀퉁이를 다지는 네모의 힘', text: '황제는 네모 반듯한 자리에서 질서를 세우는 사람이에요. 넷의 수가 틀을 닫듯, 지금은 마음보다 규칙과 순서가 일을 굴러가게 해요.' },
+        rev: { short: '틀은 단단한데 사람이 눌리는 때', text: '네모가 너무 좁아져서 그 안의 사람이 굽는 상태예요. 규칙을 지키는 힘은 좋지만 그 힘이 나까지 누르고 있는지, 오늘 한 번 재 보세요.' }
+      },
+      'maj-5': {
+        up: { short: '둘 사이를 잇는 가운데 사람의 손', text: '교황은 사람들 사이에 서서 가운데에서 길을 알려 주는 사람이에요. 둘을 하나로 잇는 자리라, 혼자 판단하기보다 검증된 길과 조언자를 곁에 두는 편이 좋아요.' },
+        rev: { short: '가운데 사람이 자기 말만 하는 때', text: '알려 주는 자리에 앉은 사람이 남의 길을 자기 것으로 바꾸고 있는 상태예요. 좋은 조언과 밀어붙이는 말은 다르니, 무엇을 받아들일지를 내가 골라야 해요.' }
+      },
+      'maj-6': {
+        up: { short: '두 길 앞에서 마음이 한쪽으로 기우는 순간', text: '마르세유의 연인은 두 사람 사이에서 마음이 한쪽으로 기우는 장면을 그려요. 여섯의 수처럼 둘 중 하나를 골라야 갈림이 풀리는 자리라, 지금은 결정 자체가 답이에요.' },
+        rev: { short: '고르지 못해 두 길에 걸친 채 흔들리는 때', text: '마음은 이미 기울었는데 선택을 미루며 양쪽에 발을 걸친 상태예요. 갈림을 오래 두면 어느 쪽도 온전히 내 것이 되지 않으니, 오늘 하나를 정해 보세요.' }
+      },
+      'maj-7': {
+        up: { short: '두 바퀴를 앞으로 몰아붙이는 수레', text: '전차는 서로 다른 두 마리를 하나의 멍에에 묶어 앞으로 몰고 가는 수레예요. 일곱의 수처럼 흔들리면서도 나아가는 자리라, 방향만 놓치지 않으면 속도가 붙어요.' },
+        rev: { short: '멍에가 풀려 수레가 제자리에서 흔들리는 때', text: '두 마리가 서로 다른 쪽으로 가려 해서 수레가 앞으로 못 가는 상태예요. 힘을 하나로 묶지 않으면 속도만 나니, 오늘은 고삐 하나부터 다시 잡아 보세요.' }
+      },
+      'maj-8': {
+        up: { short: '사자 입을 손으로 감싸 다스리는 부드러운 힘', text: '힘의 카드는 사자 입을 손으로 감싸 다스리는 여자를 그려요. 마르세유 전통에서는 여덟 번째 자리에 정의가 앉아 균형을 함께 보는데, 그래서 이 카드는 세게 누르는 힘이 아니라 오래 견디는 힘이에요.' },
+        rev: { short: '다스리려다 사자에게 끌려가는 때', text: '누르려는 마음이 앞서서 오히려 상대의 기세에 끌려다니는 상태예요. 여덟 자리의 균형이 흐트러졌다는 신호이니, 오늘은 힘을 빼고 한발 물러서 보세요.' }
+      },
+      'maj-9': {
+        up: { short: '등불 하나 들고 혼자 길을 밝히는 사람', text: '은둔자는 등불을 들고 홀로 길을 비추며 가는 사람이에요. 아홉의 수가 거의 다 채운 자리라, 사람들 사이보다 혼자 정리하는 시간에서 답이 나와요.' },
+        rev: { short: '등불이 흔들려 제 그림자만 밝히는 때', text: '혼자 있는 시간이 길어져 주변까지 닫아 버린 상태예요. 등불이 제 그림자만 비추면 길이 안 보이니, 오늘은 한 사람에게만이라도 문을 열어 보세요.' }
+      },
+      'maj-10': {
+        up: { short: '열의 수에서 한 바퀴가 돌기 시작하는 때', text: '수레바퀴는 열의 수에서 한 바퀴를 다 돌려 자리를 바꾸는 카드예요. 오르던 것이 내려가고 내려가던 것이 올라오는 자리라, 지금은 때를 기다리는 쪽이 이겨요.' },
+        rev: { short: '바퀴가 걸려 한자리에서 맴도는 때', text: '돌아야 할 바퀴가 어딘가에 걸려 제자리를 맴도는 상태예요. 힘으로 돌리려 할수록 축이 상하니, 오늘은 손을 떼고 때가 풀리기를 기다려 보세요.' }
+      },
+      'maj-11': {
+        up: { short: '저울로 재고 칼로 베어 내는 자리', text: '정의는 저울로 재고 칼로 베어 내는 카드예요. 마르세유 전통에서는 열한 번째 자리에 힘이 앉아 버티는 몫을 함께 보는데, 그래서 이 카드는 결론을 미루지 말고 지금 정하라는 뜻으로 읽어요.' },
+        rev: { short: '저울이 한쪽으로 기운 채 재는 때', text: '재는 눈금이 내 쪽으로 기울어 판단이 한쪽만 맞는 상태예요. 칼을 쓰기 전에 저울부터 고르게 놓아야 하니, 상대 입장에서 한 번만 더 재 보세요.' }
+      },
+      'maj-12': {
+        up: { short: '거꾸로 매달려 세상을 반대로 보는 때', text: '매달린 사람은 거꾸로 매달린 채 세상을 반대편에서 보는 카드예요. 두 발로 서지 못하니 급히 갈 수 없고, 대신 보던 각도를 접어야 보이는 것이 열려요.' },
+        rev: { short: '매달린 줄을 스스로 끊지 못하는 때', text: '기다릴 시간이 끝났는데도 자세를 못 바꾸고 매달려 있는 상태예요. 버티는 것과 묶여 있는 것은 다르니, 오늘은 줄을 끊을지 말지 정해 보세요.' }
+      },
+      'maj-13': {
+        up: { short: '한 장이 끝나고 밑에서 새 판이 깔리는 때', text: '열셋째 카드는 이름 없이 지나가며 오래된 것을 거두어 가요. 끝과 시작이 한 자리에서 갈리는 수라, 붙잡고 있던 것을 내려놓아야 다음 판이 깔려요.' },
+        rev: { short: '끝을 미루느라 이미 끝난 것을 붙잡은 때', text: '끝났다는 신호가 왔는데도 손을 못 놓고 있는 상태예요. 거둬 가지 않으면 새것이 들어올 자리가 없으니, 오늘은 하나만 정리해 보세요.' }
+      },
+      'maj-14': {
+        up: { short: '두 그릇 사이로 물을 옮기며 맞추는 때', text: '절제는 한 그릇에서 다른 그릇으로 물을 옮기며 온도를 맞추는 카드예요. 섞는 데 시간이 걸리는 자리라, 빠른 결론보다 알맞은 비율을 찾는 쪽이 오래가요.' },
+        rev: { short: '한 그릇에 물이 넘쳐 흘러 버린 때', text: '맞추지 못하고 한쪽으로 넘치게 부은 상태예요. 넘친 물은 되돌리기 어려우니, 오늘은 덜어 낼 것을 하나 정해 보세요.' }
+      },
+      'maj-15': {
+        up: { short: '스스로 묶인 사슬을 잡아당기는 때', text: '악마는 두 사람이 사슬에 묶여 있지만 목에는 걸치지 않은 모습이에요. 묶인 것 같지만 풀 수도 있는 자리라, 놓지 못하는 이유가 무엇인지 보는 카드예요.' },
+        rev: { short: '사슬이 느슨해져 발이 조금 풀린 때', text: '붙잡고 있던 것에서 손이 조금씩 풀리는 상태예요. 다만 아직 끈이 남아 자꾸 돌아보게 되니, 오늘은 연락을 한 번 덜 해 보세요.' }
+      },
+      'maj-16': {
+        up: { short: '벼락에 지붕이 벗겨져 안이 드러나는 때', text: '탑은 벼락을 맞아 지붕이 벗겨지고 안이 드러나는 카드예요. 무너지는 것이 아니라 가려져 있던 것이 보이게 되는 자리라, 숨긴 것을 인정하는 편이 빨라요.' },
+        rev: { short: '벼락은 지나갔는데 잔해 위에 그대로 선 때', text: '한 번 흔들리고 나서 아무것도 정리하지 못한 상태예요. 무너진 자리를 그대로 두면 다음 벼락이 또 오니, 오늘은 벽돌 하나부터 치워 보세요.' }
+      },
+      'maj-17': {
+        up: { short: '밤하늘에서 맑은 물을 붓는 별', text: '별은 밤하늘 아래에서 두 그릇의 맑은 물을 땅에 붓는 카드예요. 흐린 물을 다 비우고 맑은 것만 남기는 자리라, 작아도 맑은 희망 하나면 충분해요.' },
+        rev: { short: '별이 흐려져 어느 쪽이 맑은지 모르는 때', text: '기대를 크게 잡았다가 물이 흐려져 방향을 못 잡은 상태예요. 흐린 물을 다 비우지 않으면 맑은 것이 안 보이니, 오늘은 기대 하나를 내려놓아 보세요.' }
+      },
+      'maj-18': {
+        up: { short: '개와 늑대 사이로 달빛만 비추는 때', text: '달은 개와 늑대가 달을 향해 짖는 밤의 카드예요. 길이 반쯤 가려져 있는 자리라, 보이는 것만 믿지 말고 안개가 걷힐 때까지 기다려야 해요.' },
+        rev: { short: '안개가 걷혀 길의 반이 드러나는 때', text: '가려져 있던 것이 조금씩 보이기 시작한 상태예요. 아직 확인하지 않은 것을 지레짐작하면 또 헷갈리니, 사실인지 한 번만 더 물어보세요.' }
+      },
+      'maj-19': {
+        up: { short: '한낮의 해가 그늘을 다 지우는 때', text: '태양은 두 아이가 해 아래에서 손을 잡고 서 있는 카드예요. 가려진 것이 없는 자리라, 숨기지 않고 그대로 드러내면 일이 밝게 풀려요.' },
+        rev: { short: '해가 구름에 걸려 볕이 반만 드는 때', text: '좋은 자리에 볕이 반쯤 가려져 기운이 덜 오른 상태예요. 그늘이 어디서 생기는지 보면 되니, 오늘은 컨디션을 한 번 살펴보세요.' }
+      },
+      'maj-20': {
+        up: { short: '나팔 소리에 관을 열고 다시 일어서는 때', text: '심판은 나팔 소리에 잠든 이들이 관을 열고 일어나는 카드예요. 묻어 두었던 것을 다시 불러 세우는 자리라, 미뤄 둔 결정을 꺼내야 해요.' },
+        rev: { short: '나팔은 울렸는데 관을 못 여는 때', text: '불러 세우는 소리는 들렸는데 몸을 못 일으킨 상태예요. 지난 일을 탓하며 앉아 있으면 소리만 남으니, 미뤄 둔 답 하나를 정해 보세요.' }
+      },
+      'maj-21': {
+        up: { short: '네 귀퉁이 안에서 한 바퀴가 다 닫히는 때', text: '세계는 네 귀퉁이 안에서 한 몸이 한 바퀴를 다 돌아 닫히는 카드예요. 다음으로 넘어갈 문이 함께 열려 있는 자리라, 끝을 확인하고 넘어가면 돼요.' },
+        rev: { short: '바퀴가 거의 다 돌았는데 마지막 한 칸이 빈 때', text: '거의 다 왔는데 마지막 조각이 아직 놓이지 않은 상태예요. 한 칸이 비면 바퀴가 닫히지 않으니, 오늘은 빠진 조각 하나만 찾아보세요.' }
+      }
+    };
+
+    // ② 마르세유 — 마이너 56장은 '수(1~10·코트)'와 '원소(불·물·공기·흙)'를 겹쳐 읽는다.
+    //    수의 결(lead) + 원소의 결(tail)을 한 문장으로 이어 카드마다 다른 풀이가 나온다.
+    const MARSEILLE_RANK_PLAIN = {
+      '01': {
+        up: { short: '{el} 기운이 막 피어나는 첫 점', lead: '한 점에서 시작되는 수라, ' },
+        rev: { short: '{el} 기운이 붙기 전에 멈춘 첫 점', lead: '점을 찍으려는 마음은 있는데 아직 손이 안 나가서, ' }
+      },
+      '02': {
+        up: { short: '{el} 기운이 둘로 갈라져 견주는 때', lead: '둘로 갈라져 서로 견주는 수라, ' },
+        rev: { short: '{el} 기운이 두 길에 걸쳐 못 가는 때', lead: '어느 쪽으로 갈지 못 정해 둘 사이에 걸쳐 있어서, ' }
+      },
+      '03': {
+        up: { short: '{el} 기운이 셋으로 모여 모양을 갖추는 때', lead: '셋이 모여 처음으로 모양을 갖추는 수라, ' },
+        rev: { short: '{el} 기운이 모일 때를 놓친 때', lead: '모이려는 사람과 때가 안 맞아 셈이 어긋나서, ' }
+      },
+      '04': {
+        up: { short: '{el} 기운이 한 틀 안에 자리 잡는 때', lead: '한 틀이 닫히며 자리가 굳는 수라, ' },
+        rev: { short: '{el} 기운이 좁은 틀에 갇힌 때', lead: '닫힌 틀 안에서 몸이 굳어 버려서, ' }
+      },
+      '05': {
+        up: { short: '{el} 기운이 한가운데서 부딪히는 때', lead: '한가운데에서 부딪히며 겨루는 수라, ' },
+        rev: { short: '{el} 기운이 부딪히며 소리만 커진 때', lead: '부딪히는 소리만 커지고 결론은 안 나서, ' }
+      },
+      '06': {
+        up: { short: '{el} 기운이 둘로 나뉘어 자리를 잡는 때', lead: '둘로 나누어 주며 자리를 잡는 수라, ' },
+        rev: { short: '{el} 기운의 몫이 고르지 않은 때', lead: '나눠 준 몫이 고르지 않아 한쪽이 서운해서, ' }
+      },
+      '07': {
+        up: { short: '{el} 기운이 흔들리며 시험받는 때', lead: '앞으로 나가려다 흔들리며 시험받는 수라, ' },
+        rev: { short: '{el} 기운이 흔들리다 힘을 다 쓴 때', lead: '흔들리는 데서 힘을 다 써 버려서, ' }
+      },
+      '08': {
+        up: { short: '{el} 기운이 흔들린 뒤 균형을 잡는 때', lead: '흔들린 뒤에 균형을 다시 잡는 수라, ' },
+        rev: { short: '{el} 기운이 한쪽으로 기운 채 균형을 못 잡는 때', lead: '균형을 잡으려 애써도 아직 한쪽이 무거워서, ' }
+      },
+      '09': {
+        up: { short: '{el} 기운이 거의 다 차 문턱에 선 때', lead: '거의 다 채워 문턱에 선 수라, ' },
+        rev: { short: '{el} 기운이 마지막 한 칸을 못 채운 때', lead: '거의 다 왔는데 마지막 한 칸이 비어 있어서, ' }
+      },
+      '10': {
+        up: { short: '{el} 기운이 한 바퀴를 닫는 때', lead: '한 바퀴를 닫아 완결에 이르는 수라, ' },
+        rev: { short: '{el} 기운이 바퀴를 닫지 못한 때', lead: '바퀴를 닫지 못한 채 끝자리에 걸려 있어서, ' }
+      },
+      '11': {
+        up: { short: '{el}의 기운을 막 배우는 시종의 때', lead: '그 기운을 이제 막 배우기 시작한 시종의 자리라, ' },
+        rev: { short: '{el}의 기운에 아직 서툰 시종의 때', lead: '배우는 시종이 아직 서툴러서, ' }
+      },
+      '12': {
+        up: { short: '{el}의 기운을 몰고 달리는 기사의 때', lead: '그 기운을 몰고 달리는 기사의 자리라, ' },
+        rev: { short: '{el}의 기운에 고삐를 놓친 기사의 때', lead: '기사가 고삐를 놓쳐 달리다 넘어져서, ' }
+      },
+      '13': {
+        up: { short: '{el}의 기운을 품는 여왕의 때', lead: '그 기운을 품어 사람을 돌보는 여왕의 자리라, ' },
+        rev: { short: '{el}의 기운에 제 그릇까지 비운 여왕의 때', lead: '품는 여왕이 제 그릇까지 비워 버려서, ' }
+      },
+      '14': {
+        up: { short: '{el}의 기운을 다스리는 왕의 때', lead: '그 기운을 다스려 판을 굴리는 왕의 자리라, ' },
+        rev: { short: '{el}의 기운에 제 자리만 지키는 왕의 때', lead: '다스리는 왕이 제 자리만 지키려 해서, ' }
+      }
+    };
+
+    const MARSEILLE_SUIT_PLAIN = {
+      Wands: { element: '불', suitName: '지팡이', upTail: '불 기운이 그 자리에서 앞으로 밀어붙이는 힘으로 서려요.', revTail: '불 기운이 그 자리에서 힘을 못 내고 겉돌아요.' },
+      Cups: { element: '물', suitName: '컵', upTail: '물 기운이 그 자리에서 마음의 온도로 번져요.', revTail: '물 기운이 그 자리에서 고여 흐르지 못해요.' },
+      Swords: { element: '공기', suitName: '검', upTail: '공기 기운이 그 자리에서 말과 셈으로 갈라져요.', revTail: '공기 기운이 그 자리에서 말이 앞서 일을 흐트러뜨려요.' },
+      Pentacles: { element: '흙', suitName: '동전', upTail: '흙 기운이 그 자리에서 손에 잡히는 것들로 다져져요.', revTail: '흙 기운이 그 자리에서 다져지지 못해 발이 미끄러져요.' }
+    };
+
+    // ③ 데카메론풍 — 메이저 22장 (사람 사이의 본심·욕망·자존심·계산)
+    const DECAMERON_MAJOR_PLAIN = {
+      'maj-0': {
+        up: { short: '아직 아무것도 모르는 채 마음을 먼저 내미는 사람', text: '이야기의 첫날처럼 규칙도 계산도 없이 마음이 먼저 나가 있는 상태예요. 손해 볼 걸 몰라서가 아니라 알고도 해 보고 싶은 쪽이라, 지금은 그 솔직함이 무기가 돼요.' },
+        rev: { short: '좋아서 덤벼 놓고 다음 말을 못 정한 사람', text: '마음이 앞서 먼저 다가가 놓고 그다음에 무슨 말을 할지 못 정한 상태예요. 들뜬 마음과 준비가 따로 노니, 오늘은 다음 한마디를 미리 정해 두세요.' }
+      },
+      'maj-1': {
+        up: { short: '말주변과 솜씨로 사람 마음을 여는 사람', text: '하고 싶은 말을 골라 상대가 듣기 좋게 꺼내는 솜씨가 있는 상태예요. 재주가 있는 만큼 그 말이 진심인지가 관건이니, 꾸민 말과 본심을 한 번 갈라 보세요.' },
+        rev: { short: '말은 매끄러운데 속이 안 보이는 사람', text: '겉으로는 잘 굴러가는데 그 뒤에 무엇이 있는지 안 보이는 상태예요. 말이 앞서면 상대는 반쯤 의심하게 되니, 오늘은 꾸미지 않은 한마디를 먼저 꺼내 보세요.' }
+      },
+      'maj-2': {
+        up: { short: '말없이 상대 마음을 다 읽고 있는 사람', text: '겉으로는 조용한데 속으로는 상대의 말과 표정을 다 세고 있는 상태예요. 말하지 않아서 오히려 더 깊이 보이는 때이니, 이 직감을 한 번 믿어 보세요.' },
+        rev: { short: '속을 감춘 채 겉만 조용한 사람', text: '조용한 게 아니라 감추고 있는 상태예요. 안에 있는 것을 계속 삼키면 상대는 영문을 몰라 지치니, 오늘은 하나만 꺼내 놓으세요.' }
+      },
+      'maj-3': {
+        up: { short: '넉넉하게 챙겨 주며 사람을 편하게 하는 사람', text: '상대가 말하지 않아도 먼저 챙겨 주는 여유가 있는 상태예요. 그 온기가 사람을 끌어당기니, 지금은 베푸는 쪽이 유리해요.' },
+        rev: { short: '챙기다 지쳐 정작 내 마음이 빈 사람', text: '주는 데만 익숙해져서 받는 법을 잊은 상태예요. 계속 베풀면 상대는 고마워하지만 내 마음은 비어 가니, 오늘은 받고 싶은 것을 한 번 말해 보세요.' }
+      },
+      'maj-4': {
+        up: { short: '자기 자리를 확실히 잡고 판을 다루는 사람', text: '관계의 규칙과 선을 분명히 그어 두는 상태예요. 그 선이 있어서 오히려 서로 편해지는 때이니, 지금은 흔들리지 않는 쪽이 좋아요.' },
+        rev: { short: '내 뜻대로만 하려는 사람', text: '선을 긋는 게 아니라 상대를 밀어내고 있는 상태예요. 자존심으로 버티면 가까워질 자리가 좁아지니, 오늘은 한 번 양보해 보세요.' }
+      },
+      'maj-5': {
+        up: { short: '두 사람 사이에서 신뢰를 쌓는 사람', text: '말로 약속하고 그 약속을 지켜서 믿음을 쌓는 상태예요. 화려하지 않아도 이 신뢰가 오래가니, 지금은 검증된 방식이 답이에요.' },
+        rev: { short: '겉으로만 그럴듯하게 맞춘 사람', text: '형식은 갖췄는데 속이 비어 있는 상태예요. 남들 보기 좋으라고 맞춘 말은 오래 못 가니, 오늘은 내가 진짜 믿는 것 하나를 골라 보세요.' }
+      },
+      'maj-6': {
+        up: { short: '마음이 또렷하게 한쪽으로 기우는 사람', text: '두 사람 사이에서 마음이 분명히 한쪽으로 기운 상태예요. 고민이 길었더라도 마음은 이미 답을 냈으니, 그쪽으로 한 걸음 놓으세요.' },
+        rev: { short: '마음은 정했는데 말을 아끼는 사람', text: '좋아하는 마음은 있는데 먼저 말하면 지는 것 같아 참고 있는 상태예요. 그 자존심 때문에 둘 다 손해 보니, 오늘은 먼저 한마디 꺼내 보세요.' }
+      },
+      'maj-7': {
+        up: { short: '마음먹은 대로 밀고 나가는 사람', text: '한번 정하면 물러서지 않고 밀고 나가는 상태예요. 그 힘이 지금은 통하니, 방향만 제대로 잡았는지 확인하고 가세요.' },
+        rev: { short: '속도만 앞서고 갈 곳을 잃은 사람', text: '밀고 나가는 힘은 센데 어디로 가는지가 흐려진 상태예요. 급하게 나가면 상대가 지치니, 오늘은 반 걸음만 늦춰 보세요.' }
+      },
+      'maj-8': {
+        up: { short: '화를 내지 않고 오래 버티는 사람', text: '상대가 세게 나와도 같이 흥분하지 않고 버티는 힘이 있는 상태예요. 그 인내가 결국 판을 가져오니, 지금은 조용한 쪽이 이겨요.' },
+        rev: { short: '버티는 척하다 속으로 끓는 사람', text: '겉으로는 참는데 속에서는 이미 끓고 있는 상태예요. 참은 것이 쌓이면 한 번에 터지니, 오늘은 작게라도 말해 두세요.' }
+      },
+      'maj-9': {
+        up: { short: '혼자 정리하면서 답을 찾는 사람', text: '사람들 사이를 잠시 벗어나 혼자 마음을 정리하는 상태예요. 이 시간에 무엇이 진심인지 갈리니, 지금은 답을 서두르지 마세요.' },
+        rev: { short: '혼자 있는 게 편해져 문을 닫아 버린 사람', text: '혼자가 편해져서 사람을 피하고 있는 상태예요. 문을 닫아 두면 편하지만 관계는 식으니, 오늘은 한 사람에게만 연락해 보세요.' }
+      },
+      'maj-10': {
+        up: { short: '흐름이 바뀌어 관계의 자리가 뒤집히는 때', text: '오르던 것이 내려가고 내려가던 것이 올라오는 상태예요. 사람 사이의 온도도 같이 뒤집히니, 지금은 때를 기다리는 쪽이 유리해요.' },
+        rev: { short: '바뀐 흐름을 못 받아들이고 버티는 때', text: '판이 이미 기울었는데 예전 자리를 붙잡고 있는 상태예요. 붙잡을수록 늦게 적응하니, 오늘은 바뀐 것을 하나 인정해 보세요.' }
+      },
+      'maj-11': {
+        up: { short: '좋고 싫음을 떠나 사실로 재는 사람', text: '좋고 싫음을 떠나 사실로 재고 결론을 내는 상태예요. 감정으로 덮어 두면 오히려 오래 끌리니, 분명하게 말하는 쪽이 서로한테 좋아요.' },
+        rev: { short: '재는 눈금이 내 쪽으로 기운 사람', text: '내 입장만 맞다고 재고 있는 상태예요. 상대에게도 나름의 이유가 있으니, 오늘은 그쪽 자리에서 한 번만 다시 재 보세요.' }
+      },
+      'maj-12': {
+        up: { short: '한발 물러서서 상대를 다시 보는 사람', text: '바로 답하지 않고 한발 물러서서 상대를 다시 보는 상태예요. 그 멈춤이 오해를 풀어 주니, 지금은 서두르지 않는 게 좋아요.' },
+        rev: { short: '결론을 미루며 시간만 흘려보내는 사람', text: '멈춰 있는 게 아니라 결정을 피하고 있는 상태예요. 시간이 흐르면 마음도 흐려지니, 오늘은 답을 하나 정해 두세요.' }
+      },
+      'maj-13': {
+        up: { short: '관계의 한 장이 끝나고 다음 장이 열리는 때', text: '오래 끌던 자리가 끝나고 새 장이 열리는 상태예요. 끝을 인정해야 다음 이야기가 시작되니, 지금은 정리하는 쪽이 맞아요.' },
+        rev: { short: '끝난 관계를 붙잡고 있는 사람', text: '이미 끝났다는 걸 알면서도 손을 못 놓고 있는 상태예요. 붙잡고 있는 동안 새 사람이 들어올 자리가 없으니, 오늘은 한 가지를 놓아 보세요.' }
+      },
+      'maj-14': {
+        up: { short: '온도를 맞춰 천천히 가까워지는 사람', text: '상대의 속도에 맞춰 천천히 온도를 올리는 상태예요. 급하게 데우면 빨리 식는 법이니, 지금은 이 속도가 오히려 유리해요.' },
+        rev: { short: '한쪽으로 지나치게 쏠린 사람', text: '맞추려다 한쪽으로 너무 쏠린 상태예요. 준 것도 받은 것도 균형이 안 맞으니, 오늘은 덜어 낼 것을 하나 정해 보세요.' }
+      },
+      'maj-15': {
+        up: { short: '놓지 못해 붙잡고 있는 사람', text: '좋아서가 아니라 놓기 싫어서 붙잡고 있는 상태예요. 그 마음이 나를 묶고 있지는 않은지, 오늘은 한 번 들여다보세요.' },
+        rev: { short: '붙잡던 손을 조금씩 놓는 사람', text: '묶여 있던 것에서 손이 풀리기 시작한 상태예요. 다만 아직 미련이 남아 자꾸 돌아보니, 오늘은 연락을 한 번 덜 해 보세요.' }
+      },
+      'maj-16': {
+        up: { short: '숨겼던 것이 드러나 관계가 흔들리는 때', text: '가려 두었던 것이 한 번에 드러나는 상태예요. 아프게 느껴져도 숨긴 채 버티는 것보다 낫고, 드러난 뒤에 다시 세우면 돼요.' },
+        rev: { short: '흔들린 자리를 그대로 두고 덮는 때', text: '한 번 흔들렸는데 아무것도 정리하지 않고 덮어 둔 상태예요. 덮어 둔 것은 또 드러나니, 오늘은 하나부터 정리해 보세요.' }
+      },
+      'maj-17': {
+        up: { short: '다친 뒤에도 다시 맑아지는 사람', text: '한 번 다친 마음이 다시 맑아지는 상태예요. 큰 기대보다 작은 희망 하나가 오래가니, 지금은 그 마음을 지키는 쪽이 좋아요.' },
+        rev: { short: '기대에 지쳐 고개를 숙인 사람', text: '기대가 컸던 만큼 실망도 커서 고개를 숙인 상태예요. 다시 크게 바라기보다 작은 것부터 세우면 되니, 오늘은 하나만 기대해 보세요.' }
+      },
+      'maj-18': {
+        up: { short: '겉과 속이 달라 보이는 밤의 사람', text: '상대의 말과 표정이 따로 놀아서 속을 알 수 없는 상태예요. 지금은 짐작이 사실보다 커지기 쉬우니, 확인하기 전에는 결론을 미루세요.' },
+        rev: { short: '오해가 걷히기 시작하는 사람', text: '가려져 있던 것이 조금씩 걷히는 상태예요. 다만 아직 확인하지 않은 것을 지레짐작하니, 오늘은 한 번만 더 물어보세요.' }
+      },
+      'maj-19': {
+        up: { short: '숨김 없이 드러나도 괜찮은 사람', text: '숨기지 않아도 되는 상태예요. 지금은 솔직한 쪽이 훨씬 매력 있으니, 마음에 있는 것을 그대로 꺼내 보세요.' },
+        rev: { short: '좋은 흐름에 기운이 반쯤 빠진 사람', text: '관계는 나쁘지 않은데 기운이 반쯤 빠진 상태예요. 잘될 거라 믿고 대충 넘기면 틈이 생기니, 오늘은 한 번 더 챙겨 보세요.' }
+      },
+      'maj-20': {
+        up: { short: '미뤄 둔 말을 지금 꺼내야 하는 때', text: '묻어 두었던 이야기를 다시 꺼내야 하는 상태예요. 미룰수록 무거워지니, 지금은 결론을 내는 쪽이 서로한테 좋아요.' },
+        rev: { short: '할 말을 아끼다 스스로를 깎는 사람', text: '해야 할 말을 미루면서 스스로를 탓하고 있는 상태예요. 탓하는 시간이 길어질수록 마음만 상하니, 오늘은 한마디만 하고 넘어가세요.' }
+      },
+      'maj-21': {
+        up: { short: '한 이야기가 잘 닫히고 다음으로 넘어가는 사람', text: '오래 끌던 이야기가 매듭지어지는 상태예요. 여기서 끝이 아니라 다음 장이 열려 있으니, 마무리를 확인하고 넘어가면 돼요.' },
+        rev: { short: '마지막 한마디를 못 해 매듭을 못 지은 사람', text: '거의 다 왔는데 마지막 한마디가 남아 매듭이 안 지은 상태예요. 그 한마디가 없으면 여운이 계속 남으니, 오늘은 그것부터 꺼내 보세요.' }
+      }
+    };
+
+    const DECAMERON_RANK_PLAIN = {
+      '01': {
+        up: { short: '{kw}이 처음 드러나는 첫 장면', lead: '이야기의 첫 장면처럼 아직 아무것도 정해지지 않은 때라, ' },
+        rev: { short: '{kw}을 꾹 눌러 둔 첫 장면', lead: '마음은 벌써 뛰는데 말을 못 꺼내는 장면이라, ' }
+      },
+      '02': {
+        up: { short: '{kw}이 둘로 갈라져 견주는 장면', lead: '두 사람이 서로를 재며 한 걸음씩 다가서는 장면이라, ' },
+        rev: { short: '{kw}이 두 갈래에 걸친 장면', lead: '둘 다 눈치만 보며 누가 먼저 말할지 재는 장면이라, ' }
+      },
+      '03': {
+        up: { short: '{kw}이 셋으로 모여 판이 커지는 장면', lead: '한 사람이 먼저 웃으며 판을 여는 장면이라, ' },
+        rev: { short: '{kw}이 한 사람만 남겨 두는 장면', lead: '셋이 엮여 그중 한 사람만 겉도는 장면이라, ' }
+      },
+      '04': {
+        up: { short: '{kw}을 닫아 두고 자리를 지키는 장면', lead: '한 사람이 마음을 정해 문을 닫아 두는 장면이라, ' },
+        rev: { short: '{kw}이 편한 쪽으로만 기우는 장면', lead: '편한 자리에 눕고 싶어 말을 아끼는 장면이라, ' }
+      },
+      '05': {
+        up: { short: '{kw}이 자존심에 불붙는 장면', lead: '말이 오가다 서로 자존심에 불이 붙는 장면이라, ' },
+        rev: { short: '{kw}을 삼키고 속으로 앓는 장면', lead: '하고 싶은 말을 삼켜 속으로만 앓는 장면이라, ' }
+      },
+      '06': {
+        up: { short: '{kw}이 오가며 판이 가라앉는 장면', lead: '한 사람이 먼저 손을 내밀어 판을 가라앉히는 장면이라, ' },
+        rev: { short: '{kw}이 모자라 서운함이 남는 장면', lead: '준 것에 비해 못 받아 서운함이 남는 장면이라, ' }
+      },
+      '07': {
+        up: { short: '{kw}을 감춘 채 겉으로 재는 장면', lead: '속마음을 감춘 채 겉으로만 재고 있는 장면이라, ' },
+        rev: { short: '{kw}과 의심이 함께 드는 장면', lead: '믿고 싶은 마음과 의심이 같이 드는 장면이라, ' }
+      },
+      '08': {
+        up: { short: '{kw}이 다시 제자리를 찾는 장면', lead: '두 사람이 오해를 풀고 자리를 다시 잡는 장면이라, ' },
+        rev: { short: '{kw}만 앞서 헛걸음하는 장면', lead: '말은 안 하고 마음만 앞서 헛걸음하는 장면이라, ' }
+      },
+      '09': {
+        up: { short: '{kw}이 거의 다 차 문턱에 선 장면', lead: '거의 다 온 것 같은데 마지막 한마디가 남은 장면이라, ' },
+        rev: { short: '{kw}이 마지막 한마디를 못 건넨 장면', lead: '마지막 한마디를 아껴서 끝을 못 맺는 장면이라, ' }
+      },
+      '10': {
+        up: { short: '{kw}이 한 이야기를 닫는 장면', lead: '한 이야기가 끝나고 다음 이야기로 넘어가는 장면이라, ' },
+        rev: { short: '{kw}이 끝을 못 맺은 장면', lead: '끝을 맺지 못해 다음 장으로 못 넘어가는 장면이라, ' }
+      },
+      '11': {
+        up: { short: '{kw}을 이제 배우는 사람의 장면', lead: '이제 막 마음을 배우기 시작한 어린 사람의 장면이라, ' },
+        rev: { short: '{kw}에 서툰 사람의 장면', lead: '서툰 마음에 말이 자꾸 엇나가는 장면이라, ' }
+      },
+      '12': {
+        up: { short: '{kw}을 몰고 달려가는 사람의 장면', lead: '마음에 불이 붙어 곧장 달려가는 사람의 장면이라, ' },
+        rev: { short: '{kw}에 넘어진 사람의 장면', lead: '달리다가 말에 걸려 넘어지는 장면이라, ' }
+      },
+      '13': {
+        up: { short: '{kw}을 먼저 읽는 사람의 장면', lead: '남의 마음을 먼저 읽는 사람의 장면이라, ' },
+        rev: { short: '{kw}에 제 몫을 다 쓴 사람의 장면', lead: '남을 챙기다 제 마음을 비워 버린 장면이라, ' }
+      },
+      '14': {
+        up: { short: '{kw}을 쥐고 판을 다루는 사람의 장면', lead: '판을 자기 손에 쥐고 사람을 다루는 장면이라, ' },
+        rev: { short: '{kw}에 문을 닫은 사람의 장면', lead: '제 자리를 지키느라 마음을 닫은 장면이라, ' }
+      }
+    };
+
+    const DECAMERON_SUIT_PLAIN = {
+      Wands: { word: '끌림', suitName: '지팡이', upTail: '끌리는 마음이 그 자리에서 숨기지 못하고 겉으로 드러나요.', revTail: '끌리는 마음이 그 자리에서 말로 못 나와 겉돌아요.' },
+      Cups: { word: '마음', suitName: '컵', upTail: '마음의 온도가 그 자리에서 한 뼘 올라가요.', revTail: '마음의 온도가 그 자리에서 식은 채 감추어져 있어요.' },
+      Swords: { word: '말', suitName: '검', upTail: '말과 자존심이 그 자리에서 또렷하게 서요.', revTail: '자존심이 먼저 나서서 말이 날카로워져요.' },
+      Pentacles: { word: '계산', suitName: '동전', upTail: '현실 계산이 그 자리에서 차분히 맞아떨어져요.', revTail: '현실 계산이 그 자리에서 밀려 마음이 먼저 앞서요.' }
+    };
+
+    // 수·원소(또는 수·사람 사이) 표를 겹쳐 56장 정·역 풀이를 만든다.
+    function buildDeckMinorPlain(rankTable, suitTable) {
+      const out = {};
+      Object.keys(suitTable).forEach((suitKey) => {
+        const suit = suitTable[suitKey];
+        const table = {};
+        Object.keys(rankTable).forEach((code) => {
+          const rank = rankTable[code];
+          const fill = (s) => String(s)
+            .replace(/\{el\}/g, suit.element || '')
+            .replace(/\{kw\}/g, suit.word || '');
+          table[code] = {
+            up: { short: fill(rank.up.short), text: fill(rank.up.lead) + fill(suit.upTail) },
+            rev: { short: fill(rank.rev.short), text: fill(rank.rev.lead) + fill(suit.revTail) }
+          };
+        });
+        out[suitKey] = table;
+      });
+      return out;
+    }
+
+    const MARSEILLE_MINOR_PLAIN = buildDeckMinorPlain(MARSEILLE_RANK_PLAIN, MARSEILLE_SUIT_PLAIN);
+    const DECAMERON_MINOR_PLAIN = buildDeckMinorPlain(DECAMERON_RANK_PLAIN, DECAMERON_SUIT_PLAIN);
+
+    // 덱별 표 묶음: 카드 하나의 정·역 풀이를 어느 표에서 꺼낼지 정한다.
+    function deckPlainTables(deckKey) {
+      const style = normalizeDeckStyle(deckKey);
+      if (style === 'marseille') return { major: MARSEILLE_MAJOR_PLAIN, minor: MARSEILLE_MINOR_PLAIN };
+      if (style === 'decameron') return { major: DECAMERON_MAJOR_PLAIN, minor: DECAMERON_MINOR_PLAIN };
+      return { major: READING_MAJOR_PLAIN, minor: READING_MINOR_PLAIN };
+    }
+
+    // 마르세유 원소 이름과 결
+    const MARSEILLE_ELEMENT_ORDER = [['fire', '불', 'Wands'], ['water', '물', 'Cups'], ['air', '공기', 'Swords'], ['earth', '흙', 'Pentacles']];
+    const MARSEILLE_ELEMENT_READ = {
+      fire: '불이 가장 무겁게 서 있으니 지금은 마음보다 몸이 먼저 움직이는 국면이에요.',
+      water: '물이 가장 무겁게 서 있으니 지금은 결론보다 감정의 온도가 먼저 움직이는 국면이에요.',
+      air: '공기가 가장 무겁게 서 있으니 지금은 말과 판단이 먼저 나서는 국면이에요.',
+      earth: '흙이 가장 무겁게 서 있으니 지금은 눈에 보이는 조건이 판단을 앞서는 국면이에요.'
+    };
+    const MARSEILLE_ELEMENT_MISSING = {
+      fire: '불이 비어 있으니 밀어붙일 힘은 아직 모이지 않은 셈이에요.',
+      water: '물이 비어 있으니 마음의 온도는 겉으로 잘 드러나지 않고 있어요.',
+      air: '공기가 비어 있으니 말로 정리하는 일이 아직 뒤로 밀려 있어요.',
+      earth: '흙이 비어 있으니 현실 확인이 아직 뒤로 밀려 있어요.'
+    };
+    const MARSEILLE_NUMBER_WORD = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+    // 숫자 뒤 조사(으로/로)를 읽는 소리(일·이·삼…)에 맞춰 고른다.
+    function pickNumberJosa(n, withBatchim, withoutBatchim) {
+      const read = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십'][n] || '';
+      return pickJosa(read, withBatchim, withoutBatchim);
+    }
+    const MARSEILLE_NUMBER_CORE = ['', '씨앗', '갈림', '모임', '틀', '겨룸', '나눔', '시험', '균형', '문턱', '마무리'];
+    // 데카메론풍 네 가지 결 (수트를 사람 사이의 결로 읽는다)
+    const DECAMERON_THEME_ORDER = [['wands', '끌림'], ['cups', '마음'], ['swords', '말과 자존심'], ['pentacles', '현실 계산']];
+    const DECAMERON_THEME_READ = {
+      wands: '끌림이 가장 세게 깔려 있어서 지금은 마음보다 몸이 먼저 나가요.',
+      cups: '마음이 가장 세게 깔려 있어서 지금은 말보다 감정이 먼저 움직여요.',
+      swords: '말과 자존심이 가장 세게 깔려 있어서 지금은 감정보다 할 말이 먼저 나와요.',
+      pentacles: '현실 계산이 가장 세게 깔려 있어서 지금은 마음보다 조건을 먼저 재고 있어요.'
     };
 
     const STORAGE_KEY = 'arcana_live_state_v2026_11';
@@ -4109,6 +4494,7 @@
         });
         this.renderDeckStyleButtons();
         if (this.drawnCards.length) this.renderBoard();
+        else this.renderOverallReading();
         if (typeof this.activeDetailIndex === 'number' && this.drawnCards[this.activeDetailIndex]) {
           this.renderDetailModalOnly(this.activeDetailIndex);
         }
@@ -5431,17 +5817,19 @@
 
       // 카드 한 장의 정·역방향 뜻을 일상어 풀이로 돌려준다.
       // 메이저 22장은 카드별로, 마이너 56장은 수트×숫자·코트별로 풀어 둔 표를 찾는다.
-      readingCardPlainMeaning(card, topic) {
+      // deckKey를 비우면 지금 화면에 쓰는 덱(마르세유는 원소·수, 데카메론풍은 사람 사이의 본심) 기준으로 찾는다.
+      readingCardPlainMeaning(card, topic, deckKey) {
         const isRev = !!(card && card.isReversed);
+        const tables = deckPlainTables(deckKey || this.deckStyle);
         let entry = null;
         if (card && card.id) {
-          if (READING_MAJOR_PLAIN[card.id]) {
-            entry = READING_MAJOR_PLAIN[card.id];
+          if (tables.major[card.id]) {
+            entry = tables.major[card.id];
           } else {
             const m = String(card.id).match(/^min-(wands|cups|swords|pentacles)-(\d{2})$/);
             if (m) {
               const suitKey = m[1].charAt(0).toUpperCase() + m[1].slice(1);
-              const table = READING_MINOR_PLAIN[suitKey];
+              const table = tables.minor[suitKey];
               if (table) entry = table[m[2]] || null;
             }
           }
@@ -5506,8 +5894,9 @@
           return lensWord + pickJosa(lensWord, '은', '는') + ' 바로 이런 방향으로 열릴 가능성이 커요.';
         }
         if (pos === '현재 상황') {
-          if (isReversed) return '지금 ' + lensWord + pickJosa(lensWord, '은', '는') + ' 바로 이런 부분 때문에 자꾸 흔들려요.';
-          return '지금 ' + lensWord + pickJosa(lensWord, '은', '는') + ' 바로 이런 모습이라고 보면 돼요.';
+          const nowLens = lensWord.indexOf('지금 ') === 0 ? lensWord.slice(3) : lensWord.replace(' 지금 ', ' ');
+          if (isReversed) return '지금 ' + nowLens + pickJosa(nowLens, '은', '는') + ' 바로 이런 부분 때문에 자꾸 흔들려요.';
+          return '지금 ' + nowLens + pickJosa(nowLens, '은', '는') + ' 바로 이런 모습이라고 보면 돼요.';
         }
         if (pos === '장애물') {
           if (isReversed) return lensWord + pickJosa(lensWord, '이', '가') + ' 지금 가장 크게 발목을 잡고 있는데, 그 속을 들여다보면 바로 이런 부분이에요.';
@@ -5543,8 +5932,477 @@
         return ['이어서 ', '다음으로 ', '그다음으로 '][idx % 3];
       },
 
+      // ── 마르세유 기준 리딩 ────────────────────────────────────────────────
+      // 마이너 카드는 그림이 숫자(핍)뿐이라, 원소(불·물·공기·흙)와 수(1~10·코트)를 겹쳐 읽는다.
+
+      // 마이너 카드의 원소 이름 ('불'·'물'·'공기'·'흙'), 메이저는 '큰 흐름'
+      marseilleCardElementWord(card) {
+        const m = String((card && card.id) || '').match(/^min-(wands|cups|swords|pentacles)-/);
+        if (!m) return '큰 흐름';
+        return { wands: '불', cups: '물', swords: '공기', pentacles: '흙' }[m[1]] || '큰 흐름';
+      },
+
+      // 문장에 넣는 원소 말 ('불 기운이' / '메이저의 큰 흐름이')
+      marseilleCardElementPhrase(card) {
+        const word = this.marseilleCardElementWord(card);
+        return word === '큰 흐름' ? '메이저의 큰 흐름이' : word + ' 기운이';
+      },
+
+      // 조사 없이 붙는 원소 말 ('불 기운' / '메이저의 큰 흐름')
+      marseilleCardElementBase(card) {
+        const word = this.marseilleCardElementWord(card);
+        return word === '큰 흐름' ? '메이저의 큰 흐름' : word + ' 기운';
+      },
+
+      // 뽑힌 카드들의 원소 분포
+      marseilleElementProfile(cards) {
+        const counts = { fire: 0, water: 0, air: 0, earth: 0, major: 0 };
+        const bySuit = { wands: 'fire', cups: 'water', swords: 'air', pentacles: 'earth' };
+        (cards || []).forEach((c) => {
+          const m = String((c && c.id) || '').match(/^min-(wands|cups|swords|pentacles)-/);
+          if (!m) { counts.major += 1; return; }
+          counts[bySuit[m[1]]] += 1;
+        });
+        return counts;
+      },
+
+      // 원소 균형 한 줄: 어느 원소가 몰렸는지, 어느 원소가 비었는지
+      marseilleElementLine(counts, total) {
+        const parts = [];
+        MARSEILLE_ELEMENT_ORDER.forEach((row) => {
+          if (counts[row[0]] > 0) parts.push(row[1] + ' ' + counts[row[0]] + '장');
+        });
+        if (counts.major > 0) parts.push('메이저 큰 흐름 ' + counts.major + '장');
+        let line = (total || 0) + '장 가운데 ' + parts.join(', ') + '이 섞여 있어요.';
+        if ((total || 0) === 1) {
+          line = '이 한 장은 ' + parts.join(', ') + ' 하나로 서 있어요.';
+        }
+        let topKey = '';
+        let topCount = 0;
+        MARSEILLE_ELEMENT_ORDER.forEach((row) => {
+          if (counts[row[0]] > topCount) {
+            topCount = counts[row[0]];
+            topKey = row[0];
+          }
+        });
+        if (counts.major > topCount) {
+          line += ' 메이저가 가장 많다는 건 사람의 힘보다 큰 흐름이 이 일을 끌고 간다는 뜻이에요.';
+        } else if (topKey) {
+          line += ' ' + MARSEILLE_ELEMENT_READ[topKey];
+        }
+        const zeroKeys = MARSEILLE_ELEMENT_ORDER.filter(row => counts[row[0]] === 0).map(row => row[0]);
+        if ((total || 0) >= 3 && zeroKeys.length === 1) {
+          line += ' ' + MARSEILLE_ELEMENT_MISSING[zeroKeys[0]];
+        }
+        return line;
+      },
+
+      // 수의 흐름 한 줄: 카드 숫자가 어디서 어디로 움직이는지
+      marseilleNumberLine(cards) {
+        const nums = [];
+        (cards || []).forEach((c) => {
+          const m = String((c && c.id) || '').match(/^min-(wands|cups|swords|pentacles)-(\d{2})$/);
+          if (!m) return;
+          const n = parseInt(m[2], 10);
+          if (n >= 1 && n <= 10) nums.push(n);
+        });
+        if (nums.length >= 2) {
+          const first = nums[0];
+          const last = nums[nums.length - 1];
+          if (first === last) {
+            return '수로 보면 ' + nums.join('·') + '처럼 같은 수가 다시 놓여서, 같은 자리를 두 번 확인하게 되는 흐름이에요.';
+          }
+          const dir = last > first ? '올라가는' : '내려오는';
+          return '수로 보면 ' + nums.join('·') + pickNumberJosa(last, '으로', '로') + ' 흐르고, ' + MARSEILLE_NUMBER_WORD[first] + '의 ' + MARSEILLE_NUMBER_CORE[first] + '에서 ' + MARSEILLE_NUMBER_WORD[last] + '의 ' + MARSEILLE_NUMBER_CORE[last] + pickJosa(MARSEILLE_NUMBER_CORE[last], '으로', '로') + ' ' + dir + ' 흐름이에요.';
+        }
+        if (nums.length === 1) {
+          return '수 카드는 ' + MARSEILLE_NUMBER_WORD[nums[0]] + '의 ' + MARSEILLE_NUMBER_CORE[nums[0]] + pickJosa(MARSEILLE_NUMBER_CORE[nums[0]], '이', '가') + ' 중심을 잡고 있어요.';
+        }
+        return '수 카드 없이 코트와 메이저로만 놓여서, 지금은 숫자의 흐름보다 사람과 큰 흐름으로 읽는 편이 맞아요.';
+      },
+
+      // 자리별 마르세유 맺음말 (원소를 자리 맥락에 얹는다)
+      marseillePositionSentence(pos, lens, elPhrase, elBase, isReversed, topic) {
+        const rawL = String(lens || '');
+        const L = rawL.indexOf('지금 ') === 0 ? rawL.slice(3) : rawL.replace(' 지금 ', ' ');
+        const focus = (topic && topic.focus) || '지금의 흐름';
+        if (pos === '핵심 메시지') {
+          if (isReversed) return '그래서 ' + focus + '에 대한 답은 ' + elPhrase + ' 한 박자 늦게 도착하고 있어요.';
+          return '그래서 ' + focus + '에 대한 답은 ' + elPhrase + ' 한 자리에 모여 있다고 보면 돼요.';
+        }
+        if (pos === '과거') {
+          if (isReversed) return '돌아보면 ' + L + '에는 ' + elPhrase + ' 아직 걷히지 못한 채 남아 있어요.';
+          return '돌아보면 ' + L + '에는 ' + elPhrase + ' 그대로 깔려 있었어요.';
+        }
+        if (pos === '현재') {
+          if (isReversed) return L + pickJosa(L, '을', '를') + ' 보면 ' + elPhrase + ' 조금 흐트러져 한 박자 늦게 움직이고 있어요.';
+          return L + pickJosa(L, '을', '를') + ' 보면 ' + elPhrase + ' 또렷하게 자리를 잡고 있어요.';
+        }
+        if (pos === '미래') {
+          if (isReversed) return L + pickJosa(L, '은', '는') + ' ' + elPhrase + ' 바로 그 자리부터 정돈되어야 속도가 붙어요.';
+          return L + pickJosa(L, '은', '는') + ' ' + elPhrase + ' 밀어 주는 쪽으로 열려 있어요.';
+        }
+        if (pos === '현재 상황') {
+          if (isReversed) return '지금 ' + L + pickJosa(L, '은', '는') + ' ' + elBase + ' 때문에 자꾸 흔들리고 있어요.';
+          return '지금 ' + L + pickJosa(L, '은', '는') + ' ' + elPhrase + ' 그대로 드러난 모습이에요.';
+        }
+        if (pos === '장애물') {
+          if (isReversed) return L + pickJosa(L, '이', '가') + ' 발목을 잡고 있는데, 그 속을 들여다보면 ' + elPhrase + ' 엉킨 자리가 보여요.';
+          return L + pickJosa(L, '이', '가') + ' 자리하고 있는데, 그 바탕에서는 ' + elPhrase + ' 오히려 힘을 보태고 있어요.';
+        }
+        if (pos === '조언') {
+          if (isReversed) return '그래서 지금 드리는 조언은 ' + L + '에서 ' + elBase + '부터 가라앉히라는 거예요.';
+          return '그래서 지금 드리는 조언은 ' + L + '에서 ' + elBase + pickJosa(elBase, '을', '를') + ' 그대로 써 보라는 거예요.';
+        }
+        if (pos === '주변 환경') {
+          if (isReversed) return L + '에서 ' + elPhrase + ' 자꾸 마음을 건드리고 있어요.';
+          return L + '에는 ' + elPhrase + ' 편한 쪽으로 실려 있어요.';
+        }
+        if (pos === '결과') {
+          if (isReversed) return L + pickJosa(L, '은', '는') + ' ' + elPhrase + ' 마지막까지 남아서 마무리가 조금 아쉬워요.';
+          return L + pickJosa(L, '은', '는') + ' ' + elPhrase + ' 그대로 도착하는 모습으로 드러나요.';
+        }
+        if (isReversed) return '이 자리에서는 ' + elPhrase + ' 조금 걸려 있어요.';
+        return '이 자리에서도 ' + elPhrase + ' 그대로 이어지고 있어요.';
+      },
+
+      buildMarseilleCardParagraph(card, idx, total, positions, topic) {
+        const pos = positions[idx] || ((idx + 1) + '번째 카드');
+        const name = this.readingCardName(card);
+        const isRev = !!card.isReversed;
+        const verbs = isRev
+          ? ['역방향으로 나왔어요', '역방향으로 놓였어요', '역방향으로 나타났어요']
+          : ['정방향으로 나왔어요', '정방향으로 놓였어요', '정방향으로 나타났어요'];
+        const dirVerb = verbs[idx % verbs.length];
+        const plain = this.readingCardPlainMeaning(card, topic, 'marseille');
+        const lens = (topic && topic.lens && (topic.lens[pos] || (pos === '현재 상황' ? topic.lens['현재'] : ''))) || ('질문과 맞닿은 ' + pos);
+        const opener = this.readingFlowOpener(idx, total);
+        const apply = this.marseillePositionSentence(pos, lens, this.marseilleCardElementPhrase(card), this.marseilleCardElementBase(card), isRev, topic);
+        return opener + '「' + name + '」 카드가 ' + pos + ' 자리에 ' + dirVerb + '. ' + plain.text + ' ' + apply;
+      },
+
+      // ── 데카메론풍 기준 리딩 ──────────────────────────────────────────────
+      // 같은 카드라도 사람 사이의 본심·온도·자존심·현실 계산으로 읽는다.
+
+      decameronCardThemeWord(card) {
+        const m = String((card && card.id) || '').match(/^min-(wands|cups|swords|pentacles)-/);
+        if (!m) return '';
+        return { wands: '끌림', cups: '마음', swords: '말과 자존심', pentacles: '현실 계산' }[m[1]] || '';
+      },
+
+      decameronThemeProfile(cards) {
+        const counts = { wands: 0, cups: 0, swords: 0, pentacles: 0, major: 0 };
+        (cards || []).forEach((c) => {
+          const m = String((c && c.id) || '').match(/^min-(wands|cups|swords|pentacles)-/);
+          if (!m) { counts.major += 1; return; }
+          counts[m[1]] += 1;
+        });
+        return counts;
+      },
+
+      decameronThemeLine(counts, total) {
+        const parts = [];
+        DECAMERON_THEME_ORDER.forEach((row) => {
+          if (counts[row[0]] > 0) parts.push(row[1] + ' ' + counts[row[0]] + '장');
+        });
+        if (counts.major > 0) parts.push('메이저 큰 흐름 ' + counts.major + '장');
+        let line = (total || 0) + '장 가운데 ' + parts.join(', ') + '이 섞여 있어요.';
+        let topKey = '';
+        let topCount = 0;
+        DECAMERON_THEME_ORDER.forEach((row) => {
+          if (counts[row[0]] > topCount) {
+            topCount = counts[row[0]];
+            topKey = row[0];
+          }
+        });
+        if (counts.major > topCount) {
+          line += ' 큰 흐름이 가장 많다는 건 두 사람의 힘보다 상황이 이 일을 끌고 간다는 뜻이에요.';
+        } else if (topKey) {
+          line += ' ' + DECAMERON_THEME_READ[topKey];
+        }
+        return line;
+      },
+
+      decameronPositionSentence(pos, lens, isReversed, topic) {
+        const rawL = String(lens || '');
+        const L = rawL.indexOf('지금 ') === 0 ? rawL.slice(3) : rawL.replace(' 지금 ', ' ');
+        const focus = (topic && topic.focus) || '지금의 흐름';
+        if (pos === '핵심 메시지') {
+          if (isReversed) return '그래서 ' + focus + '에 대한 답은 아직 본심과 말이 따로 놀고 있어요.';
+          return '그래서 ' + focus + '에 대한 답은 이 사람의 본심 쪽으로 이미 기울어 있어요.';
+        }
+        if (pos === '과거') {
+          if (isReversed) return '돌아보면 ' + L + '에는 하지 못한 말이 그대로 남아 있었어요.';
+          return '돌아보면 ' + L + '에는 두 사람이 주고받은 말과 눈치가 그대로 쌓여 있었어요.';
+        }
+        if (pos === '현재') {
+          if (isReversed) return L + pickJosa(L, '을', '를') + ' 보면 말보다 속이 먼저 움직이고 있어요.';
+          return L + pickJosa(L, '을', '를') + ' 보면 지금 마음의 온도가 그대로 드러나요.';
+        }
+        if (pos === '미래') {
+          if (isReversed) return L + pickJosa(L, '은', '는') + ' 누가 먼저 말을 꺼내느냐에서 갈릴 자리예요.';
+          return L + pickJosa(L, '은', '는') + ' 두 사람이 한 뼘 더 솔직해지는 쪽으로 열려 있어요.';
+        }
+        if (pos === '현재 상황') {
+          if (isReversed) return '지금 ' + L + pickJosa(L, '은', '는') + ' 서운한 것이 쌓여 있는 자리예요.';
+          return '지금 ' + L + pickJosa(L, '은', '는') + ' 두 사람이 서로를 재고 있는 자리예요.';
+        }
+        if (pos === '장애물') {
+          if (isReversed) return L + pickJosa(L, '이', '가') + ' 발목을 잡고 있는데, 그 속에는 말하지 못한 서운함이 쌓여 있어요.';
+          return L + pickJosa(L, '이', '가') + ' 자리하고 있는데, 그 안을 보면 서로 아끼는 마음이 오히려 걸림이 되고 있어요.';
+        }
+        if (pos === '조언') {
+          if (isReversed) return '그래서 지금 드리는 조언은 ' + L + '에서 자존심을 한 번 내려놓으라는 거예요.';
+          return '그래서 지금 드리는 조언은 ' + L + '에서 먼저 솔직해지라는 거예요.';
+        }
+        if (pos === '주변 환경') {
+          if (isReversed) return L + '에서 오가는 말이 자꾸 마음을 흔들어요.';
+          return L + '에는 두 사람을 편들어 주는 사람이 있어요.';
+        }
+        if (pos === '결과') {
+          if (isReversed) return L + pickJosa(L, '은', '는') + ' 말하지 못한 채 남아서 여운이 길게 남아요.';
+          return L + pickJosa(L, '은', '는') + ' 결국 서로 솔직해진 자리로 드러나요.';
+        }
+        if (isReversed) return '이 자리에서는 속내가 조금 가려져 있어요.';
+        return '이 자리에서도 사람 마음은 그대로 이어지고 있어요.';
+      },
+
+      buildDecameronCardParagraph(card, idx, total, positions, topic) {
+        const pos = positions[idx] || ((idx + 1) + '번째 카드');
+        const name = this.readingCardName(card);
+        const isRev = !!card.isReversed;
+        const verbs = isRev
+          ? ['역방향으로 나왔어요', '역방향으로 놓였어요', '역방향으로 나타났어요']
+          : ['정방향으로 나왔어요', '정방향으로 놓였어요', '정방향으로 나타났어요'];
+        const dirVerb = verbs[idx % verbs.length];
+        const plain = this.readingCardPlainMeaning(card, topic, 'decameron');
+        const lens = (topic && topic.lens && (topic.lens[pos] || (pos === '현재 상황' ? topic.lens['현재'] : ''))) || ('질문과 맞닿은 ' + pos);
+        const opener = this.readingFlowOpener(idx, total);
+        const apply = this.decameronPositionSentence(pos, lens, isRev, topic);
+        return opener + '「' + name + '」 카드가 ' + pos + ' 자리에 ' + dirVerb + '. ' + plain.text + ' ' + apply;
+      },
+
+      // ── 마르세유 첫머리(질문에 대한 답) ───────────────────────────────────
+      buildMarseilleAnswerSummary(cards, spreadCount, question, topic) {
+        const positions = {
+          1: ['핵심 메시지'],
+          3: ['과거', '현재', '미래'],
+          5: ['현재 상황', '장애물', '조언', '주변 환경', '결과']
+        }[spreadCount] || [];
+        const total = cards.length;
+        const rev = cards.filter(c => c.isReversed).length;
+        const lastPos = positions[positions.length - 1] || '핵심 메시지';
+        const src = String(question || '');
+        const aspect = this.detectReadingAspect(src, topic);
+        const focus = aspect.focus || '지금의 흐름';
+        const keyIdx = spreadCount === 5 ? 4 : (spreadCount === 3 ? 2 : 0);
+        const nowIdx = total >= 5 ? 0 : (total === 3 ? 1 : 0);
+        const keyCard = cards[keyIdx] || cards[cards.length - 1];
+        const nowCard = cards[nowIdx] || keyCard;
+        const keyName = this.readingCardName(keyCard);
+        const nowName = this.readingCardName(nowCard);
+        const keyPlain = this.readingCardPlainMeaning(keyCard, topic, 'marseille');
+        const nowPlain = this.readingCardPlainMeaning(nowCard, topic, 'marseille');
+        const keyIs = this.readingQuote(keyPlain.short) + pickJosa(keyPlain.short, '이에요', '예요');
+        const keyPos = positions[keyIdx] || lastPos;
+        const nowPos = positions[nowIdx] || '현재';
+        const elementLine = this.marseilleElementLine(this.marseilleElementProfile(cards), total);
+        const numberLine = this.marseilleNumberLine(cards);
+
+        if (this.detectReadingQuestionType(src) === 'decision') {
+          const v = this.getDecisionReadingVerdict(cards);
+          if (v.verdict === 'positive') {
+            return {
+              badge: '긍정',
+              opener: '마르세유 기준으로 결론부터 말씀드리면, 해볼 만해요. ' +
+                focus + '에 대한 답은 ' + this.marseilleCardElementPhrase(keyCard) + ' 곧게 서 있는 쪽으로 열려 있어요. ' +
+                keyPos + '의 「' + keyName + '」 카드가 말하는 건 ' + keyIs + '. ' +
+                elementLine + ' ' + numberLine + ' ' +
+                '그러니 마음이 가는 쪽으로 한 걸음 놓아 보세요.'
+            };
+          }
+          if (v.verdict === 'conditional') {
+            return {
+              badge: '조건부 가능',
+              opener: '마르세유 기준으로 결론부터 말씀드리면, 가능성은 열려 있어요. 다만 마지막 카드 기운이 아직 다 서지 못했어요. ' +
+                keyPos + '의 「' + keyName + '」 카드가 말하는 건 ' + keyIs + '. ' +
+                elementLine + ' ' + numberLine + ' ' +
+                '비어 있는 원소를 한 번 채우고 움직이면 훨씬 수월해져요.'
+            };
+          }
+          return {
+            badge: '신중·보류',
+            opener: '마르세유 기준으로 결론부터 말씀드리면, 지금은 서두르지 않는 게 좋아요. ' +
+              keyPos + '의 「' + keyName + '」 카드까지 뒤집혀 있고, 그 카드가 말하는 건 ' + keyIs + '. ' +
+              elementLine + ' ' + numberLine + ' ' +
+              '오늘은 답을 정하기보다 원소의 균형부터 살펴보세요.'
+          };
+        }
+
+        const flowLead = rev === 0
+          ? '카드가 모두 곧게 서 있어서 기운이 한 방향으로 흐르고 있어요.'
+          : (rev * 2 >= total
+            ? '카드가 여럿 뒤집혀 있어서 기운이 겉과 속에서 다르게 흐르고 있어요.'
+            : '기운은 앞으로 나가는데 한 군데가 비어 있어요.');
+        const nowLine = focus + pickJosa(focus, '을', '를') + ' 보면, ' + nowPos + '의 「' + nowName + '」 카드가 ' +
+          this.readingQuote(nowPlain.short) + pickJosa(nowPlain.short, '이에요', '예요') + '.';
+        let keyLine = '';
+        if (total > 1 && keyCard !== nowCard) {
+          keyLine = '마지막을 보여 주는 ' + keyPos + '의 「' + keyName + '」 카드는 ' + this.marseilleCardElementPhrase(keyCard) +
+            (keyCard.isReversed ? ' 뒤집힌 채 놓여서 ' : ' 곧게 선 채 놓여서 ') +
+            this.readingQuote(keyPlain.short) + ' 쪽으로 읽혀요.';
+        }
+        return {
+          badge: '원소·숫자 해석',
+          opener: '마르세유 기준으로 결론부터 말씀드리면, ' + flowLead + ' ' + nowLine + ' ' + keyLine + ' ' +
+            elementLine + ' ' + numberLine + ' ' +
+            '지금은 기운이 몰린 쪽을 먼저 믿고, 비어 있는 쪽은 다음 카드에 맡기면 돼요.'
+        };
+      },
+
+      // ── 데카메론풍 첫머리(질문에 대한 답) ─────────────────────────────────
+      buildDecameronAnswerSummary(cards, spreadCount, question, topic) {
+        const positions = {
+          1: ['핵심 메시지'],
+          3: ['과거', '현재', '미래'],
+          5: ['현재 상황', '장애물', '조언', '주변 환경', '결과']
+        }[spreadCount] || [];
+        const total = cards.length;
+        const rev = cards.filter(c => c.isReversed).length;
+        const lastPos = positions[positions.length - 1] || '핵심 메시지';
+        const src = String(question || '');
+        const aspect = this.detectReadingAspect(src, topic);
+        const focus = aspect.focus || '지금의 흐름';
+        const keyIdx = spreadCount === 5 ? 4 : (spreadCount === 3 ? 2 : 0);
+        const nowIdx = total >= 5 ? 0 : (total === 3 ? 1 : 0);
+        const keyCard = cards[keyIdx] || cards[cards.length - 1];
+        const nowCard = cards[nowIdx] || keyCard;
+        const keyName = this.readingCardName(keyCard);
+        const nowName = this.readingCardName(nowCard);
+        const keyPlain = this.readingCardPlainMeaning(keyCard, topic, 'decameron');
+        const nowPlain = this.readingCardPlainMeaning(nowCard, topic, 'decameron');
+        const keyIs = this.readingQuote(keyPlain.short) + pickJosa(keyPlain.short, '이에요', '예요');
+        const keyPos = positions[keyIdx] || lastPos;
+        const nowPos = positions[nowIdx] || '현재';
+        const themeLine = this.decameronThemeLine(this.decameronThemeProfile(cards), total);
+
+        if (this.detectReadingQuestionType(src) === 'decision') {
+          const v = this.getDecisionReadingVerdict(cards);
+          if (v.verdict === 'positive') {
+            return {
+              badge: '긍정',
+              opener: '이야기로 결론부터 말씀드리면, 해볼 만해요. ' +
+                focus + '에 대한 답은 이미 마음이 기운 쪽으로 열려 있어요. ' +
+                keyPos + '의 「' + keyName + '」 카드가 말하는 건 ' + keyIs + '. ' +
+                themeLine + ' ' +
+                '숨기지 않고 그대로 꺼내면 오히려 일이 가벼워져요.'
+            };
+          }
+          if (v.verdict === 'conditional') {
+            return {
+              badge: '조건부 가능',
+              opener: '이야기로 결론부터 말씀드리면, 가능성은 열려 있어요. 다만 한 사람의 자존심이 걸려 있어요. ' +
+                keyPos + '의 「' + keyName + '」 카드가 말하는 건 ' + keyIs + '. ' +
+                themeLine + ' ' +
+                '그 자존심만 한 번 내려놓으면 판이 풀려요.'
+            };
+          }
+          return {
+            badge: '신중·보류',
+            opener: '이야기로 결론부터 말씀드리면, 지금은 서두르지 않는 게 좋아요. ' +
+              keyPos + '의 「' + keyName + '」 카드까지 뒤집혀 있고, 말하는 건 ' + keyIs + '. ' +
+              themeLine + ' ' +
+              '오늘은 말을 아끼고 속을 한 번 더 살펴보세요.'
+          };
+        }
+
+        const flowLead = rev === 0
+          ? '두 사람의 속과 겉이 같은 온도로 흐르고 있어요.'
+          : (rev * 2 >= total
+            ? '겉으로 하는 말과 속으로 하는 생각이 서로 다른 온도예요.'
+            : '마음은 가까워지는데 말이 한 박자 늦어요.');
+        const nowLine = focus + pickJosa(focus, '을', '를') + ' 보면, ' + nowPos + '의 「' + nowName + '」 카드가 ' +
+          this.readingQuote(nowPlain.short) + pickJosa(nowPlain.short, '이에요', '예요') + '.';
+        let keyLine = '';
+        if (total > 1 && keyCard !== nowCard) {
+          keyLine = '마지막을 보여 주는 ' + keyPos + '의 「' + keyName + '」 카드는 ' +
+            (keyCard.isReversed ? '뒤집힌 채 놓여서 ' : '곧게 선 채 놓여서 ') +
+            this.readingQuote(keyPlain.short) + ' 쪽으로 읽혀요.';
+        }
+        return {
+          badge: '본심 읽기',
+          opener: '이야기로 결론부터 말씀드리면, ' + flowLead + ' ' + nowLine + ' ' + keyLine + ' ' +
+            themeLine + ' ' +
+            '사람 마음은 결국 오늘 건넨 한마디에서 갈려요.'
+        };
+      },
+
+      // ── 마르세유 마무리 조언 ──────────────────────────────────────────────
+      buildMarseilleClosing(cards, topic, spreadCount, question) {
+        const adviceIdx = spreadCount === 5 ? 2 : (cards.length - 1);
+        const card = cards[adviceIdx] || cards[cards.length - 1];
+        if (!card) return '';
+        const plain = this.readingCardPlainMeaning(card, topic, 'marseille');
+        const name = this.readingCardName(card);
+        const el = this.marseilleCardElementWord(card);
+        const elLine = el === '큰 흐름' ? '메이저의 큰 흐름을' : el + ' 기운을';
+        const actions = (topic && topic.actions) || {};
+        const list = card.isReversed ? actions.reversed : actions.upright;
+        const seedText = 'marseille|' + String(card.id || '') + '|' + String((topic && topic.key) || '') + '|' + String(spreadCount || '') + '|' + String(question || '') + '|' + String(adviceIdx);
+        let hash = 7;
+        for (let i = 0; i < seedText.length; i++) hash = (hash * 31 + seedText.charCodeAt(i)) % 1000003;
+        const safeList = Array.isArray(list) && list.length ? list : ['서두르지 말고 오늘 확인할 일 하나를 적어 보세요.'];
+        const tail = safeList[hash % safeList.length];
+        const leads = [
+          '마지막으로 마르세유식으로 한 가지만 짚어 드릴게요.',
+          '끝으로 원소를 한 번 더 놓고 오늘 할 일을 정해 볼게요.',
+          '마무리로 이 카드의 수와 원소를 함께 보고 한 가지만 권해 드릴게요.'
+        ];
+        const lead = leads[hash % leads.length];
+        const echoed = '「' + name + '」 카드가 가리키는 ' + this.readingQuote(plain.short) + pickJosa(plain.short, '을', '를') + ' 수와 원소로 풀면, ' + elLine + ' 한 번 더 밀어 보라는 뜻이에요.';
+        const wish = (topic && topic.wish) || '내담자님이 원하는 답에 한 걸음 더 가까워지기를 바랄게요.';
+        return lead + ' ' + tail + ' ' + echoed + ' ' + wish;
+      },
+
+      // ── 데카메론풍 마무리 조언 ────────────────────────────────────────────
+      buildDecameronClosing(cards, topic, spreadCount, question) {
+        const adviceIdx = spreadCount === 5 ? 2 : (cards.length - 1);
+        const card = cards[adviceIdx] || cards[cards.length - 1];
+        if (!card) return '';
+        const plain = this.readingCardPlainMeaning(card, topic, 'decameron');
+        const name = this.readingCardName(card);
+        const actions = (topic && topic.actions) || {};
+        const list = card.isReversed ? actions.reversed : actions.upright;
+        const seedText = 'decameron|' + String(card.id || '') + '|' + String((topic && topic.key) || '') + '|' + String(spreadCount || '') + '|' + String(question || '') + '|' + String(adviceIdx);
+        let hash = 7;
+        for (let i = 0; i < seedText.length; i++) hash = (hash * 31 + seedText.charCodeAt(i)) % 1000003;
+        const safeList = Array.isArray(list) && list.length ? list : ['오늘 건넬 한마디를 하나 정해 보세요.'];
+        const tail = safeList[hash % safeList.length];
+        const leads = [
+          '마지막으로 이야기 하나로 마무리할게요.',
+          '끝으로 오늘 건넬 한마디를 정해 볼게요.',
+          '마무리로 이 사람의 속내를 한 번 더 짚어 드릴게요.'
+        ];
+        const lead = leads[hash % leads.length];
+        const echoed = '「' + name + '」 카드가 가리키는 ' + this.readingQuote(plain.short) + pickJosa(plain.short, '을', '를') + ' 사람 마음 쪽에서 보면, 솔직하게 한마디 꺼내 보라는 뜻이에요.';
+        const wish = (topic && topic.wish) || '내담자님이 원하는 답에 한 걸음 더 가까워지기를 바랄게요.';
+        return lead + ' ' + tail + ' ' + echoed + ' ' + wish;
+      },
+
+      // 카드 확대 모달에 넣을 정·역방향 해설 (지금 덱 기준)
+      cardMeaningForDeck(card, isRev, deckKey) {
+        if (!card) return '';
+        const style = normalizeDeckStyle(deckKey || this.deckStyle);
+        if (style === 'universal') return isRev ? card.reversedMeaning : card.uprightMeaning;
+        const plain = this.readingCardPlainMeaning({ id: card.id, isReversed: !!isRev }, null, style);
+        return (isRev ? '역방향 · ' : '정방향 · ') + deckStyleLabel(style) + ' 기준: ' + plain.text;
+      },
+
       // 카드 한 장의 이야기 문단 (연결어 + 카드 이름·방향 + 일상어 풀이 + 자리 맥락)
       buildReadingCardParagraph(card, idx, total, positions, topic) {
+        const deck = normalizeDeckStyle(this.deckStyle);
+        if (deck === 'marseille') return this.buildMarseilleCardParagraph(card, idx, total, positions, topic);
+        if (deck === 'decameron') return this.buildDecameronCardParagraph(card, idx, total, positions, topic);
         const pos = positions[idx] || ((idx + 1) + '번째 카드');
         const name = this.readingCardName(card);
         const isRev = !!card.isReversed;
@@ -5560,7 +6418,11 @@
       },
 
       // 질문에 대한 한눈 답 (첫머리) — 결론부터 시원하게, 근거는 카드의 쉬운 말로.
+      // 덱에 따라 풀이 기준이 달라진다(유니버설: 인물·심리 / 마르세유: 원소·수 / 데카메론풍: 사람 사이의 본심).
       buildReadingAnswerSummary(cards, spreadCount, question, topic) {
+        const deck = normalizeDeckStyle(this.deckStyle);
+        if (deck === 'marseille') return this.buildMarseilleAnswerSummary(cards, spreadCount, question, topic);
+        if (deck === 'decameron') return this.buildDecameronAnswerSummary(cards, spreadCount, question, topic);
         const positions = {
           1: ['핵심 메시지'],
           3: ['과거', '현재', '미래'],
@@ -5666,6 +6528,9 @@
 
       // 마무리 조언 — 뽑힌 조언 카드와 주제에 맞춘 오늘의 실행 한 가지.
       buildReadingClosing(cards, topic, spreadCount, question) {
+        const deck = normalizeDeckStyle(this.deckStyle);
+        if (deck === 'marseille') return this.buildMarseilleClosing(cards, topic, spreadCount, question);
+        if (deck === 'decameron') return this.buildDecameronClosing(cards, topic, spreadCount, question);
         const adviceIdx = spreadCount === 5 ? 2 : (cards.length - 1);
         const card = cards[adviceIdx] || cards[cards.length - 1];
         if (!card) return '';
@@ -5725,10 +6590,22 @@
           5: ['현재 상황', '장애물', '조언', '주변 환경', '결과']
         }[this.spreadCount] || [];
         const titles = { 1: '원 카드 리딩', 3: '과거·현재·미래 스프레드', 5: '오각 스프레드' };
+        const deckLabel = deckStyleLabel(this.deckStyle);
+        const deckBasis = deckLabel + ' 기준';
+        const deckNow = normalizeDeckStyle(this.deckStyle);
 
         const revCount = this.drawnCards.filter(c => c.isReversed).length;
         let flow;
-        if (revCount === 0) {
+        if (deckNow === 'marseille') {
+          flow = this.marseilleElementLine(this.marseilleElementProfile(this.drawnCards), this.drawnCards.length) + ' ' + this.marseilleNumberLine(this.drawnCards);
+        } else if (deckNow === 'decameron') {
+          flow = this.decameronThemeLine(this.decameronThemeProfile(this.drawnCards), this.drawnCards.length) + ' ' +
+            (revCount === 0
+              ? '속과 걸이 같은 온도라 지금은 솔직하게 말해도 되는 때예요.'
+              : (revCount * 2 >= this.drawnCards.length
+                ? '하고 싶은 말을 접어 두고 있어서 속이 더 답답한 국면이에요.'
+                : '마음은 가까운데 말이 한 박자 늦는 국면이에요.'));
+        } else if (revCount === 0) {
           flow = '카드가 모두 정방향이라 흐름이 한 방향으로 곧게 뻗어 있어요. 내담자님이 이미 방향을 잡고 움직이는 국면으로 보시면 돼요.';
         } else if (revCount * 2 >= this.drawnCards.length) {
           flow = '역방향이 많아 겉으로 드러난 것과 속내가 조금 어긋나 있어요. 서두르기보다 안쪽의 망설임을 먼저 짚어 주시면 좋겠어요.';
@@ -5752,7 +6629,7 @@
               this.escapeChatText(line) + '</p>';
           });
           const html =
-            '<p class="text-[11px] font-bold text-[#2D2430] mb-1">' + (titles[this.spreadCount] || '') + '</p>' +
+            '<p class="text-[11px] font-bold text-[#2D2430] mb-1">' + (titles[this.spreadCount] || '') + ' · ' + deckBasis + '</p>' +
             rows.join('') +
             '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 text-[12px] leading-relaxed text-[#2D2430]">' + flow + '</div>' +
             '<p class="mt-1.5 text-[11px] text-[#6B5E70]">고정된 질문이 등록되면 질문에 맞춘 리딩이 함께 표시됩니다.</p>';
@@ -5797,7 +6674,7 @@
         const html =
           tabs +
           '<p class="text-[13px] font-bold text-[#2D2430] mb-0.5 keep-all">「' + this.escapeChatText(question.text) + '」에 대한 리딩</p>' +
-          '<p class="text-[11px] font-semibold text-[#964F5B] mb-2">질문 주제: ' + topic.label + ' · ' + (titles[this.spreadCount] || '') + '</p>' +
+          '<p class="text-[11px] font-semibold text-[#964F5B] mb-2">질문 주제: ' + topic.label + ' · ' + (titles[this.spreadCount] || '') + ' · ' + deckBasis + '</p>' +
           '<div class="p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20">' +
             '<p class="text-[11px] font-bold text-[#964F5B] mb-1">✦ 질문에 대한 답 <span class="ml-1 px-1.5 py-0.5 rounded-md bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] text-[#964F5B]">' + summary.badge + '</span></p>' +
             '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430]">' + this.escapeChatText(summary.opener) + '</p>' +
@@ -5860,6 +6737,12 @@
       renderFanDeck() {
         const container = document.getElementById('fanDeckContainer');
         if (!container) return;
+        // 부채꼴 덱 제목도 지금 덱 그림 이름을 따른다. (그림과 안내가 어긋나지 않게)
+        const fanTitle = document.getElementById('clientFanDeckTitle');
+        if (fanTitle) {
+          const artName = { universal: '라이더-웨이트-스미스', marseille: '마르세유', decameron: '데카메론풍' }[normalizeDeckStyle(this.deckStyle)] || '라이더-웨이트-스미스';
+          fanTitle.textContent = '✦ 78장 ' + artName + ' 부채꼴 덱 (내담자 선택용)';
+        }
         container.innerHTML = this.availableDeck.map((card, idx) => {
           const tilt = ((idx % 7) - 3) * 1.4;
           return (
@@ -5879,8 +6762,8 @@
         document.getElementById('detailOrientationBadge').textContent = isRev ? '↻ 역방향 (Reversed)' : '↑ 정방향 (Upright)';
         document.getElementById('detailCardArcana').textContent = card.arcana + ' · ' + card.nameEn;
         document.getElementById('detailCardName').textContent = card.nameKo;
-        document.getElementById('detailCardKeywords').textContent = card.keywords;
-        document.getElementById('detailCardMeaning').textContent = isRev ? card.reversedMeaning : card.uprightMeaning;
+        document.getElementById('detailCardKeywords').textContent = card.keywords + ' · ' + deckStyleLabel(this.deckStyle) + ' 기준';
+        document.getElementById('detailCardMeaning').textContent = this.cardMeaningForDeck(card, isRev);
 
         const frame = document.getElementById('detailCardArtFrame');
         frame.innerHTML = buildCardArtworkHtml(card, isRev, true);
