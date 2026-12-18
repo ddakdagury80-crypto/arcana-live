@@ -51,6 +51,21 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <div class="stat"><small>발송 기록</small><b id="countSent">0</b></div>
 <div class="stat"><small>관심 표시</small><b id="countInterested">0</b></div>
 </div>
+<div class="panel"><h2>🔍 모든 라이브 플랫폼 방송인 찾기</h2>
+<p class="muted">치지직·숲·스푼·유튜브의 공개 검색 결과에서 방송인을 찾고 소개글 속 이메일을 자동으로 뽑아 줍니다. 틱톡·인스타그램은 로그인·봇 차단으로 자동 수집 대신 검색 페이지를 새 탭에서 엽니다.</p>
+<div class="formgrid">
+<label>검색어<input id="discoverKeyword" value="타로" placeholder="예: 타로"></label>
+<div><label>검색할 플랫폼</label><div class="actions" style="padding-top:6px">
+<label style="width:auto;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="discCHZZK" value="CHZZK" checked style="width:auto"> CHZZK</label>
+<label style="width:auto;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="discSOOP" value="SOOP" checked style="width:auto"> SOOP</label>
+<label style="width:auto;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="discSpoon" value="Spoon" checked style="width:auto"> Spoon</label>
+<label style="width:auto;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="discYouTube" value="YouTube" checked style="width:auto"> YouTube</label>
+</div></div>
+</div>
+<div class="actions" style="margin-top:10px"><button id="discoverBtn">방송인 찾기</button><button id="discoverTikTok" class="secondary">TikTok 검색 열기</button><button id="discoverInstagram" class="secondary">Instagram 검색 열기</button></div>
+<p class="muted">틱톡·인스타그램은 자동 수집이 막혀 있어 현재 검색어로 검색 페이지를 열어 직접 확인한 뒤 아래 '홍보 대상 추가'에 저장하세요.</p>
+<div id="discoverWarnings" class="notice hidden"></div>
+<div style="overflow:auto"><table><thead><tr><th>플랫폼</th><th>닉네임 / 채널명</th><th>이메일</th><th>소개 / 메모</th><th>프로필</th><th>조치</th></tr></thead><tbody id="discoverRows"><tr><td colspan="6" class="muted">검색어를 입력하고 방송인 찾기를 누르세요.</td></tr></tbody></table></div></div>
 <div class="panel"><h2>홍보 대상 추가</h2>
 <div class="formgrid">
 <label>플랫폼<select id="platform"><option>Spoon</option><option>TikTok</option><option>SOOP</option><option>CHZZK</option><option>YouTube</option><option>Instagram</option><option>Other</option></select></label>
@@ -113,7 +128,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 const DEFAULT_GAS_URL='https://script.google.com/macros/s/AKfycby4U99CUTTmoSAKtNR_jSE0ViOxe4Nwnge7HqihC4Ar9zcuaFP_CO9JAR3HroCdzveMRw/exec';
 const DEFAULT_URL='https://hvawxkosqydegdsnqowi.supabase.co';
 const DEFAULT_KEY='sb_publishable_ZUX9-fRn4OpP6FXsrAPSXg_zmKBYYon';
-let sb=null, prospects=[], campaigns=[], botPermissions=[], botConnections=[], outreachEvents=[];
+let sb=null, prospects=[], campaigns=[], botPermissions=[], botConnections=[], outreachEvents=[], discoverItems=[];
 const $=id=>document.getElementById(id);
 function status(s){$('status').textContent=s}
 function config(){return {url:localStorage.getItem('ap_url')||DEFAULT_URL,key:localStorage.getItem('ap_key')||DEFAULT_KEY,gasUrl:localStorage.getItem('ap_gas_url')||DEFAULT_GAS_URL}}
@@ -191,8 +206,78 @@ async function refresh(){
  document.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{const x=prospects.find(p=>p.id===b.dataset.id);const next=prompt('상태: new / contacted / replied / interested / trial / declined / do_not_contact',x.status);if(!next)return;const {error}=await sb.from('prospects').update({status:next,updated_at:new Date().toISOString()}).eq('id',x.id);status(error?error.message:'상태를 변경했습니다.');refresh()});
  document.querySelectorAll('[data-mail]').forEach(b=>b.onclick=()=>{const x=prospects.find(p=>p.id===b.dataset.mail);if(!x)return;$('mailProspect').value=x.id;$('mailTo').value=x.email||'';if(!x.email)status('이 대상에게는 저장된 이메일이 없습니다. 받는 이메일을 직접 입력하세요.');else status(`${x.display_name} 님을 Gmail 발송 대상으로 선택했습니다.`);updateMailWarnings();updateMailPreview();if($('mailPanel').scrollIntoView)$('mailPanel').scrollIntoView({behavior:'smooth',block:'start'})});
  updateMailWarnings();updateMailPreview();
+ if(discoverItems.length)renderDiscover();
  status('홍보센터 데이터베이스에 연결되었습니다.');
 }
+function discoverPlatforms(){const out=[];['CHZZK','SOOP','Spoon','YouTube'].forEach(p=>{const el=$('disc'+p);if(el&&el.checked)out.push(p)});return out}
+function discoverEmailValue(i){try{const el=document.querySelector('[data-disc-email="'+i+'"]');return el&&el.value?String(el.value).trim():''}catch(_){return ''}}
+function isRegistered(item){
+ const url=String(item.profileUrl||'').trim().toLowerCase();
+ const name=String(item.displayName||'').trim().toLowerCase();
+ const plat=String(item.platform||'').trim().toLowerCase();
+ return prospects.some(p=>{
+  const pu=String(p.profile_url||'').trim().toLowerCase();
+  if(url&&pu&&pu===url)return true;
+  return String(p.platform||'').trim().toLowerCase()===plat&&String(p.display_name||'').trim().toLowerCase()===name;
+ });
+}
+function renderDiscover(){
+ $('discoverRows').innerHTML=discoverItems.map((it,i)=>{
+  const reg=isRegistered(it);
+  const email=it.email||'';
+  const emailCell=email?`<a href="mailto:${safe(email)}">${safe(email)}</a>`:`<input data-disc-email="${i}" value="" placeholder="직접 입력">`;
+  const note=it.notes||'';
+  const prof=it.profileUrl?`<a href="${safe(it.profileUrl)}" target="_blank" rel="noopener">열기</a>`:'-';
+  const action=reg?'<span class="pill">등록됨</span>':`<button class="secondary" data-add-disc="${i}" style="padding:6px">+ 대상 추가</button>`;
+  return `<tr><td>${safe(it.platform)}</td><td>${safe(it.displayName)}</td><td>${emailCell}</td><td>${safe(note)}</td><td>${prof}</td><td>${action}</td></tr>`;
+ }).join('')||'<tr><td colspan="6" class="muted">검색 결과가 없습니다.</td></tr>';
+ document.querySelectorAll('[data-add-disc]').forEach(b=>b.onclick=()=>addDiscoverItem(Number(b.dataset['add-disc'])));
+}
+async function addDiscoverItem(i){
+ const it=discoverItems[i];if(!it)return;
+ if(isRegistered(it)){status('이미 등록된 대상입니다.');return}
+ const typed=discoverEmailValue(i);
+ const email=String(it.email||typed||'').trim();
+ if(email&&!validEmail(email)){status('이메일 주소 형식을 확인하세요.');return}
+ const row={platform:it.platform,display_name:it.displayName,email:email||null,profile_url:it.profileUrl||null,contact_url:it.contactUrl||null,notes:it.notes||null};
+ const {error}=await sb.from('prospects').insert(row);
+ if(error)return status(error.message);
+ await refresh();
+ status(`${it.displayName} 님을 홍보 대상에 추가했습니다.`+(email?' 이메일이 있어 바로 메일을 보낼 수 있습니다.':''));
+}
+$('discoverBtn').onclick=async()=>{
+ const btn=$('discoverBtn');
+ const keyword=$('discoverKeyword').value.trim()||'타로';
+ const platforms=discoverPlatforms();
+ if(!platforms.length)return status('검색할 플랫폼을 하나 이상 선택하세요.');
+ if(btn.disabled)return; btn.disabled=true;
+ try{
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session||!session.access_token)return status('관리자 로그인 세션이 없습니다. 다시 로그인하세요.');
+  const gasUrl=(config().gasUrl||DEFAULT_GAS_URL).trim();
+  status('공개 검색에서 방송인을 찾는 중입니다...');
+  let data=null, resStatus=0;
+  try{
+   const res=await fetch(gasUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'discover',accessToken:session.access_token,supabaseKey:config().key,keyword,platforms})});
+   resStatus=res.status;
+   try{data=await res.json()}catch(_){throw new Error('검색 서버 응답을 읽을 수 없습니다. (HTTP '+res.status+')')}
+  }catch(err){status('방송인 검색 실패: '+(err&&err.message?err.message:String(err)));return}
+  if(!data||data.success!==true){
+   const msg=(data&&data.message)?String(data.message):('검색 서버가 실패를 반환했습니다. (HTTP '+resStatus+')');
+   if(msg.indexOf('받는 사람 이메일 형식')>=0||msg.indexOf('제목과 본문을 입력하세요')>=0){
+    status('현재 배포된 구글 앱스 스크립트가 방송인 찾기 기능을 지원하지 않습니다. 구글 앱스 스크립트 코드를 새 버전으로 업데이트하면 바로 작동합니다.');
+   }else status('방송인 검색 실패: '+msg);
+   return;
+  }
+  discoverItems=Array.isArray(data.items)?data.items:[];
+  renderDiscover();
+  const warns=Array.isArray(data.warnings)?data.warnings:[];
+  if(warns.length){$('discoverWarnings').textContent='⚠ '+warns.join(' / ');show('discoverWarnings',true)}else{$('discoverWarnings').textContent='';show('discoverWarnings',false)}
+  status(`'${keyword}' 검색 결과 ${discoverItems.length}건을 찾았습니다.`);
+ }finally{btn.disabled=false}
+};
+$('discoverTikTok').onclick=()=>{const kw=$('discoverKeyword').value.trim()||'타로';window.open('https://www.tiktok.com/search/user?q='+encodeURIComponent(kw),'_blank','noopener');status('틱톡 검색 페이지를 새 탭에서 열었습니다. 자동 수집이 막혀 있어 직접 확인 후 홍보 대상에 추가하세요.')};
+$('discoverInstagram').onclick=()=>{const kw=$('discoverKeyword').value.trim()||'타로';window.open('https://www.instagram.com/explore/search/keyword/?q='+encodeURIComponent(kw),'_blank','noopener');status('인스타그램 검색 페이지를 새 탭에서 열었습니다. 자동 수집이 막혀 있어 직접 확인 후 홍보 대상에 추가하세요.')};
 $('addProspect').onclick=async()=>{const email=$('prospectEmail').value.trim();if(email&&!validEmail(email))return status('이메일 주소 형식을 확인하세요.');const row={platform:$('platform').value,display_name:$('displayName').value.trim(),email:email||null,profile_url:$('profileUrl').value.trim()||null,contact_url:$('contactUrl').value.trim()||null,notes:$('notes').value.trim()||null};if(!row.display_name)return status('닉네임 또는 채널명을 입력하세요.');const {error}=await sb.from('prospects').insert(row);if(error)return status(error.message);$('displayName').value='';$('prospectEmail').value='';$('profileUrl').value='';$('contactUrl').value='';$('notes').value='';await refresh();status('홍보 대상을 저장했습니다.')};
 $('campaignMessage').oninput=()=> $('charCount').textContent=$('campaignMessage').value.length;
 $('saveCampaign').onclick=async()=>{const row={name:$('campaignName').value.trim(),platform:$('campaignPlatform').value,message:$('campaignMessage').value.trim()};if(!row.name||!row.message)return status('캠페인 이름과 메시지를 입력하세요.');const {error}=await sb.from('campaigns').insert(row);if(error)return status(error.message);await refresh();status('캠페인을 저장했습니다.')};
