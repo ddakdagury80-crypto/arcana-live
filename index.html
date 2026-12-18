@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218085430" />
+  <meta name="arcana-build" content="20261218091013" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2502,7 +2502,8 @@
 
         if (fanSec) fanSec.classList.toggle('hidden', !isClient);
         if (deckBtn) deckBtn.classList.toggle('hidden', !isClient);
-        if (clearBtn) clearBtn.classList.toggle('hidden', !isClient);
+        // 스프레드 초기화 버튼은 내담자·상담사·관리자 모두에게 보인다.
+        if (clearBtn) clearBtn.classList.remove('hidden');
         if (spreadCtrl) spreadCtrl.classList.toggle('hidden', isClient);
         if (questionForm) questionForm.classList.toggle('hidden', !isClient);
         // 고정 질문 패널은 내담자·상담사·관리자 모두에게 보인다. 보일지 말지는
@@ -4128,11 +4129,16 @@
       },
 
       clearBoard() {
-        if (!this.isClientUser()) return;
+        // 내담자·상담사·관리자 모두 스프레드 보드를 초기화할 수 있다.
+        // 이 기기의 카드를 비우고 방 전체 기기에 같은 상태를 보낸다.
+        this.availableDeck = [...FULL_78_DECK];
         this.drawnCards = [];
         this.activeDetailIndex = null;
         this.hideDetailModalOnly();
         this.renderBoard();
+        if (this.isClientUser()) {
+          this.renderFanDeck();
+        }
         if (this.currentRoomId) {
           this.publishWholeTable('🧹 스프레드 보드를 초기화했습니다.', null);
         }
