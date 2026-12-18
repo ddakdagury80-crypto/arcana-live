@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218122957" />
+  <meta name="arcana-build" content="20261218132948" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -836,6 +836,21 @@
           </p>
         </div>
         <div>
+          <p class="text-xs font-bold text-[#2D2430] mb-1">카드 덱 (그림)</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="app.setDefaultDeck('universal')" data-deck="universal" class="deck-style-opt flex-1 py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
+              유니버셜
+              <span class="block text-[10px] font-semibold text-[#6B5E70]">라이더-웨이트 78장</span>
+            </button>
+            <button type="button" onclick="app.setDefaultDeck('marseille')" data-deck="marseille" class="deck-style-opt flex-1 py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
+              마르세유
+              <span class="block text-[10px] font-semibold text-[#6B5E70]">장 도달 1701년 78장</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-[#6B5E70] mt-1 keep-all">방을 열 때 이 덱 그림으로 시작하고, 상담 중에도 방 안에서 바꿀 수 있어요.</p>
+        </div>
+
+        <div>
           <p class="text-xs font-bold text-[#2D2430] mb-1">카드 뒷면</p>
           <div class="flex gap-2">
             <button type="button" onclick="app.setCardBack('a')" data-cardback="a" class="cardback-opt rounded-xl overflow-hidden border-2 border-[#B76E79]/25 w-14 shrink-0">
@@ -979,6 +994,16 @@
           <button id="clientClearBoardBtn" type="button" onclick="app.clearBoard()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap">
             초기화
           </button>
+        </div>
+      </div>
+
+      <div id="roomDeckStyleBar" class="hidden mb-3">
+        <div class="flex flex-wrap items-center gap-1.5 px-1">
+          <span class="text-xs font-semibold text-[#6B5E70] mr-1">카드 덱:</span>
+          <button type="button" onclick="app.setLiveDeckStyle('universal')" data-deck="universal" aria-pressed="true" class="deck-style-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]">유니버셜</button>
+          <button type="button" onclick="app.setLiveDeckStyle('marseille')" data-deck="marseille" aria-pressed="false" class="deck-style-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]">마르세유</button>
+          <span class="px-1.5 py-0.5 rounded-md bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B] whitespace-nowrap">상담사·관리자 전용</span>
+          <span id="deckStyleHint" class="text-[11px] text-[#6B5E70] keep-all"></span>
         </div>
       </div>
 
@@ -1490,6 +1515,47 @@
 
     const COMMONS_FILEPATH = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
 
+    // ── 카드 덱(그림) 종류 ───────────────────────────────────────────────────
+    // 카드의 뜻·해석·고정 질문 리딩은 78장 타로 체계 그대로 두고, 그림만 덱 종류에 따라 바꾼다.
+    //  · universal : 라이더-웨이트-스미스 78장 (위키미디어 공용)
+    //  · marseille : 장 도달(Jean Dodal) 1701년 마르세유 덱 78장 (퍼블릭 도메인, 위키미디어 공용)
+    const DECK_STYLES = [
+      { key: 'universal', label: '유니버셜', desc: '라이더-웨이트-스미스 78장' },
+      { key: 'marseille', label: '마르세유', desc: '장 도달 1701년 복원 78장' }
+    ];
+    const DECK_STYLE_KEYS = DECK_STYLES.map(d => d.key);
+
+    function normalizeDeckStyle(key) {
+      const want = String(key || '');
+      return DECK_STYLE_KEYS.indexOf(want) === -1 ? 'universal' : want;
+    }
+
+    function deckStyleLabel(key) {
+      const want = normalizeDeckStyle(key);
+      const found = DECK_STYLES.filter(d => d.key === want)[0];
+      return found ? found.label : '유니버셜';
+    }
+
+    function pad2(n) {
+      return n < 10 ? '0' + String(n) : String(n);
+    }
+
+    // 지금 화면에 쓰는 덱. 카드 그림 HTML을 만들 때 이 값을 따른다.
+    let ACTIVE_DECK_STYLE = 'universal';
+    function setActiveDeckStyle(key) {
+      ACTIVE_DECK_STYLE = normalizeDeckStyle(key);
+      return ACTIVE_DECK_STYLE;
+    }
+
+    // 카드 하나의 그림 주소를 고른 덱 기준으로 돌려준다.
+    function cardImageForDeck(card, deckKey) {
+      if (!card) return '';
+      if (normalizeDeckStyle(deckKey) === 'marseille') {
+        return card.imgMarseille || card.imgUniversal || card.img || '';
+      }
+      return card.imgUniversal || card.img || '';
+    }
+
     const MAJOR_ARCANA = [
       { id: 'maj-0', num: '0', en: 'The Fool', ko: '바보', file: 'RWS_Tarot_00_Fool.jpg', upright: '새로운 시작, 순수한 도전, 자유로운 여정과 가능성', reversed: '무모함, 부주의, 방향 상실, 섣부른 결정' },
       { id: 'maj-1', num: 'I', en: 'The Magician', ko: '마법사', file: 'RWS_Tarot_01_Magician.jpg', upright: '의지력, 창조적 실행력, 자원 활용, 집중과 표현', reversed: '조작, 우유부단, 재능 낭비, 기만' },
@@ -1516,10 +1582,10 @@
     ];
 
     const SUITS = [
-      { key: 'Wands', filePrefix: 'Wands', koSuit: '완드', koElement: '불·열정·행동', uprightBase: '추진력과 열정', revBase: '에너지 소모와 지체' },
-      { key: 'Cups', filePrefix: 'Cups', koSuit: '컵', koElement: '감정·사랑·공감', uprightBase: '감정 교류와 애정', revBase: '감정 동요와 섭섭함' },
-      { key: 'Swords', filePrefix: 'Swords', koSuit: '소드', koElement: '생각·결단·진실', uprightBase: '명쾌한 판단과 소통', revBase: '말실수와 갈등 주의' },
-      { key: 'Pentacles', filePrefix: 'Pents', koSuit: '펜타클', koElement: '현실·물질·성과', uprightBase: '현실적 안정과 결실', revBase: '재정·실무 점검 필요' }
+      { key: 'Wands', filePrefix: 'Wands', marseillePrefix: 'B', koSuit: '완드', koElement: '불·열정·행동', uprightBase: '추진력과 열정', revBase: '에너지 소모와 지체' },
+      { key: 'Cups', filePrefix: 'Cups', marseillePrefix: 'C', koSuit: '컵', koElement: '감정·사랑·공감', uprightBase: '감정 교류와 애정', revBase: '감정 동요와 섭섭함' },
+      { key: 'Swords', filePrefix: 'Swords', marseillePrefix: 'E', koSuit: '소드', koElement: '생각·결단·진실', uprightBase: '명쾌한 판단과 소통', revBase: '말실수와 갈등 주의' },
+      { key: 'Pentacles', filePrefix: 'Pents', marseillePrefix: 'D', koSuit: '펜타클', koElement: '현실·물질·성과', uprightBase: '현실적 안정과 결실', revBase: '재정·실무 점검 필요' }
     ];
 
     const RANKS = [
@@ -1549,17 +1615,24 @@
     }
 
     function buildFull78Deck() {
-      const deck = MAJOR_ARCANA.map(m => ({
-        id: m.id,
-        arcana: '메이저 아르카나',
-        num: m.num,
-        nameEn: m.en,
-        nameKo: m.num + '. ' + m.ko,
-        img: COMMONS_FILEPATH + encodeURIComponent(m.file) + '?width=320',
-        keywords: m.upright.split(',').slice(0, 3).map(s => s.trim()).join(' · '),
-        uprightMeaning: m.ko + ' (' + m.en + ') 정방향: ' + m.upright + '.',
-        reversedMeaning: m.ko + ' (' + m.en + ') 역방향: ' + m.reversed + '.'
-      }));
+      // 메이저 아르카나: 마르세유 덱은 같은 번호의 장 도달 카드(M00~M21)를 쓴다.
+      const deck = MAJOR_ARCANA.map((m, mIdx) => {
+        const imgUniversal = COMMONS_FILEPATH + encodeURIComponent(m.file) + '?width=320';
+        const marseilleFile = 'Jean Dodal M' + pad2(mIdx) + '.jpg';
+        return {
+          id: m.id,
+          arcana: '메이저 아르카나',
+          num: m.num,
+          nameEn: m.en,
+          nameKo: m.num + '. ' + m.ko,
+          img: imgUniversal,
+          imgUniversal: imgUniversal,
+          imgMarseille: COMMONS_FILEPATH + encodeURIComponent(marseilleFile) + '?width=320',
+          keywords: m.upright.split(',').slice(0, 3).map(s => s.trim()).join(' · '),
+          uprightMeaning: m.ko + ' (' + m.en + ') 정방향: ' + m.upright + '.',
+          reversedMeaning: m.ko + ' (' + m.en + ') 역방향: ' + m.reversed + '.'
+        };
+      });
 
       for (const suit of SUITS) {
         for (const rank of RANKS) {
@@ -1567,13 +1640,18 @@
           const nameEn = rank.label + ' of ' + suit.key;
           const nameKo = suit.koSuit + ' ' + rank.ko;
           const fileName = suit.filePrefix + rank.code + '.jpg';
+          const imgUniversal = COMMONS_FILEPATH + encodeURIComponent(fileName) + '?width=320';
+          // 마르세유 덱 마이너: B(완드)·C(컵)·E(소드)·D(펜타클) + 01~14
+          const marseilleFile = 'Jean Dodal ' + suit.marseillePrefix + rank.code + '.jpg';
           deck.push({
             id: id,
             arcana: '마이너 아르카나 (' + suit.koElement + ')',
             num: rank.ko,
             nameEn: nameEn,
             nameKo: nameKo,
-            img: COMMONS_FILEPATH + encodeURIComponent(fileName) + '?width=320',
+            img: imgUniversal,
+            imgUniversal: imgUniversal,
+            imgMarseille: COMMONS_FILEPATH + encodeURIComponent(marseilleFile) + '?width=320',
             keywords: rank.kw + ' · ' + suit.koSuit,
             uprightMeaning: nameKo + ' (' + nameEn + ') 정방향: ' + rank.kw + pickJosa(rank.kw, '을', '를') + ' 바탕으로 ' + suit.uprightBase + pickJosa(suit.uprightBase, '이', '가') + ' 자연스럽게 이어집니다.',
             reversedMeaning: nameKo + ' (' + nameEn + ') 역방향: ' + rank.kw + '의 흐름 속에서 ' + suit.revBase + pickJosa(suit.revBase, '을', '를') + ' 살필 시점입니다.'
@@ -1583,10 +1661,11 @@
       return deck;
     }
 
-    function buildCardArtworkHtml(card, isRev, large) {
+    function buildCardArtworkHtml(card, isRev, large, deckKey) {
       const rotClass = isRev ? 'is-reversed' : '';
+      const imgSrc = cardImageForDeck(card, deckKey || ACTIVE_DECK_STYLE);
       return (
-        '<img src="' + card.img + '" alt="' + card.nameKo + '" loading="eager" referrerpolicy="no-referrer" class="' + rotClass + '" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';" />' +
+        '<img src="' + imgSrc + '" alt="' + card.nameKo + '" loading="eager" referrerpolicy="no-referrer" class="' + rotClass + '" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';" />' +
         '<div class="hidden w-full h-full flex-col items-center justify-center p-2 text-center bg-gradient-to-b from-[#FFFDF8] to-[#F7F3FC]">' +
           '<span class="font-display ' + (large ? 'text-sm' : 'text-xs') + ' font-bold text-[#964F5B]">' + card.num + '</span>' +
           '<span class="' + (large ? 'text-xs' : 'text-[10px]') + ' font-bold text-[#2D2430] leading-tight mt-1">' + card.nameKo + '</span>' +
@@ -1846,6 +1925,7 @@
       drawnCards: [],
       availableDeck: [],
       activeDetailIndex: null,
+      deckStyle: 'universal',
       deferredInstallPrompt: null,
       roomsChannel: null,
       chatChannel: null,
@@ -2703,6 +2783,8 @@
         const deckBtn = document.getElementById('clientSpreadDeckBtn');
         const clearBtn = document.getElementById('clientClearBoardBtn');
         const spreadCtrl = document.getElementById('clientSpreadControls');
+        // 카드 덱(유니버설/마르세유) 선택은 상담사·관리자만 본다.
+        const deckBar = document.getElementById('roomDeckStyleBar');
         const guideEl = document.getElementById('spreadGuideText');
         const questionForm = document.getElementById('clientQuestionForm');
         const pinnedBox = document.getElementById('pinnedQuestionBox');
@@ -2715,6 +2797,7 @@
         // 스프레드 초기화 버튼은 내담자·상담사·관리자 모두에게 보인다.
         if (clearBtn) clearBtn.classList.remove('hidden');
         if (spreadCtrl) spreadCtrl.classList.toggle('hidden', isClient);
+        if (deckBar) deckBar.classList.toggle('hidden', isClient);
         if (questionForm) questionForm.classList.toggle('hidden', !isClient);
         // 고정 질문 패널은 내담자·상담사·관리자 모두에게 보인다. 보일지 말지는
         // 질문이 있는지로 정하므로 updatePinnedQuestion()에 맡긴다.
@@ -3496,6 +3579,7 @@
           defaultBg: localStorage.getItem('arcana_default_bg') || 'opal',
           defaultBgImage: localStorage.getItem('arcana_default_bg_image') || '',
           uprightOnly: localStorage.getItem('arcana_upright_only') === '1',
+          deck: normalizeDeckStyle(localStorage.getItem('arcana_deck_style')),
           spreads
         };
       },
@@ -3517,6 +3601,80 @@
         this.toast('카드 뒷면을 저장했습니다.');
       },
 
+      // 로비 '⚙ 상담사 설정'에서 고르는 기본 덱. 방을 열 때 이 덱으로 시작한다.
+      setDefaultDeck(key) {
+        // 기본 덱 지정도 상담사·관리자만 할 수 있다.
+        if (this.isClientUser()) {
+          this.toast('카드 덱 변경은 상담사·관리자만 할 수 있습니다.');
+          return false;
+        }
+        const style = normalizeDeckStyle(key);
+        localStorage.setItem('arcana_deck_style', style);
+        this.applyDeckStyle(style);
+        this.applyCounselorSettings();
+        this.toast('기본 카드 덱을 [' + deckStyleLabel(style) + ']으로 저장했습니다.');
+        return true;
+      },
+
+      // 덱(그림)을 바꾸고, 이미 뽑혀 있는 카드·확대 보기·카드 보드를 즉시 다시 그린다.
+      // 카드의 뜻·해석·리딩은 그대로 두고 그림만 바꾼다.
+      applyDeckStyle(key) {
+        const style = setActiveDeckStyle(key);
+        this.deckStyle = style;
+        document.querySelectorAll('.deck-style-opt').forEach((el) => {
+          const on = normalizeDeckStyle(el.dataset.deck) === style;
+          el.classList.toggle('border-[#B76E79]', on);
+          el.classList.toggle('border-[#B76E79]/25', !on);
+          el.style.boxShadow = on ? '0 0 0 2px rgba(183,110,121,0.35)' : 'none';
+        });
+        this.renderDeckStyleButtons();
+        if (this.drawnCards.length) this.renderBoard();
+        if (typeof this.activeDetailIndex === 'number' && this.drawnCards[this.activeDetailIndex]) {
+          this.renderDetailModalOnly(this.activeDetailIndex);
+        }
+        if (this.isClientUser()) this.renderFanDeck();
+        return style;
+      },
+
+      // 상담 중 실시간 덱 전환: 상담사·관리자만 쓸 수 있다.
+      // 내담자 기기에서는 함수를 직접 불러도 덱이 바뀌지 않고, 방 상태도 바꾸지 않는다.
+      async setLiveDeckStyle(key) {
+        const want = String(key || '');
+        if (DECK_STYLE_KEYS.indexOf(want) === -1) return false;
+        if (this.isClientUser()) {
+          this.toast('카드 덱 변경은 상담사·관리자만 할 수 있습니다.');
+          return false;
+        }
+        const before = normalizeDeckStyle(this.deckStyle);
+        localStorage.setItem('arcana_deck_style', want);
+        this.applyDeckStyle(want);
+        this.applyCounselorSettings();
+        if (before !== want) {
+          this.toast('카드 덱을 [' + deckStyleLabel(want) + '] 그림으로 바꿨습니다. 내담자 화면에도 바로 반영됩니다.');
+        } else {
+          this.toast('이미 [' + deckStyleLabel(want) + '] 덱으로 보고 있습니다.');
+        }
+        if (this.currentRoomId) {
+          await this.publishWholeTable('🃏 리더가 카드 덱을 [' + deckStyleLabel(want) + '] 그림으로 바꿨습니다.', this.activeDetailIndex);
+        }
+        return true;
+      },
+
+      renderDeckStyleButtons() {
+        const style = normalizeDeckStyle(this.deckStyle);
+        document.querySelectorAll('.deck-style-btn').forEach((el) => {
+          const on = normalizeDeckStyle(el.dataset.deck) === style;
+          el.className = on
+            ? 'deck-style-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]'
+            : 'deck-style-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]';
+          el.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        const hint = document.getElementById('deckStyleHint');
+        if (hint) {
+          hint.textContent = '지금 덱: ' + deckStyleLabel(style) + ' · 상담 중에 바꿔도 이미 뽑힌 카드가 바로 바뀝니다.';
+        }
+      },
+
       setDefaultRoomBg(preset) {
         localStorage.setItem('arcana_default_bg', preset);
         localStorage.removeItem('arcana_default_bg_image');
@@ -3534,8 +3692,17 @@
           const cb = { a: '검정 카드', b: '아이보리 카드', c: '보라 카드' }[cfg.cardBack] || '';
           const bg = cfg.defaultBgImage ? '사진 배경' : ({ opal: '오팔 배경', lavender: '라벤더 배경', rose: '로즈 배경' }[cfg.defaultBg] || '');
           const sp = cfg.spreads.join('·') + '장';
-          summary.textContent = ' · ' + cb + ' · ' + sp + ' · ' + bg;
+          summary.textContent = ' · ' + deckStyleLabel(this.deckStyle) + ' 덱 · ' + cb + ' · ' + sp + ' · ' + bg;
         }
+
+        // 기본 덱 버튼 표시를 지금 설정값에 맞춘다.
+        document.querySelectorAll('.deck-style-opt').forEach((el) => {
+          const on = normalizeDeckStyle(el.dataset.deck) === cfg.deck;
+          el.classList.toggle('border-[#B76E79]', on);
+          el.classList.toggle('border-[#B76E79]/25', !on);
+          el.style.boxShadow = on ? '0 0 0 2px rgba(183,110,121,0.35)' : 'none';
+        });
+        this.renderDeckStyleButtons();
 
         const file = 'assets/card-back-' + cfg.cardBack + '.jpg';
         document.documentElement.style.setProperty('--cardback-url', "url('" + file + "')");
@@ -3851,6 +4018,9 @@
         }
 
         this.resetLocalDeckOnly();
+        // 상담사·관리자는 '⚙ 상담사 설정'에 저장해 둔 기본 덱으로 방을 연다.
+        // (방에 남아 있는 마지막 상태는 아래 pullSavedTableCast가 이어받는다)
+        if (!this.isClientUser()) this.applyDeckStyle(this.getCounselorSettings().deck);
         this.applyRoomRoleLayout();
         this.pullSavedChatsOnly(room.id);
         this.pullSavedTableCast(room.id);
@@ -4071,6 +4241,7 @@
         return {
           ts: Date.now(),
           spreadCount: this.spreadCount,
+          deck: normalizeDeckStyle(this.deckStyle),
           cards: this.drawnCards.map(c => ({ id: c.id, isReversed: Boolean(c.isReversed) })),
           detailIndex: typeof detailIdx === 'number' ? detailIdx : null
         };
@@ -4090,6 +4261,11 @@
               : 'spread-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]';
           });
         }
+
+        // 덱(그림) 종류도 방 상태에 함께 담겨 오면 그대로 따른다.
+        // 카드를 다시 그리는 아래 블록보다 먼저 적용해야 새 덱 그림으로 그려진다.
+        // (내담자 기기에서도 상담사가 바꿔 둔 덱을 그대로 받아들인다)
+        if (tableObj.deck) this.applyDeckStyle(tableObj.deck);
 
         if (Array.isArray(tableObj.cards)) {
           this.drawnCards = tableObj.cards
@@ -5722,6 +5898,8 @@
         // 첫 화면을 세우는 동안에는 줄 동기화가 먼저 방으로 끌어들이지 않게 한다.
         // (불린 내담자는 아래 복구 단계에서 한 번만 안내된다)
         this._initializing = true;
+        // 이 기기에 저장해 둔 기본 카드 덱 그림을 먼저 잡아 둔다. (상담사·관리자 기기만)
+        if (!this.isClientUser()) this.applyDeckStyle(this.getCounselorSettings().deck);
         this.setupPullToRefresh();
         this.renderDepositAccountDisplay();
         this.maybeOpenSetPasswordFromUrl();

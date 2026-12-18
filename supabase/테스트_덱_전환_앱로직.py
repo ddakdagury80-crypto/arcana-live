@@ -1,0 +1,687 @@
+# -*- coding: utf-8 -*-
+# 상담 중 카드 덱(유니버설/마르세유) 전환 앱 로직 자체 점검
+#   사용법: python3 supabase/테스트_덱_전환_앱로직.py
+import json, re, sys, os
+import quickjs
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+src = '\n'.join(re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', html, re.S))
+
+HARNESS = r"""
+// ── 최소 브라우저 흉내내기 ────────────────────────────────────────────────
+var window = globalThis;
+function fakeEl(id) {
+  var set = {};
+  var el = {
+    id: id || '',
+    classList: {
+      add: function () { for (var i = 0; i < arguments.length; i++) set[arguments[i]] = true; },
+      remove: function () { for (var i = 0; i < arguments.length; i++) delete set[arguments[i]]; },
+      toggle: function (c, force) {
+        if (force === undefined) force = !set[c];
+        if (force) set[c] = true; else delete set[c];
+        return !!force;
+      },
+      contains: function (c) { return !!set[c]; }
+    },
+    style: { setProperty: function () {} },
+    textContent: '', innerHTML: '', value: '', checked: false, dataset: {},
+    scrollTop: 0, scrollHeight: 0, clientHeight: 0,
+    addEventListener: function () {}, scrollIntoView: function () {}, appendChild: function () {}, focus: function () {},
+    querySelectorAll: function () { return []; }
+  };
+  return el;
+}
+var _els = {};
+var document = {
+  getElementById: function (id) { if (!_els[id]) _els[id] = fakeEl(id); return _els[id]; },
+  querySelector: function () { return null; },
+  querySelectorAll: function () { return []; },
+  createElement: function () { return fakeEl(); },
+  head: { appendChild: function () {} },
+  documentElement: null,
+  body: fakeEl('body'),
+  addEventListener: function () {}
+};
+document.documentElement = fakeEl('html');
+var _store = {};
+var localStorage = {
+  getItem: function (k) { return Object.prototype.hasOwnProperty.call(_store, k) ? _store[k] : null; },
+  setItem: function (k, v) { _store[k] = String(v); },
+  removeItem: function (k) { delete _store[k]; }
+};
+var sessionStorage = { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} };
+var structuredClone = function (v) { return JSON.parse(JSON.stringify(v)); };
+var setInterval = function () { return 1; };
+var clearInterval = function () {};
+var setTimeout = function () { return 1; };
+var clearTimeout = function () {};
+var fetch = function () { return Promise.resolve({ ok: true, json: function () { return Promise.resolve({}); }, text: function () { return Promise.resolve(''); } }); };
+var logs = [];
+var alert = function (m) { logs.push('alert:' + m); };
+var confirm = function () { return true; };
+var Blob = function () {};
+var URL = { createObjectURL: function () { return 'blob:x'; } };
+window.addEventListener = function () {};
+window.scrollTo = function () {};
+window.matchMedia = function () { return { matches: false }; };
+window.navigator = { standalone: false };
+window.location = { hash: '', search: '', href: 'https://ddakdagury80-crypto.github.io/arcana-live/', hostname: 'ddakdagury80-crypto.github.io', origin: 'https://ddakdagury80-crypto.github.io', pathname: '/arcana-live/' };
+var _seq = 0;
+window.crypto = {
+  randomUUID: function () { _seq++; return '00000000-0000-4000-8000-' + ('000000000000' + _seq).slice(-12); },
+  getRandomValues: function (arr) { for (var i = 0; i < arr.length; i++) arr[i] = (i * 37 + 11) % 256; return arr; }
+};
+
+// ── 서버(수파베이스) 흉내내기 ──────────────────────────────────────────
+var fake = {
+  calls: [],
+  selectRows: [],
+  selectError: null,
+  deleteRows: [],
+  deleteError: null,
+  rpcResult: null,
+  pgHandler: null,
+  broadcastHandlers: {},
+  channelObj: null,
+  rpc: function (name, args) {
+    fake.calls.push({ kind: 'rpc', name: name, args: args });
+    return Promise.resolve({ data: null, error: null });
+  },
+  channel: function (name) {
+    var ch = {
+      on: function (kind, filter, cb) {
+        if (kind === 'postgres_changes') fake.pgHandler = cb;
+        else if (kind === 'broadcast' && filter && filter.event) fake.broadcastHandlers[filter.event] = cb;
+        return ch;
+      },
+      subscribe: function () { return ch; },
+      send: function (p) { fake.calls.push({ kind: 'broadcast', payload: p }); return Promise.resolve(); }
+    };
+    fake.channelObj = ch;
+    return ch;
+  },
+  removeChannel: function () { return Promise.resolve(); },
+  from: function (table) {
+    var q = {
+      _table: table, _op: null, _filters: {},
+      select: function (cols) { this._op = 'select'; this._cols = cols; return this; },
+      order: function () { return this; },
+      limit: function () { return this; },
+      insert: function (rows) { fake.calls.push({ kind: 'insert', table: table, rows: rows }); return Promise.resolve({ data: null, error: null }); },
+      upsert: function (rows, opts) { fake.calls.push({ kind: 'upsert', table: table, rows: rows, opts: opts }); return Promise.resolve({ data: null, error: null }); },
+      update: function () { this._op = 'update'; return this; },
+      delete: function () {
+        this._op = 'delete';
+        this._del = { kind: 'delete', table: table, filters: {} };
+        fake.calls.push(this._del);
+        return this;
+      },
+      eq: function (col, val) { this._filters[col] = val; if (this._del) this._del.filters[col] = val; return this; },
+      maybeSingle: function () { return Promise.resolve({ data: null, error: null }); },
+      then: function (res, rej) {
+        var payload;
+        if (this._op === 'delete') {
+          payload = fake.deleteError ? { data: null, error: fake.deleteError } : { data: fake.deleteRows, error: null };
+        } else {
+          payload = fake.selectError ? { data: null, error: fake.selectError } : { data: fake.selectRows, error: null };
+        }
+        return Promise.resolve(payload).then(res, rej);
+      }
+    };
+    return q;
+  },
+  auth: {
+    getSession: function () { return Promise.resolve({ data: { session: { user: { id: 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', is_anonymous: true }, access_token: 'anon-token' } } }); },
+    signInAnonymously: function () { return Promise.resolve({ data: { user: { id: 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', is_anonymous: true }, session: { user: { id: 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', is_anonymous: true }, access_token: 'anon-token' } }, error: null }); },
+    signOut: function () { return Promise.resolve({}); },
+    onAuthStateChange: function () {},
+    signInWithPassword: function () { return Promise.resolve({ data: null, error: { message: 'no' } }); }
+  }
+};
+window.supabase = { createClient: function () { return fake; } };
+"""
+
+BASE = r"""
+var results = [];
+function check(name, cond, extra) {
+  results.push({ name: name, ok: Boolean(cond), extra: extra === undefined ? '' : String(extra) });
+}
+function reset() {
+  fake.calls.length = 0;
+  fake.selectRows = [];
+  fake.selectError = null;
+  fake.deleteRows = [];
+  fake.deleteError = null;
+  fake.rpcResult = null;
+  fake.pgHandler = null;
+  fake.broadcastHandlers = {};
+  fake.channelObj = null;
+  _store = {};
+  _els = {};
+  logs.length = 0;
+  app.state.chats = {};
+  app.state.currentUser = null;
+  app.state.users = [];
+  app.state.rooms = [];
+  app.currentRoomId = null;
+  app.chatChannel = null;
+  app.roomsChannel = null;
+  app.spreadCount = 3;
+  app.drawnCards = [];
+  app.availableDeck = [];
+  app.activeDetailIndex = null;
+  app._lastTableTs = 0;
+  app.adminUserId = null;
+  app._deletedQuestionIds = null;
+  app._lastChatHtml = null;
+  app._lastPinnedHtml = null;
+}
+app.toast = function (m) { logs.push('toast:' + m); };
+function el(id) { return document.getElementById(id); }
+function waitUntil(pred, tries) {
+  return new Promise(function (resolve) {
+    function step(n) {
+      if (pred() || n <= 0) { resolve(); return; }
+      Promise.resolve().then(function () { step(n - 1); });
+    }
+    step(tries);
+  });
+}
+function makeCards(n) {
+  var out = [];
+  for (var i = 0; i < n; i++) {
+    var c = Object.assign({}, FULL_78_DECK[i]);
+    c.isReversed = false;
+    out.push(c);
+  }
+  return out;
+}
+function setupClientRoom() {
+  app.state.users = [{ id: 'u-client', name: '내담자', role: 'client', coins: 10 }];
+  app.state.currentUser = 'u-client';
+  app.state.rooms = [{
+    id: 'room-1', title: '테스트 상담방', hostName: '상담사', hostId: 'u-host', category: '연애', price: '10',
+    spreads: [1, 3, 5], spreadCount: 3
+  }];
+  app.currentRoomId = 'room-1';
+}
+function setupCounselorRoom() {
+  app.state.users = [{ id: 'u-host', name: '상담사', role: 'counselor', coins: 0 }];
+  app.state.currentUser = 'u-host';
+  app.state.rooms = [{
+    id: 'room-1', title: '테스트 상담방', hostName: '상담사', hostId: 'u-host', category: '연애', price: '10',
+    spreads: [1, 3, 5], spreadCount: 3
+  }];
+  app.currentRoomId = 'room-1';
+}
+function setupAdminRoom() {
+  app.state.users = [{ id: 'u-admin', name: '대표 관리자', role: 'admin', coins: 0 }];
+  app.state.currentUser = 'u-admin';
+  app.state.rooms = [{
+    id: 'room-1', title: '테스트 상담방', hostName: '상담사', hostId: 'u-host', category: '연애', price: '10',
+    spreads: [1, 3, 5], spreadCount: 3
+  }];
+  app.currentRoomId = 'room-1';
+}
+function fillBoard(cardCount) {
+  app.drawnCards = makeCards(cardCount);
+  app.availableDeck = FULL_78_DECK.slice(cardCount);
+  app.activeDetailIndex = 0;
+  app.renderBoard();
+  if (app.isClientUser()) app.renderFanDeck();
+}
+function nextTicks(n) {
+  var p = Promise.resolve();
+  for (var i = 0; i < n; i++) p = p.then(function () {});
+  return p;
+}
+function findCall(kind, eventOrTable) {
+  for (var i = 0; i < fake.calls.length; i++) {
+    var c = fake.calls[i];
+    if (c.kind !== kind) continue;
+    if (kind === 'broadcast' && c.payload && c.payload.event === eventOrTable) return c;
+    if (kind === 'insert' && c.table === eventOrTable) return c;
+  }
+  return null;
+}
+"""
+EXTRA = r"""
+function resetDeck() {
+  app.deckStyle = 'universal';
+  setActiveDeckStyle('universal');
+  try { localStorage.removeItem('arcana_deck_style'); } catch (e) {}
+}
+function boardHas(text) {
+  return el('drawnCardsBoard').innerHTML.indexOf(text) !== -1;
+}
+function modalHas(text) {
+  return el('detailCardArtFrame').innerHTML.indexOf(text) !== -1;
+}
+function lastTableRow() {
+  var ins = findCall('insert', 'room_chats');
+  var row = ins && ins.rows && ins.rows[0] ? ins.rows[0] : {};
+  var parsed = null;
+  try { parsed = JSON.parse(row.text || ''); } catch (e) {}
+  return { raw: row, parsed: parsed };
+}
+"""
+
+SCENARIOS = {
+    "덱 78장 그림 주소 매핑(유니버설·마르세유)": r"""
+reset(); resetDeck();
+var expected = [];
+for (var i = 0; i < 22; i++) expected.push('Jean Dodal M' + (i < 10 ? '0' + i : String(i)) + '.jpg');
+var order = 'BCDE';
+for (var s = 0; s < 4; s++) {
+  for (var r = 1; r <= 14; r++) expected.push('Jean Dodal ' + order.charAt(s) + (r < 10 ? '0' + r : String(r)) + '.jpg');
+}
+var got = FULL_78_DECK.map(function (c) {
+  var tail = String(c.imgMarseille || '').split('Special:FilePath/')[1] || '';
+  return decodeURIComponent(tail.split('?')[0]);
+});
+var miss = FULL_78_DECK.filter(function (c) { return !c.imgUniversal || !c.imgMarseille; }).map(function (c) { return c.id; });
+var seen = {};
+got.forEach(function (f) { seen[f] = (seen[f] || 0) + 1; });
+var dup = Object.keys(seen).filter(function (k) { return seen[k] > 1; });
+globalThis.__res = {
+  deckLen: FULL_78_DECK.length,
+  idLen: DECK_MAP_BY_ID.size,
+  miss: miss,
+  dup: dup,
+  unmatched: expected.filter(function (f) { return got.indexOf(f) === -1; }),
+  extra: got.filter(function (f) { return expected.indexOf(f) === -1; }),
+  uniqIds: DECK_MAP_BY_ID.size,
+  all78: FULL_78_DECK.length === 78,
+  majFirst: got[0], majLast: got[21],
+  wandsFirst: got[22], cupsFirst: got[36], swordsFirst: got[50], pentsFirst: got[64],
+  allCommons: FULL_78_DECK.every(function (c) {
+    return String(c.imgMarseille).indexOf('https://commons.wikimedia.org/wiki/Special:FilePath/') === 0
+      && String(c.imgUniversal).indexOf('https://commons.wikimedia.org/wiki/Special:FilePath/') === 0;
+  }),
+  deckKeys: DECK_STYLE_KEYS.join(','),
+  universalStillRws: FULL_78_DECK[0].imgUniversal.indexOf('RWS_Tarot_00_Fool.jpg') !== -1,
+  marseilleMeaningSame: DECK_MAP_BY_ID.get('maj-6').uprightMeaning === '연인 (The Lovers) 정방향: ' + '조화, 깊은 애정, 가치관 일치, 중요한 선택' + '.'
+};
+""",
+    "유니버설 덱에서는 기존 라이더-웨이트 그림이 그대로 나온다": r"""
+reset(); resetDeck(); setupCounselorRoom(); app.applyRoomRoleLayout();
+fillBoard(3);
+app.renderDetailModalOnly(0);
+globalThis.__res = {
+  deck: app.deckStyle,
+  boardRws: boardHas('RWS_Tarot_00_Fool.jpg'),
+  boardMarseille: boardHas('Jean%20Dodal'),
+  modalRws: modalHas('RWS_Tarot_00_Fool.jpg'),
+  hint: el('deckStyleHint').textContent
+};
+""",
+    "상담 중 덱을 바꾸면 뽑힌 카드·확대 모달 그림이 즉시 마르세유로 바뀐다": r"""
+reset(); resetDeck(); setupCounselorRoom(); app.applyRoomRoleLayout();
+app.subscribeChatRealtime('room-1');
+fillBoard(3);
+app.renderDetailModalOnly(0);
+var beforeBoard = boardHas('RWS_Tarot_00_Fool.jpg');
+var beforeModal = modalHas('RWS_Tarot_00_Fool.jpg');
+var meaningsBefore = app.drawnCards.map(function (c) { return c.uprightMeaning; }).join('|');
+var idsBefore = app.drawnCards.map(function (c) { return c.id; }).join('|');
+globalThis.__done = false;
+app.setLiveDeckStyle('marseille');
+waitUntil(function () { return !!findCall('insert', 'room_chats'); }, 200).then(function () {
+  var bc = findCall('broadcast', 'table_cast');
+  var row = lastTableRow();
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem('arcana_room_table_cast_v1_room-1')); } catch (e) {}
+  var meaningsAfter = app.drawnCards.map(function (c) { return c.uprightMeaning; }).join('|');
+  var idsAfter = app.drawnCards.map(function (c) { return c.id; }).join('|');
+  globalThis.__res = {
+    deck: app.deckStyle,
+    activeDeckVar: ACTIVE_DECK_STYLE,
+    stored: localStorage.getItem('arcana_deck_style'),
+    beforeBoard: beforeBoard,
+    beforeModal: beforeModal,
+    afterBoardMarseille: boardHas('Jean%20Dodal%20M00.jpg'),
+    afterBoardRws: boardHas('RWS_Tarot_00_Fool.jpg'),
+    afterModalMarseille: modalHas('Jean%20Dodal%20M00.jpg'),
+    afterModalRws: modalHas('RWS_Tarot_00_Fool.jpg'),
+    meaningsSame: meaningsBefore === meaningsAfter,
+    idsSame: idsBefore === idsAfter,
+    drawnLen: app.drawnCards.length,
+    savedDeck: saved ? saved.deck : null,
+    savedCardsLen: saved && Array.isArray(saved.cards) ? saved.cards.length : -1,
+    bcDeck: bc && bc.payload && bc.payload.payload ? bc.payload.payload.deck : null,
+    bcCardsLen: bc && bc.payload && bc.payload.payload && Array.isArray(bc.payload.payload.cards) ? bc.payload.payload.cards.length : -1,
+    insertMsgType: row.raw.msg_type,
+    insertDeck: row.parsed && row.parsed.tableSnap ? row.parsed.tableSnap.deck : null,
+    insertCardsLen: row.parsed && row.parsed.tableSnap && Array.isArray(row.parsed.tableSnap.cards) ? row.parsed.tableSnap.cards.length : -1,
+    insertNotice: row.parsed ? row.parsed.noticeText : '',
+    hint: el('deckStyleHint').textContent
+  };
+  globalThis.__done = true;
+});
+""",
+    "내담자는 덱을 바꿀 수 없다(함수를 직접 불러도 막힌다)": r"""
+reset(); resetDeck(); setupClientRoom(); app.applyRoomRoleLayout();
+fillBoard(3);
+app.renderDetailModalOnly(0);
+var beforeBoard = el('drawnCardsBoard').innerHTML;
+var beforeModal = el('detailCardArtFrame').innerHTML;
+var ret = null;
+var retDefault = null;
+globalThis.__done = false;
+app.setLiveDeckStyle('marseille').then(function (v) { ret = v; });
+waitUntil(function () { return ret !== null; }, 40).then(function () {
+  retDefault = app.setDefaultDeck('marseille');
+  globalThis.__res = {
+    ret: ret,
+    retDefault: retDefault,
+    deck: app.deckStyle,
+    activeDeckVar: ACTIVE_DECK_STYLE,
+    boardSame: el('drawnCardsBoard').innerHTML === beforeBoard,
+    modalSame: el('detailCardArtFrame').innerHTML === beforeModal,
+    boardMarseille: boardHas('Jean%20Dodal'),
+    stored: localStorage.getItem('arcana_deck_style'),
+    serverCalls: fake.calls.length,
+    broadcast: findCall('broadcast', 'table_cast') ? 'yes' : 'no',
+    insert: findCall('insert', 'room_chats') ? 'yes' : 'no',
+    toasts: logs.join('|')
+  };
+  globalThis.__done = true;
+});
+""",
+    "상담사가 바꾼 덱이 실시간 broadcast로 내담자 기기에 즉시 반영된다": r"""
+reset(); resetDeck(); setupCounselorRoom(); app.applyRoomRoleLayout();
+app.subscribeChatRealtime('room-1');
+fillBoard(3);
+app.renderDetailModalOnly(0);
+var snap = null;
+globalThis.__done = false;
+app.setLiveDeckStyle('marseille');
+waitUntil(function () { return !!findCall('broadcast', 'table_cast'); }, 200).then(function () {
+  var bc = findCall('broadcast', 'table_cast');
+  snap = bc ? bc.payload.payload : null;
+  return nextTicks(4);
+}).then(function () {
+  reset(); resetDeck(); setupClientRoom(); app.applyRoomRoleLayout();
+  app.subscribeChatRealtime('room-1');
+  fillBoard(3);
+  app.renderDetailModalOnly(0);
+  app._lastTableTs = (snap && snap.ts ? snap.ts : Date.now()) - 1000;
+  var beforeDeck = app.deckStyle;
+  var beforeBoard = boardHas('RWS_Tarot_00_Fool.jpg');
+  var handler = fake.broadcastHandlers['table_cast'];
+  if (handler && snap) handler({ payload: snap });
+  waitUntil(function () { return app.deckStyle === 'marseille'; }, 20).then(function () {
+    globalThis.__res = {
+      snapDeck: snap ? snap.deck : null,
+      snapCardsLen: snap && Array.isArray(snap.cards) ? snap.cards.length : -1,
+      handlerReady: typeof handler === 'function',
+      beforeDeck: beforeDeck,
+      beforeBoardRws: beforeBoard,
+      deckAfter: app.deckStyle,
+      activeDeckVar: ACTIVE_DECK_STYLE,
+      boardMarseille: boardHas('Jean%20Dodal%20M00.jpg'),
+      boardRws: boardHas('RWS_Tarot_00_Fool.jpg'),
+      modalMarseille: modalHas('Jean%20Dodal%20M00.jpg'),
+      drawnLen: app.drawnCards.length,
+      meaningsKept: app.drawnCards[0] && app.drawnCards[0].uprightMeaning === DECK_MAP_BY_ID.get('maj-0').uprightMeaning
+    };
+    globalThis.__done = true;
+  });
+});
+""",
+    "서버에 남은 방 상태(덱 포함)로 다시 들어와도 덱이 이어진다": r"""
+reset(); resetDeck(); setupClientRoom(); app.applyRoomRoleLayout();
+var ts = Date.now() + 50000;
+app._lastTableTs = 0;
+app.applyWholeTableState({ ts: ts, spreadCount: 3, deck: 'marseille', cards: [{ id: 'maj-0', isReversed: false }, { id: 'min-cups-02', isReversed: true }, { id: 'maj-21', isReversed: false }], detailIndex: null });
+globalThis.__res = {
+  deck: app.deckStyle,
+  activeDeckVar: ACTIVE_DECK_STYLE,
+  boardM00: boardHas('Jean%20Dodal%20M00.jpg'),
+  boardC02: boardHas('Jean%20Dodal%20C02.jpg'),
+  boardM21: boardHas('Jean%20Dodal%20M21.jpg'),
+  boardRws: boardHas('RWS_Tarot'),
+  drawnLen: app.drawnCards.length,
+  spreadCount: app.spreadCount,
+  reversals: app.drawnCards.map(function (c) { return c.isReversed ? 1 : 0; }).join('')
+};
+""",
+    "덱 정보가 없는 예전 방 상태에서는 지금 덱을 그대로 지킨다": r"""
+reset(); resetDeck(); setupClientRoom(); app.applyRoomRoleLayout();
+app.applyDeckStyle('marseille');
+app._lastTableTs = 0;
+app.applyWholeTableState({ ts: Date.now() + 1000, spreadCount: 3, cards: [{ id: 'maj-3', isReversed: false }], detailIndex: null });
+globalThis.__res = {
+  deck: app.deckStyle,
+  boardM03: boardHas('Jean%20Dodal%20M03.jpg'),
+  boardRws03: boardHas('RWS_Tarot_03_Empress.jpg'),
+  drawnLen: app.drawnCards.length
+};
+""",
+    "로비 기본 덱 설정이 저장되고 방을 열 때 이어진다": r"""
+reset(); resetDeck(); setupCounselorRoom();
+var saved = app.setDefaultDeck('marseille');
+var cfg = app.getCounselorSettings();
+globalThis.__res = {
+  saved: saved,
+  stored: localStorage.getItem('arcana_deck_style'),
+  cfgDeck: cfg.deck,
+  deck: app.deckStyle,
+  activeDeckVar: ACTIVE_DECK_STYLE,
+  serverCalls: fake.calls.length
+};
+""",
+    "알 수 없는 덱 이름은 무시하고 유니버설로 둔다": r"""
+reset(); resetDeck(); setupCounselorRoom(); app.applyRoomRoleLayout();
+var ret = null;
+globalThis.__done = false;
+app.setLiveDeckStyle('decameron').then(function (v) { ret = v; });
+waitUntil(function () { return ret !== null; }, 40).then(function () {
+  var fallback = app.applyDeckStyle('textura');
+  globalThis.__res = {
+    ret: ret,
+    fallback: fallback,
+    deck: app.deckStyle,
+    stored: localStorage.getItem('arcana_deck_style'),
+    serverCalls: fake.calls.length
+  };
+  globalThis.__done = true;
+});
+""",
+    "덱을 바꿔도 뽑힌 카드의 의미·자리·리딩 구조는 그대로다": r"""
+reset(); resetDeck(); setupCounselorRoom(); app.applyRoomRoleLayout();
+app.spreadCount = 3;
+app.drawnCards = makeCards(3);
+app.availableDeck = FULL_78_DECK.slice(3);
+app.renderBoard();
+var readingBefore = el('overallReadingBody').innerHTML;
+var namesBefore = app.drawnCards.map(function (c) { return c.nameKo + '/' + c.keywords + '/' + c.arcana; }).join('|');
+app.applyDeckStyle('marseille');
+globalThis.__res = {
+  readingSame: el('overallReadingBody').innerHTML === readingBefore,
+  namesSame: app.drawnCards.map(function (c) { return c.nameKo + '/' + c.keywords + '/' + c.arcana; }).join('|') === namesBefore,
+  readingLen: el('overallReadingBody').innerHTML.length,
+  boardMarseille: boardHas('Jean%20Dodal'),
+  deck: app.deckStyle
+};
+""",
+}
+
+
+ctx = quickjs.Context()
+ctx.eval(HARNESS)
+ctx.eval(src)      # 인라인 스크립트 전체 문법 검사(실행) 겸함
+ctx.eval(BASE)
+ctx.eval(EXTRA)
+
+
+def drain():
+    for _ in range(1500):
+        if ctx.eval("globalThis.__done === true"):
+            return True
+        ctx.execute_pending_job()
+    return False
+
+
+res = {}
+
+
+def run(name, code):
+    ctx.eval("globalThis.__done = false; globalThis.__res = null;")
+    ctx.eval(code)
+    if ctx.eval("globalThis.__done === true || globalThis.__res !== null"):
+        ok = True
+    else:
+        ok = drain()
+    return json.loads(ctx.eval("JSON.stringify(globalThis.__res)")) if ok else None
+
+
+for name, code in SCENARIOS.items():
+    res[name] = run(name, code)
+
+checks = []
+
+
+def add(name, ok, detail=None):
+    checks.append((name, bool(ok), detail))
+
+
+a = res["덱 78장 그림 주소 매핑(유니버설·마르세유)"]
+add("덱은 78장이고 카드 id도 78개다", a and a["deckLen"] == 78 and a["idLen"] == 78, a)
+add("모든 카드에 유니버설·마르세유 그림 주소가 있다", a and a["miss"] == [], a)
+add("마르세유 그림 주소 78개가 서로 겹치지 않는다", a and a["dup"] == [], a)
+add("마르세유 78장 파일 이름이 장 도달 M00~M21·B·C·D·E01~14 규칙과 정확히 맞는다",
+    a and a["unmatched"] == [] and a["extra"] == [], a)
+add("마르세유 메이저는 M00~M21, 마이너는 완드 B·컵 C·소드 E·펜타클 D로 연결된다",
+    a and a["majFirst"] == "Jean Dodal M00.jpg" and a["majLast"] == "Jean Dodal M21.jpg"
+    and a["wandsFirst"] == "Jean Dodal B01.jpg" and a["cupsFirst"] == "Jean Dodal C01.jpg"
+    and a["swordsFirst"] == "Jean Dodal E01.jpg" and a["pentsFirst"] == "Jean Dodal D01.jpg", a)
+add("그림 주소는 모두 위키미디어 공용 파일 주소다", a and a["allCommons"] is True, a)
+add("유니버설 덱 그림은 기존 라이더-웨이트-스미스 그대로다", a and a["universalStillRws"] is True, a)
+add("덱 종류는 유니버셜·마르세유 두 가지다", a and a["deckKeys"] == "universal,marseille", a)
+add("덱을 바꿔도 카드 뜻(해석 문장)은 78장 체계 그대로다", a and a["marseilleMeaningSame"] is True, a)
+
+b = res["유니버설 덱에서는 기존 라이더-웨이트 그림이 그대로 나온다"]
+add("기본 덱은 유니버셜이다", b and b["deck"] == "universal", b)
+add("유니버설에서는 카드 보드에 라이더-웨이트 그림이 나온다", b and b["boardRws"] is True, b)
+add("유니버설에서는 마르세유 그림이 섞이지 않는다", b and b["boardMarseille"] is False, b)
+add("유니버설에서는 확대 보기에도 라이더-웨이트 그림이 나온다", b and b["modalRws"] is True, b)
+
+c = res["상담 중 덱을 바꾸면 뽑힌 카드·확대 모달 그림이 즉시 마르세유로 바뀐다"]
+add("바꾸기 전 보드·모달은 라이더-웨이트 그림이다", c and c["beforeBoard"] is True and c["beforeModal"] is True, c)
+add("상담사가 덱을 바꾸면 덱 상태가 마르세유가 된다", c and c["deck"] == "marseille" and c["activeDeckVar"] == "marseille", c)
+add("이미 뽑혀 놓인 카드 보드가 마르세유 그림으로 다시 그려진다",
+    c and c["afterBoardMarseille"] is True and c["afterBoardRws"] is False, c)
+add("확대 보기 모달도 마르세유 그림으로 다시 그려진다",
+    c and c["afterModalMarseille"] is True and c["afterModalRws"] is False, c)
+add("덱을 바꿔도 뽑힌 카드 장수·카드 id·뜻은 그대로다",
+    c and c["drawnLen"] == 3 and c["idsSame"] is True and c["meaningsSame"] is True, c)
+add("바꾼 덱이 기본 덱으로도 저장된다(방을 다시 열 때 이어짐)", c and c["stored"] == "marseille", c)
+add("바꾼 덱이 브라우저 저장소의 방 상태에 담긴다", c and c["savedDeck"] == "marseille" and c["savedCardsLen"] == 3, c)
+add("실시간 broadcast로 덱 변경이 함께 나간다", c and c["bcDeck"] == "marseille" and c["bcCardsLen"] == 3, c)
+add("서버 room_chats에 table_cast로 덱이 함께 저장된다",
+    c and c["insertMsgType"] == "table_cast" and c["insertDeck"] == "marseille" and c["insertCardsLen"] == 3, c)
+add("덱 변경 안내가 한국어로 남는다", c and "마르세유" in (c["insertNotice"] or "") and "바꿨" in (c["insertNotice"] or ""), c)
+add("방 안 덱 안내 문구가 지금 덱을 알려 준다", c and "마르세유" in (c["hint"] or ""), c)
+
+d = res["내담자는 덱을 바꿀 수 없다(함수를 직접 불러도 막힌다)"]
+add("내담자 기기에서 덱 변경 함수는 거절된다", d and d["ret"] is False, d)
+add("내담자 기기에서 기본 덱 저장도 거절된다", d and d["retDefault"] is False, d)
+add("내담자 기기의 덱은 유니버설 그대로다", d and d["deck"] == "universal" and d["activeDeckVar"] == "universal", d)
+add("내담자 화면의 카드 보드·확대 모달 그림이 바뀌지 않는다",
+    d and d["boardSame"] is True and d["modalSame"] is True and d["boardMarseille"] is False, d)
+add("내담자 기기에는 덱 설정이 저장되지 않는다", d and d["stored"] is None, d)
+add("내담자가 덱을 바꾸려 해도 방송·서버 기록이 나가지 않는다",
+    d and d["broadcast"] == "no" and d["insert"] == "no" and d["serverCalls"] == 0, d)
+add("내담자에게는 상담사·관리자 전용이라는 한국어 안내가 뜬다", d and "상담사" in (d["toasts"] or ""), d)
+
+e = res["상담사가 바꾼 덱이 실시간 broadcast로 내담자 기기에 즉시 반영된다"]
+add("상담사가 보낸 방 상태에 마르세유 덱이 담겨 있다", e and e["snapDeck"] == "marseille" and e["snapCardsLen"] == 3, e)
+add("내담자 기기의 실시간 수신 핸들러가 등록된다", e and e["handlerReady"] is True, e)
+add("동기화 전 내담자 기기는 유니버설 그림이다", e and e["beforeDeck"] == "universal" and e["beforeBoardRws"] is True, e)
+add("방송을 받으면 내담자 기기 덱도 마르세유가 된다", e and e["deckAfter"] == "marseille" and e["activeDeckVar"] == "marseille", e)
+add("내담자 카드 보드가 마르세유 그림으로 다시 그려진다",
+    e and e["boardMarseille"] is True and e["boardRws"] is False, e)
+add("내담자의 확대 보기도 마르세유 그림이 된다", e and e["modalMarseille"] is True, e)
+add("동기화 뒤에도 카드 장수·뜻은 그대로다", e and e["drawnLen"] == 3 and e["meaningsKept"] is True, e)
+
+f = res["서버에 남은 방 상태(덱 포함)로 다시 들어와도 덱이 이어진다"]
+add("서버 방 상태의 덱을 받아들인다", f and f["deck"] == "marseille" and f["activeDeckVar"] == "marseille", f)
+add("서버 방 상태로 그린 카드가 마르세유 그림이다",
+    f and f["boardM00"] is True and f["boardC02"] is True and f["boardM21"] is True and f["boardRws"] is False, f)
+add("서버 방 상태의 카드 장수·방향이 그대로 살아난다",
+    f and f["drawnLen"] == 3 and f["spreadCount"] == 3 and f["reversals"] == "010", f)
+
+g = res["덱 정보가 없는 예전 방 상태에서는 지금 덱을 그대로 지킨다"]
+add("덱 정보가 없는 예전 상태는 지금 덱을 바꾸지 않는다", g and g["deck"] == "marseille", g)
+add("예전 상태로 그린 카드도 지금 덱 그림으로 나온다",
+    g and g["boardM03"] is True and g["boardRws03"] is False, g)
+
+h = res["로비 기본 덱 설정이 저장되고 방을 열 때 이어진다"]
+add("상담사가 고른 기본 덱이 저장된다", h and h["saved"] is True and h["stored"] == "marseille", h)
+add("설정 읽기에서도 기본 덱이 마르세유로 나온다", h and h["cfgDeck"] == "marseille", h)
+add("기본 덱을 고르면 화면 덱도 바로 마르세유가 된다", h and h["deck"] == "marseille" and h["activeDeckVar"] == "marseille", h)
+add("로비에서 기본 덱을 고르는 것만으로는 방에 알리지 않는다", h and h["serverCalls"] == 0, h)
+
+i = res["알 수 없는 덱 이름은 무시하고 유니버설로 둔다"]
+add("없는 덱 이름으로 바꾸려 하면 거절된다", i and i["ret"] is False, i)
+add("알 수 없는 값은 유니버설로 되돌아간다", i and i["fallback"] == "universal" and i["deck"] == "universal", i)
+add("없는 덱 이름은 저장·방송되지 않는다", i and i["serverCalls"] == 0, i)
+
+j = res["덱을 바꿔도 뽑힌 카드의 의미·자리·리딩 구조는 그대로다"]
+add("덱을 바꿔도 카드 이름·키워드·분류가 그대로다", j and j["namesSame"] is True, j)
+add("덱을 바꿔도 상담사 종합 해석 내용이 그대로다", j and j["readingSame"] is True, j)
+add("덱을 바꾸면 보드 그림만 마르세유로 바뀐다", j and j["boardMarseille"] is True and j["deck"] == "marseille", j)
+
+# ── HTML 구조 정적 점검 ────────────────────────────────────────────────
+add("상담방에 덱 선택 줄(#roomDeckStyleBar)이 있다", 'id="roomDeckStyleBar"' in html)
+add("상담방 덱 버튼 두 개가 유니버설·마르세유를 부른다",
+    "app.setLiveDeckStyle('universal')" in html and "app.setLiveDeckStyle('marseille')" in html
+    and html.count('data-deck="universal"') >= 2 and html.count('data-deck="marseille"') >= 2)
+add("상담방 덱 줄에 상담사·관리자 전용 표시가 있다", "상담사·관리자 전용" in html)
+
+apply_start = html.find("applyRoomRoleLayout() {")
+apply_end = html.find("applyLocalRoomStatus", apply_start)
+apply_html = html[apply_start:apply_end]
+add("역할 배치에서 덱 선택 줄을 내담자에게 숨긴다",
+    apply_start > 0 and "deckBar.classList.toggle('hidden', isClient)" in apply_html)
+
+live_start = html.find("setLiveDeckStyle(key) {")
+live_end = html.find("renderDeckStyleButtons", live_start)
+live_html = html[live_start:live_end]
+add("덱 변경 함수가 내담자 호출을 막는다",
+    live_start > 0 and "if (this.isClientUser())" in live_html and "return false;" in live_html)
+add("덱 변경 함수가 방 전체에 publishWholeTable로 알린다", live_start > 0 and "publishWholeTable" in live_html)
+add("덱 변경 함수가 방송 전에 한국어 안내 문구를 만든다", live_start > 0 and "카드 덱" in live_html and "바꿨습니다" in live_html and "deckStyleLabel" in live_html)
+
+snap_start = html.find("makeTableSnapshot(detailIdx")
+snap_end = html.find("applyWholeTableState", snap_start)
+add("방 상태 스냅숏에 덱 종류가 담긴다",
+    snap_start > 0 and "deck: normalizeDeckStyle(this.deckStyle)" in html[snap_start:snap_end])
+
+apply_state_start = html.find("applyWholeTableState(tableObj) {")
+apply_state_end = html.find("pullSavedTableCast", apply_state_start)
+apply_state_html = html[apply_state_start:apply_state_end]
+add("받은 방 상태로 덱도 함께 적용한다", "applyDeckStyle(tableObj.deck)" in apply_state_html)
+add("덱 적용이 카드 다시 그리기보다 먼저다",
+    apply_state_html.find("applyDeckStyle(tableObj.deck)") < apply_state_html.find("Array.isArray(tableObj.cards)"))
+
+add("카드 그림 HTML이 지금 덱 그림을 골라 쓴다", "cardImageForDeck(card, deckKey" in html and "buildCardArtworkHtml" in html)
+add("로비 설정에 기본 덱 선택이 있다",
+    "app.setDefaultDeck('universal')" in html and "app.setDefaultDeck('marseille')" in html)
+add("로비 설정 기본 덱 저장은 localStorage에 남는다",
+    "localStorage.setItem('arcana_deck_style', style)" in html)
+add("방을 열 때 저장한 기본 덱을 적용한다", "this.applyDeckStyle(this.getCounselorSettings().deck)" in html)
+add("마르세유 그림은 장 도달 1701년 덱 파일 규칙을 쓴다", "Jean Dodal M" in html and "Jean Dodal ' + suit.marseillePrefix" in html)
+
+fails = 0
+for name, ok, *rest in checks:
+    print(("통과  " if ok else "실패  ") + name)
+    if not ok:
+        fails += 1
+        if rest and rest[0] is not None:
+            print("      ", json.dumps(rest[0], ensure_ascii=False)[:1500])
+print("\n총 %d개 · 실패 %d개" % (len(checks), fails))
+sys.exit(1 if fails else 0)
