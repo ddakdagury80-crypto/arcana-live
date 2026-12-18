@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218101950" />
+  <meta name="arcana-build" content="20261218104503" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -4409,16 +4409,21 @@
         return String((card && card.nameKo) || '').replace(/^\s*[0-9IVXLCDM]+\.\s*/, '').trim();
       },
 
-      // 리딩 문장에 녹일 카드의 핵심 뜻 (정·역방향에 맞는 뜻에서 짧게 뽑는다)
-      readingCardGist(card) {
-        const meaning = this.cardMeaningForReading(card);
-        const kw = String((card && card.keywords) || '').split(' · ')[0].trim();
-        const upMatch = meaning.match(/바탕으로\s+(.+?)(?:이|가)?\s*자연스럽게 이어집니다/);
-        if (upMatch) return kw + ', ' + upMatch[1].trim();
-        const revMatch = meaning.match(/속에서\s+(.+?)\s*(?:을|를)\s*살필 시점입니다/);
-        if (revMatch) return kw + ', ' + revMatch[1].trim();
-        const parts = meaning.split(',').map(s => s.trim()).filter(Boolean);
-        return parts.slice(0, 2).join(', ');
+      // 리딩 문장에 녹일 카드의 정·역방향 뜻을 '명사구' 하나로 다듬는다.
+      // 마이너 아르카나의 문장형 뜻은 명사구로 풀어 쓰고, 메이저 아르카나의
+      // 명사 나열은 그대로 살려 뒤 문장에서 부드럽게 감싼다.
+      readingCardPhrase(card) {
+        const meaning = this.cardMeaningForReading(card).replace(/\.$/, '').trim();
+        const upMatch = meaning.match(/^(.+?)(?:을|를) 바탕으로 (.+?)(?:이|가) 자연스럽게 이어집니다$/);
+        if (upMatch) {
+          const base = upMatch[1].trim();
+          return base + pickJosa(base, '을', '를') + ' 바탕으로 한 ' + upMatch[2].trim();
+        }
+        const revMatch = meaning.match(/^(.+?)의 흐름 속에서 (.+?)(?:을|를) 살필 시점입니다$/);
+        if (revMatch) {
+          return revMatch[1].trim() + '의 흐름 속에서 보이는 ' + revMatch[2].trim();
+        }
+        return meaning;
       },
 
       // 질문의 성격: 가부/결정형(decision)인지, 속마음·흐름·방법형(insight)인지 가른다.
@@ -4451,108 +4456,172 @@
         return { verdict: verdict, total: total, up: up, rev: rev, keyIdx: keyIdx, key: key };
       },
 
-      buildDecisionReadingAnswer(cards, spreadCount) {
-        const positions = {
-          1: ['핵심 메시지'],
-          3: ['과거', '현재', '미래'],
-          5: ['현재 상황', '장애물', '조언', '주변 환경', '결과']
-        }[spreadCount] || [];
-        const lastPos = positions[positions.length - 1] || '핵심 메시지';
-        const v = this.getDecisionReadingVerdict(cards);
-        const key = v.key;
-        const keyName = this.readingCardName(key);
-        const keyGist = this.readingCardGist(key);
-        const keyObj = pickJosa(keyGist, '을', '를');
-        let badge;
-        let lead;
-        if (v.verdict === 'positive') {
-          badge = '긍정';
-          lead = '긍정적으로 보입니다. ' + lastPos + ' 자리의 「' + keyName + '」 정방향이 ' + keyGist + keyObj + ' 보여 주며 질문의 답을 밝은 쪽으로 열어 두고 있습니다.';
-        } else if (v.verdict === 'conditional') {
-          badge = '조건부 가능';
-          if (!key.isReversed) {
-            lead = '조건이 갖춰지면 가능합니다. ' + lastPos + ' 자리의 「' + keyName + '」 정방향이 ' + keyGist + keyObj + ' 보여 주어 끝은 열려 있으나, 역방향이 ' + v.rev + '장이라 걸림돌을 먼저 정리해야 합니다.';
-          } else {
-            lead = '조건이 갖춰지면 가능합니다. 정방향이 ' + v.up + '장이라 흐름은 있으나 ' + lastPos + ' 자리의 「' + keyName + '」 역방향이 ' + keyGist + keyObj + ' 짚고 있어 이 부분부터 풀어야 합니다.';
+      // ── 부드러운 자연어 상담 리딩 ──────────────────────────────────
+      // 내담자에게 들려주는 말투(~해요, ~보여요, ~거예요)로 카드 이름·방향·자리와
+      // 카드의 실제 뜻을 한 문단씩 풀어 쓴다. 사전 키워드를 대시로 잇지 않는다.
+
+      // 자리마다 이어 붙이는 한마디 (질문 주제와 상관없이 쓸 수 있는 짧은 말)
+      readingPositionBridge(pos, isReversed, idx) {
+        const map = {
+          '핵심 메시지': {
+            up: ['이번 질문의 답이 이 한 장에 담겨 있다고 보시면 돼요.', '오늘 리딩의 중심이 바로 여기에 있어요.'],
+            rev: ['답을 가로막고 있는 마음의 결이 이 카드에 담겨 있어요.', '이번 질문의 핵심에 아직 풀리지 않은 매듭이 있다는 뜻이에요.']
+          },
+          '과거': {
+            up: ['지나온 흐름이 그대로 이어져 왔다는 뜻으로 읽어요.', '그동안 쌓아 온 힘이 이 자리에서 받쳐 주고 있어요.'],
+            rev: ['지나온 흐름 가운데 아직 정리되지 않은 부분이 마음 한켠에 남아 있는 것 같아요.', '그동안의 흐름에서 풀리지 않은 매듭이 하나쯤 있다고 보여요.']
+          },
+          '현재': {
+            up: ['지금 내담자님의 마음이 그쪽으로 향해 있다는 뜻이에요.', '지금 서 있는 자리가 이미 그런 결로 기울어 있어요.'],
+            rev: ['지금은 그 마음이 겉으로 다 드러나지 않고 안에서 맴돌고 있어요.', '지금 마음이 아직은 조금 흔들리는 상태로 읽혀요.']
+          },
+          '현재 상황': {
+            up: ['지금 내담자님이 마주한 상황이 그런 결로 기울어 있다는 뜻이에요.', '지금 서 있는 자리가 이미 그쪽으로 향해 있어요.'],
+            rev: ['지금은 그 마음이 겉으로 다 드러나지 않고 안에서 맴돌고 있어요.', '지금 마주한 상황이 아직은 조금 흔들리는 상태로 읽혀요.']
+          },
+          '미래': {
+            up: ['앞으로 이 흐름이 자연스럽게 이어질 가능성이 커 보여요.', '곧 찾아올 국면이 그 방향으로 열려 있어요.'],
+            rev: ['앞으로 나아가려면 이 부분을 한 번 짚고 넘어가야 한다는 신호로 봐요.', '방향은 맞지만 속도를 조금 늦추라는 뜻으로 읽혀요.']
+          },
+          '장애물': {
+            up: ['겉으로는 걸림돌 같지만, 실은 딛고 나아갈 힘이 되어 주는 자리예요.', '이 기운은 막는 힘이 아니라 밀어 주는 힘으로 쓰면 좋아요.'],
+            rev: ['이 부분이 지금 가장 크게 발목을 잡고 있는 지점이에요.', '여기서 마음이 자주 멈춰 서는 것 같아요.']
+          },
+          '조언': {
+            up: ['그래서 지금은 이 태도를 한 번 믿고 움직여 보시면 좋겠어요.', '이 방향으로 작은 걸음 하나를 내디디면 흐름이 풀려요.'],
+            rev: ['서두르기보다 이 부분을 먼저 정리하고 움직이시는 편이 좋아요.', '이 태도를 조금 늦추고 마음을 살피는 것이 지금의 처방이에요.']
+          },
+          '주변 환경': {
+            up: ['주변 여건도 이 흐름을 밀어 주는 편이에요.', '내담자님을 둘러싼 분위기가 그쪽으로 기울어 있어요.'],
+            rev: ['주변의 시선이나 조건 가운데 조금 걸리는 부분이 있어요.', '다른 사람의 말이 마음에 오래 남는 국면이에요.']
+          },
+          '결과': {
+            up: ['이대로 가면 도착할 자리는 밝게 열려 있어요.', '이 흐름을 이어 가면 마지막에 웃을 수 있는 그림이에요.'],
+            rev: ['마무리가 아직 덜 된 채로 남을 수 있으니 마지막 한 걸음을 서두르지 마세요.', '끝을 맺을 때 한 번 더 확인이 필요하다는 뜻이에요.']
           }
-        } else {
-          badge = '신중·보류';
-          const revPhrase = v.total === 1 ? '이 카드가 역방향이라' : ('역방향이 ' + v.rev + '장이라');
-          lead = '지금은 서두르지 말고 한 번 더 살펴보는 편이 좋습니다. ' + lastPos + ' 자리의 「' + keyName + '」 역방향이 ' + keyGist + keyObj + ' 가리키고, ' + revPhrase + ' 지금 그대로 밀면 어긋나기 쉽습니다.';
-        }
-        const others = cards.filter((card, i) => i !== v.keyIdx);
-        const upOther = others.filter(c => !c.isReversed);
-        const revOther = others.filter(c => c.isReversed);
-        const evidence = [];
-        if (upOther.length) {
-          const u = upOther[0];
-          evidence.push('「' + this.readingCardName(u) + '」 정방향의 ' + this.readingCardGist(u) + '도 흐름을 받쳐 줍니다.');
-        }
-        if (revOther.length) {
-          const r = revOther[0];
-          const rGist = this.readingCardGist(r);
-          evidence.push('「' + this.readingCardName(r) + '」 역방향은 ' + rGist + ' 쪽을 짚고 있습니다.');
-        }
-        return { badge: badge, lead: lead, evidence: evidence };
+        };
+        const set = map[pos] || {
+          up: ['이 자리에도 질문의 흐름이 그대로 이어져 있어요.', '이 자리는 질문의 결을 한 번 더 짚어 주고 있어요.'],
+          rev: ['이 자리에서 흐름이 한 번 비껴가고 있어요.', '이 자리는 조금 더 살펴보자는 신호를 주고 있어요.']
+        };
+        const list = isReversed ? set.rev : set.up;
+        return list[idx % list.length];
       },
 
-      buildInsightReadingAnswer(cards, spreadCount, question) {
+      // 카드 한 장의 이야기 문단 (자리 안내 + 카드 이름·방향 + 실제 뜻 + 자리 한마디)
+      buildReadingCardParagraph(card, idx, total, positions, topic) {
+        const pos = positions[idx] || ((idx + 1) + '번째 카드');
+        const name = this.readingCardName(card);
+        const dirVerb = card.isReversed
+          ? ['역방향으로 놓였어요', '역방향으로 나왔네요', '역방향으로 나타났어요'][idx % 3]
+          : ['정방향으로 놓였어요', '정방향으로 나왔네요', '정방향으로 나타났어요'][idx % 3];
+        const lens = (topic && topic.lens && (topic.lens[pos] || (pos === '현재 상황' ? topic.lens['현재'] : ''))) || ('질문과 맞닿은 ' + pos + ' 자리');
+        const phrase = this.readingCardPhrase(card);
+        const linked = phrase + pickJosa(phrase, '이라는', '라는');
+        const frames = card.isReversed
+          ? [
+              '이 카드는 ' + linked + ' 결을 담고 있는데, 지금은 그게 안쪽에서 조금 어긋난 채 머물러 있어요.',
+              '역방향이라 ' + phrase + ' 쪽이 아직 자리를 잡지 못한 것처럼 보여요.',
+              '마음 한켠에서는 ' + linked + ' 결이 조금 흔들리고 있어요.',
+              '품고 있는 건 ' + linked + ' 결인데, 겉으로는 잘 드러나지 않네요.',
+              '카드가 말하는 건 ' + phrase + ' 쪽이지만, 지금은 그 결이 살짝 비껴가 있어요.'
+            ]
+          : [
+              '이 카드는 ' + linked + ' 결을 담고 있어요.',
+              '카드가 품고 있는 건 ' + phrase + ' 쪽이에요.',
+              '여기서는 ' + linked + ' 흐름이 읽혀요.',
+              '말하자면 ' + linked + ' 결이에요.',
+              '카드의 속내는 ' + phrase + ' 쪽에 가까워요.'
+            ];
+        const bridge = this.readingPositionBridge(pos, card.isReversed, idx);
+        let opener = '';
+        if (total > 1) {
+          if (idx === 0) opener = '먼저 ';
+          else if (idx === total - 1) opener = '마지막으로 ';
+          else opener = ['이어서 ', '다음으로 ', '그다음으로 '][(idx - 1) % 3];
+        }
+        // 자리 맥락(질문 주제의 눈)은 이미 '… 자리'로 끝나는 말이 많아 그대로 받는다.
+        const lensPhrase = /자리$/.test(lens) ? lens : (lens + pickJosa(lens, '이라는', '라는') + ' 자리');
+        const leads = [lensPhrase + '라서, ', lensPhrase + '인데, ', lensPhrase + '에서 보면, ', lensPhrase + '인 만큼, '];
+        return opener + '「' + name + '」 카드가 ' + pos + ' 자리에 ' + dirVerb + '. ' +
+          leads[idx % leads.length] + frames[idx % frames.length] + ' ' + bridge;
+      },
+
+      // 질문에 대한 한눈 답 (첫머리) — 따뜻하고 분명한 말로 먼저 답한다.
+      buildReadingAnswerSummary(cards, spreadCount, question, topic) {
         const positions = {
           1: ['핵심 메시지'],
           3: ['과거', '현재', '미래'],
           5: ['현재 상황', '장애물', '조언', '주변 환경', '결과']
         }[spreadCount] || [];
-        const keyIdx = spreadCount === 5 ? 4 : (spreadCount === 3 ? 2 : 0);
-        const key = cards[keyIdx];
-        const keyName = this.readingCardName(key);
-        const keyDir = key.isReversed ? '역방향' : '정방향';
-        const keyGist = this.readingCardGist(key);
-        const keyObj = pickJosa(keyGist, '을', '를');
+        const total = cards.length;
+        const revCount = cards.filter(c => c.isReversed).length;
+        const lastPos = positions[positions.length - 1] || '핵심 메시지';
         const src = String(question || '');
-        let lead;
-        if (/생각|속마음|마음/.test(src)) {
-          lead = '지금 마음은 「' + keyName + '」 ' + keyDir + '이 가리키는 ' + keyGist + ' 쪽에 가깝습니다.';
-        } else if (/어떻게|방법/.test(src)) {
-          lead = '풀어 갈 방법은 「' + keyName + '」 ' + keyDir + '이 가리키는 ' + keyGist + keyObj + ' 붙잡는 데서 찾을 수 있습니다.';
-        } else {
-          lead = '앞으로의 흐름은 「' + keyName + '」 ' + keyDir + '이 가리키는 ' + keyGist + keyObj + ' 중심으로 움직입니다.';
+
+        if (this.detectReadingQuestionType(src) === 'decision') {
+          const v = this.getDecisionReadingVerdict(cards);
+          const keyName = this.readingCardName(v.key);
+          if (v.verdict === 'positive') {
+            return {
+              badge: '긍정',
+              opener: '이번 질문은 전체적으로 좋은 방향으로 풀려 나갈 가능성이 커 보여요. ' +
+                lastPos + ' 자리의 「' + keyName + '」 카드가 정방향으로 힘을 실어 주고 있거든요. ' +
+                '마음이 가는 쪽으로 한 걸음 내디뎌 보셔도 좋겠어요.'
+            };
+          }
+          if (v.verdict === 'conditional') {
+            return {
+              badge: '조건부 가능',
+              opener: '가능성은 열려 있지만, 지금 걸리는 부분만 먼저 정리하면 한결 수월해질 거예요. ' +
+                lastPos + ' 자리의 「' + keyName + '」 카드는 ' + (v.key.isReversed
+                  ? '역방향이라 마지막 고비가 남아 있다는 뜻으로 읽혀요. 그 부분부터 차분히 풀어 보세요.'
+                  : '정방향이라 끝은 열려 있는데, 역방향으로 나온 카드가 ' + v.rev + '장이라 그 부분이 발목을 잡고 있어요.')
+            };
+          }
+          return {
+            badge: '신중·보류',
+            opener: '지금은 조급하게 결론 내리기보다 잠시 숨을 고르고 상황을 살피는 편이 좋겠어요. ' +
+              lastPos + ' 자리의 「' + keyName + '」 카드도 역방향이라, 지금 그대로 밀고 나가면 애써 온 것이 흔들릴 수 있어요. ' +
+              '오늘은 답을 정하기보다 마음을 가라앉히는 데 집중해 보세요.'
+          };
         }
-        const story = cards.length > 1 ? cards.map((card, i) => {
-          if (i === keyIdx) return '';
-          const pos = positions[i] || ((i + 1) + '번째 자리');
-          const name = this.readingCardName(card);
-          const dir = card.isReversed ? '역방향' : '정방향';
-          const gist = this.readingCardGist(card);
-          return pos + ' 자리 「' + name + '」 ' + dir + '은 ' + gist + pickJosa(gist, '을', '를') + ' 보여 줍니다.';
-        }).filter(Boolean) : [];
-        const rev = cards.filter(c => c.isReversed).length;
-        const up = cards.length - rev;
-        let flowLine;
-        if (rev === 0) flowLine = '뽑힌 카드가 모두 정방향이라 흐름이 곧게 열려 있습니다.';
-        else if (rev * 2 >= cards.length) flowLine = '역방향이 ' + rev + '장이라 겉으로 드러난 것과 속내가 어긋나니, 서두르지 말고 안쪽의 망설임부터 짚어 보세요.';
-        else flowLine = '정방향 ' + up + '장·역방향 ' + rev + '장이 섞여 나아가는 힘은 있으나 한 군데는 조정이 필요합니다.';
-        return { badge: '흐름 해석', lead: lead, story: story, flowLine: flowLine };
+
+        const keyIdx = spreadCount === 5 ? 4 : (spreadCount === 3 ? 2 : 0);
+        const nowIdx = total >= 5 ? 0 : (total === 3 ? 1 : 0);
+        const keyCard = cards[keyIdx] || cards[cards.length - 1];
+        const nowCard = cards[nowIdx] || keyCard;
+        const keyName = this.readingCardName(keyCard);
+        let flavor;
+        const shortPhraseOf = (card) => this.readingCardPhrase(card).split(',').map(s => s.trim()).filter(Boolean).slice(0, 2).join(', ');
+        if (/생각|속마음|마음/.test(src)) {
+          flavor = '지금 마음의 결은 「' + this.readingCardName(nowCard) + '」 카드가 가리키는 ' +
+            shortPhraseOf(nowCard) + ' 쪽에 가까워 보여요.';
+        } else if (/어떻게|어떤 방법|방법|풀면|풀어/.test(src)) {
+          flavor = '풀어 갈 실마리는 「' + keyName + '」 카드가 가리키는 ' +
+            shortPhraseOf(keyCard) + ' 쪽에 있어요.';
+        } else {
+          flavor = '이번 흐름의 중심에는 「' + keyName + '」 카드가 있어요.';
+        }
+        let flow;
+        if (revCount === 0) flow = '카드가 모두 정방향이라 흐름이 한 방향으로 곧게 뻗어 있어요. 마음이 향하는 곳을 그대로 따라가셔도 좋겠어요.';
+        else if (revCount * 2 >= total) flow = '겉으로 드러난 것과 마음속이 조금 다르게 흐르고 있어요. 그래서 지금은 답을 재촉하기보다 마음을 먼저 들여다보는 편이 좋겠어요.';
+        else flow = '흐름은 나아가고 있지만 한 군데에서 살짝 걸려 있어요. 그 부분만 풀리면 생각보다 가볍게 풀려 나갈 거예요.';
+        return { badge: '흐름 해석', opener: flavor + ' ' + flow };
       },
 
-      // 조언 자리(5장) 또는 가장 핵심 카드의 뜻을 바탕으로 실천 한 줄을 만든다.
-      buildReadingActionLine(cards, topic, spreadCount) {
-        const positions = {
-          1: ['핵심 메시지'],
-          3: ['과거', '현재', '미래'],
-          5: ['현재 상황', '장애물', '조언', '주변 환경', '결과']
-        }[spreadCount] || [];
+      // 마무리 조언 — 상담사가 마지막에 건네는 다정한 1~2문장.
+      buildReadingClosing(cards, topic, spreadCount) {
         const adviceIdx = spreadCount === 5 ? 2 : (cards.length - 1);
         const card = cards[adviceIdx] || cards[cards.length - 1];
         if (!card) return '';
-        const pos = positions[adviceIdx] || '핵심 메시지';
-        const name = this.readingCardName(card);
-        const dir = card.isReversed ? '역방향' : '정방향';
-        const gist = this.readingCardGist(card);
-        const actions = topic.actions || {};
+        const actions = (topic && topic.actions) || {};
         const tail = card.isReversed
           ? (actions.reversed || '서두르지 말고 오늘 확인할 일 하나를 적어 보세요.')
           : (actions.upright || '오늘 바로 해 볼 작은 행동 하나를 정해 보세요.');
-        return '「' + pos + '」 자리의 「' + name + '」 ' + dir + '이 말하는 ' + gist + pickJosa(gist, '을', '를') + ' 바탕으로, ' + tail;
+        const name = this.readingCardName(card);
+        return '마지막으로 내담자분께는 이 한 가지만 전하고 싶어요. ' + tail +
+          ' 「' + name + '」 카드가 보여 준 흐름은 결국 오늘의 작은 선택 하나에서 다시 이어지니까요.';
       },
 
       selectReadingQuestion(key) {
@@ -4591,11 +4660,11 @@
         const revCount = this.drawnCards.filter(c => c.isReversed).length;
         let flow;
         if (revCount === 0) {
-          flow = '모두 정방향이라 흐름이 곧게 뻗습니다. 내담자가 이미 방향을 잡고 움직이는 국면으로 보면 됩니다.';
+          flow = '카드가 모두 정방향이라 흐름이 한 방향으로 곧게 뻗어 있어요. 내담자님이 이미 방향을 잡고 움직이는 국면으로 보시면 돼요.';
         } else if (revCount * 2 >= this.drawnCards.length) {
-          flow = '역방향이 많아 겉으로 드러난 것과 속내가 어긋납니다. 서두르기보다 안쪽의 망설임을 먼저 짚어 주세요.';
+          flow = '역방향이 많아 겉으로 드러난 것과 속내가 조금 어긋나 있어요. 서두르기보다 안쪽의 망설임을 먼저 짚어 주시면 좋겠어요.';
         } else {
-          flow = '정방향과 역방향이 섞였습니다. 나아가는 힘은 있으나 한 군데에서 조정이 필요한 흐름입니다.';
+          flow = '정방향과 역방향이 섞여 있어요. 나아가는 힘은 있지만 한 군데에서 조정이 필요한 흐름이에요.';
         }
 
         const questions = this.getPinnedQuestionsForReading();
@@ -4606,11 +4675,12 @@
           const rows = this.drawnCards.map((card, i) => {
             const pos = positions[i] || (i + 1) + '번째 카드';
             const dir = card.isReversed ? '역방향' : '정방향';
-            const key = String(card.keywords || '').split(' · ')[0];
-            return '<div class="flex gap-2 items-start text-[12px] leading-relaxed">' +
-              '<span class="shrink-0 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>' +
-              '<span class="text-[#2D2430]"><b>' + card.nameKo + '</b> <span class="text-[10px] font-semibold text-[#6B5E70]">' + dir + '</span>' +
-              (key ? ' — ' + key : '') + '</span></div>';
+            const phrase = this.readingCardPhrase(card);
+            const line = '「' + this.readingCardName(card) + '」 카드가 ' + pos + ' 자리에 ' + dir + '으로 놓였어요. ' +
+              phrase + pickJosa(phrase, '이라는', '라는') + ' 결이 그 자리에서 읽혀요.';
+            return '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430] mb-1">' +
+              '<span class="mr-1 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>' +
+              this.escapeChatText(line) + '</p>';
           });
           const html =
             '<p class="text-[11px] font-bold text-[#2D2430] mb-1">' + (titles[this.spreadCount] || '') + '</p>' +
@@ -4643,46 +4713,31 @@
           '</div>';
         }
 
-        // 카드별 설명: 자리 맥락(눈) + 그 카드 고유의 뜻만 한 줄로. (반복 문장 없음)
-        const rows = this.drawnCards.map((card, i) => {
+        // 카드별 이야기: 자리·카드 이름·방향과 그 카드의 실제 뜻을 부드러운 문단으로 풀어 쓴다.
+        const stories = this.drawnCards.map((card, i) => {
           const pos = positions[i] || (i + 1) + '번째 카드';
-          const dir = card.isReversed ? '역방향' : '정방향';
-          const lens = (topic.lens && (topic.lens[pos] || (pos === '현재 상황' ? topic.lens['현재'] : ''))) || ('질문과 맞닿은 ' + pos + ' 자리');
-          const meaning = this.escapeChatText(this.cardMeaningForReading(card));
-          return '<div class="flex gap-2 items-start text-[12px] leading-relaxed">' +
-            '<span class="shrink-0 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>' +
-            '<span class="text-[#2D2430]"><b>' + this.escapeChatText(card.nameKo) + '</b> <span class="text-[10px] font-semibold text-[#6B5E70]">' + dir + '</span>' +
-            '<span class="block mt-0.5 text-[11px] leading-relaxed text-[#4A3F4F]">' + this.escapeChatText(lens) + ' — ' + meaning + '.</span>' +
-            '</span></div>';
+          const paragraph = this.buildReadingCardParagraph(card, i, this.drawnCards.length, positions, topic);
+          return '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430]">' +
+            '<span class="mr-1 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>' +
+            this.escapeChatText(paragraph) + '</p>';
         }).join('');
 
-        const qType = this.detectReadingQuestionType(question.text);
-        const answer = qType === 'decision'
-          ? this.buildDecisionReadingAnswer(this.drawnCards, this.spreadCount)
-          : this.buildInsightReadingAnswer(this.drawnCards, this.spreadCount, question.text);
-        const actionLine = this.buildReadingActionLine(this.drawnCards, topic, this.spreadCount);
-
-        const answerLines = [];
-        if (answer.lead) answerLines.push('<p class="font-bold text-[#2D2430]">' + this.escapeChatText(answer.lead) + '</p>');
-        if (answer.story && answer.story.length) {
-          answerLines.push('<p class="mt-1">' + this.escapeChatText(answer.story.join(' ')) + '</p>');
-        }
-        if (answer.evidence && answer.evidence.length) {
-          answerLines.push('<p class="mt-1">' + this.escapeChatText(answer.evidence.join(' ')) + '</p>');
-        }
-        if (answer.flowLine) {
-          answerLines.push('<p class="mt-1 text-[11px] text-[#6B5E70]">' + this.escapeChatText(answer.flowLine) + '</p>');
-        }
+        const summary = this.buildReadingAnswerSummary(this.drawnCards, this.spreadCount, question.text, topic);
+        const closing = this.buildReadingClosing(this.drawnCards, topic, this.spreadCount);
 
         const html =
           tabs +
           '<p class="text-[13px] font-bold text-[#2D2430] mb-0.5 keep-all">「' + this.escapeChatText(question.text) + '」에 대한 리딩</p>' +
           '<p class="text-[11px] font-semibold text-[#964F5B] mb-2">질문 주제: ' + topic.label + ' · ' + (titles[this.spreadCount] || '') + '</p>' +
-          rows +
-          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 text-[12px] leading-relaxed text-[#2D2430]">' +
-            '<p class="text-[11px] font-bold text-[#964F5B] mb-1">✦ 질문에 대한 답 <span class="ml-1 px-1.5 py-0.5 rounded-md bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] text-[#964F5B]">' + this.escapeChatText(answer.badge) + '</span></p>' +
-            answerLines.join('') +
-            '<p class="mt-1.5 pt-1.5 border-t border-[#B76E79]/15 text-[11px] leading-relaxed text-[#4A3F4F]"><b class="text-[#964F5B]">✦ 실천 한 줄</b> ' + this.escapeChatText(actionLine) + '</p>' +
+          '<div class="p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20">' +
+            '<p class="text-[11px] font-bold text-[#964F5B] mb-1">✦ 질문에 대한 답 <span class="ml-1 px-1.5 py-0.5 rounded-md bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] text-[#964F5B]">' + summary.badge + '</span></p>' +
+            '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430]">' + this.escapeChatText(summary.opener) + '</p>' +
+          '</div>' +
+          '<p class="mt-2.5 text-[11px] font-bold text-[#964F5B]">✦ 카드별 이야기</p>' +
+          '<div class="mt-1 space-y-1.5">' + stories + '</div>' +
+          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDF4F7]/70 border border-[#B76E79]/25">' +
+            '<p class="text-[11px] font-bold text-[#964F5B] mb-1">✦ 마무리 조언</p>' +
+            '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430]">' + this.escapeChatText(closing) + '</p>' +
           '</div>';
         setBody(html, true);
       },
