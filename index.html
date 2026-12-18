@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218140928" />
+  <meta name="arcana-build" content="20261218143109" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -909,6 +909,32 @@
             방 배경 미리보기
           </div>
         </div>
+
+        <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" id="cardArtSection">
+          <p class="text-xs font-bold text-[#2D2430] mb-1">🖼️ 상담사 카드 일러스트 (로비 상담방 카드)</p>
+          <p class="text-[11px] text-[#6B5E70] mb-2 keep-all">상담 상태를 볼 수 있는 로비 상담방 카드에 상담사 얼굴이나 원하는 일러스트를 꽉 차게 넣습니다. 올리면 열려 있는 내 상담방 카드에 바로 반영돼요.</p>
+          <input id="cardArtFileInput" type="file" accept="image/*" onchange="app.handleCardArtUpload(event)" class="block w-full text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
+          <div class="flex items-center justify-between gap-2 mt-2">
+            <span id="cardArtStatus" class="text-[11px] font-semibold text-[#6B5E70] keep-all">아직 일러스트가 없어요. 기본 카드로 보여요.</span>
+            <button type="button" id="cardArtClearBtn" onclick="app.clearCardArt()" class="soft-pill-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-[#964F5B] whitespace-nowrap shrink-0">기본으로 되돌리기(지우기)</button>
+          </div>
+          <div id="cardArtPreview" class="relative mt-2 rounded-2xl overflow-hidden border border-[#B76E79]/25 bg-cover bg-center flex flex-col justify-between p-3" style="aspect-ratio: 16 / 9; background: linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%);">
+            <div id="cardArtPreviewShade" class="absolute inset-0 pointer-events-none hidden" aria-hidden="true" style="background: linear-gradient(180deg, rgba(18,12,22,0.42) 0%, rgba(18,12,22,0.10) 36%, rgba(18,12,22,0.16) 58%, rgba(18,12,22,0.68) 100%);"></div>
+            <div class="relative z-10 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-[#964F5B] border border-[#B76E79]/25">연애·재회</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-300">● 상담 중</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFFDF7] text-[#2D2430] border border-[#D4AF37]/40">🪙 50 MC</span>
+            </div>
+            <div class="relative z-10">
+              <p id="cardArtPreviewLabel" class="text-[11px] text-[#6B5E70] mb-1">일러스트 미리보기</p>
+              <p id="cardArtPreviewTitle" class="text-sm font-bold text-[#2D2430] keep-all">유진 대표의 오팔빛 연애·재회 1:1 리딩</p>
+              <p id="cardArtPreviewLeader" class="text-[11px] text-[#6B5E70] mb-1">리더: 유진</p>
+              <div class="w-full py-1.5 rounded-lg text-center text-[11px] font-bold bg-[#B76E79] text-white">1:1 타로 상담방 입장하기</div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1475,6 +1501,19 @@
 
     function forgetRoomOwnerKey(roomId) {
       try { localStorage.removeItem(ROOM_OWNER_KEY_PREFIX + roomId); } catch (err) {}
+    }
+
+    // ── 상담사 카드 일러스트 (로비 상담방 카드) ────────────────────────────
+    // 방 안 배경 사진(arcana_default_bg_image)과 따로 보관한다.
+    // 올린 그림은 로비의 상담방 카드에 꽉 차게 들어가고, 방 안 배경은 건드리지 않는다.
+    const COUNSELOR_CARD_ART_KEY = 'arcana_counselor_card_art';
+    const CARD_ART_MAX_CHARS = 280000;     // 서버 저장 상한(글자 수)
+    const CARD_ART_TARGET_CHARS = 170000;  // 압축 목표(약 120KB)
+    const CARD_ART_RE = /^data:image\/(?:png|jpe?g|webp|gif|avif|bmp);base64,[A-Za-z0-9+/=]+$/;
+    // 로비 카드의 style 에 바로 들어가므로 그림 data URL 모양만 받는다.
+    // (따옴표·괄호 같은 글자로 HTML 을 끼워 넣지 못하게 막는다)
+    function isSafeCardArt(value) {
+      return typeof value === 'string' && value.length > 0 && value.length <= CARD_ART_MAX_CHARS && CARD_ART_RE.test(value);
     }
 
     // 예전에 이 브라우저에 저장된 체험 계정의 평문 비밀번호를 지우고 체험 표시를 붙인다.
@@ -2767,6 +2806,10 @@
         })(),
         bgStyle: row.bg_style || row.bgStyle || 'linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%)',
         bgImage: row.bg_image || row.bgImage || '',
+        cardArt: (function () {
+          const art = row.card_art || row.cardArt || '';
+          return isSafeCardArt(art) ? art : '';
+        })(),
         status: row.status || 'waiting',
         statusAt: row.status_at || row.statusAt || ''
       };
@@ -4318,7 +4361,8 @@
             upright_only: room.uprightOnly,
             spreads: Array.isArray(room.spreads) && room.spreads.length ? room.spreads.join(',') : '3',
             bg_style: room.bgStyle,
-            bg_image: safeBgImage
+            bg_image: safeBgImage,
+            card_art: isSafeCardArt(room.cardArt) ? room.cardArt : ''
           };
 
           // 서버 함수로만 방을 만든다. 서버는 여기에 방 열쇠 지문을 붙여 저장한다.
@@ -4443,6 +4487,12 @@
           cardBack: localStorage.getItem('arcana_card_back') || 'b',
           defaultBg: localStorage.getItem('arcana_default_bg') || 'opal',
           defaultBgImage: localStorage.getItem('arcana_default_bg_image') || '',
+          cardArt: (function () {
+            try {
+              const art = localStorage.getItem(COUNSELOR_CARD_ART_KEY) || '';
+              return isSafeCardArt(art) ? art : '';
+            } catch (err) { return ''; }
+          })(),
           uprightOnly: localStorage.getItem('arcana_upright_only') === '1',
           deck: normalizeDeckStyle(localStorage.getItem('arcana_deck_style')),
           spreads
@@ -4558,7 +4608,7 @@
           const cb = { a: '검정 카드', b: '아이보리 카드', c: '보라 카드' }[cfg.cardBack] || '';
           const bg = cfg.defaultBgImage ? '사진 배경' : ({ opal: '오팔 배경', lavender: '라벤더 배경', rose: '로즈 배경' }[cfg.defaultBg] || '');
           const sp = cfg.spreads.join('·') + '장';
-          summary.textContent = ' · ' + deckStyleLabel(this.deckStyle) + ' 덱 · ' + cb + ' · ' + sp + ' · ' + bg;
+          summary.textContent = ' · ' + deckStyleLabel(this.deckStyle) + ' 덱 · ' + cb + ' · ' + sp + ' · ' + bg + (cfg.cardArt ? ' · 일러스트' : '');
         }
 
         // 기본 덱 버튼 표시를 지금 설정값에 맞춘다.
@@ -4612,6 +4662,50 @@
             box.textContent = '방 배경 미리보기';
           }
         }
+
+        // 상담사 카드 일러스트 미리보기 (로비 상담방 카드 비율)
+        this.counselorCardArt = cfg.cardArt || '';
+        this.updateCardArtPreview();
+      },
+
+      // 로비 상담방 카드에 들어가는 일러스트 미리보기를 지금 설정에 맞춰 그린다.
+      updateCardArtPreview() {
+        const art = isSafeCardArt(this.counselorCardArt) ? this.counselorCardArt : '';
+        const box = document.getElementById('cardArtPreview');
+        const shade = document.getElementById('cardArtPreviewShade');
+        const label = document.getElementById('cardArtPreviewLabel');
+        const title = document.getElementById('cardArtPreviewTitle');
+        const leader = document.getElementById('cardArtPreviewLeader');
+        const status = document.getElementById('cardArtStatus');
+        if (box) {
+          if (art) {
+            box.style.backgroundImage = 'url(\'' + art + '\')';
+            box.style.backgroundSize = 'cover';
+            box.style.backgroundPosition = 'center';
+          } else {
+            box.style.backgroundImage = 'none';
+            box.style.background = 'linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%)';
+          }
+        }
+        if (shade) shade.classList.toggle('hidden', !art);
+        if (label) {
+          label.textContent = art ? '' : '일러스트 미리보기';
+          label.style.display = art ? 'none' : 'block';
+        }
+        if (title) {
+          title.classList.toggle('text-white', !!art);
+          title.classList.toggle('text-[#2D2430]', !art);
+          title.style.textShadow = art ? '0 1px 4px rgba(0,0,0,0.75)' : 'none';
+        }
+        if (leader) {
+          leader.classList.toggle('text-white/90', !!art);
+          leader.classList.toggle('text-[#6B5E70]', !art);
+        }
+        if (status) {
+          status.textContent = art
+            ? '현재: 상담사 카드 일러스트가 로비 상담방 카드에 꽉 차게 보여요.'
+            : '아직 일러스트가 없어요. 기본 카드로 보여요.';
+        }
       },
 
       renderLobby() {
@@ -4652,9 +4746,15 @@
         }
 
         grid.innerHTML = this.state.rooms.map(room => {
-          const bgCss = room.bgImage
-            ? 'background-image: linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88)), url(\'' + room.bgImage + '\'); background-size: cover; background-position: center;'
-            : 'background: ' + room.bgStyle + ';';
+          // 상담사 카드 일러스트가 있으면 로비 상담방 카드에 꽉 차게(cover) 넣는다.
+          // 기존 방 배경 사진처럼 흰 안개로 덮지 않고, 위·아래 어둠 그라데이션과
+          // 반투명 정보 패널로 글씨가 또렷하게 읽히도록 한다.
+          const hasCardArt = isSafeCardArt(room.cardArt);
+          const bgCss = hasCardArt
+            ? 'background-image: url(\'' + room.cardArt + '\'); background-size: cover; background-position: center;'
+            : (room.bgImage
+              ? 'background-image: linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88)), url(\'' + room.bgImage + '\'); background-size: cover; background-position: center;'
+              : 'background: ' + room.bgStyle + ';');
 
           const online = this.roomIsCounseling(room);
           const statusBadge = online
@@ -4674,20 +4774,40 @@
                     : '<button type="button" onclick="app.notifyRoomStatus(\'' + room.id + '\')" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-white/90 text-[#6B5E70] border border-[#B76E79]/25 hover:bg-white">○ 현재 대기 중 (상태 알림)</button>'))
             : '<button type="button" onclick="app.enterRoom(\'' + room.id + '\')" class="w-full rose-gold-btn py-2.5 rounded-xl text-xs font-bold">1:1 타로 상담방 입장하기</button>';
 
-          return (
-            '<div class="opal-glass rounded-3xl p-4 flex flex-col justify-between" style="' + bgCss + '">' +
-              '<div>' +
-                '<div class="flex items-center justify-between gap-2 mb-2">' +
-                  '<div class="flex items-center gap-1.5 flex-wrap">' +
-                    '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/90 text-[#964F5B] border border-[#B76E79]/25">' + room.category + '</span>' +
-                    statusBadge +
-                  '</div>' +
-                  '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFDF7] text-[#2D2430] border border-[#D4AF37]/40">🪙 ' + room.price + ' MC</span>' +
-                '</div>' +
-                '<h3 class="text-sm sm:text-base font-bold text-[#2D2430] mb-1 keep-all">' + room.title + '</h3>' +
-                '<p class="text-xs text-[#6B5E70] mb-3">리더: <strong class="text-[#2D2430]">' + room.hostName + '</strong> · ' + (room.uprightOnly ? '정방향 전용 모드' : '정·역방향 모드') + '</p>' +
+          const artShade = hasCardArt
+            ? '<div class="absolute inset-0 pointer-events-none" aria-hidden="true" style="background: linear-gradient(180deg, rgba(16,10,22,0.44) 0%, rgba(16,10,22,0.08) 34%, rgba(16,10,22,0.12) 54%, rgba(16,10,22,0.72) 100%);"></div>'
+            : '';
+          const cardCls = hasCardArt
+            ? 'opal-glass rounded-3xl p-4 flex flex-col justify-between relative overflow-hidden card-art-card'
+            : 'opal-glass rounded-3xl p-4 flex flex-col justify-between';
+          const cardStyle = hasCardArt ? bgCss + ' min-height: 192px;' : bgCss;
+          const topWrapOpen = hasCardArt ? '<div class="relative z-10">' : '<div>';
+          const topRowHtml =
+            '<div class="flex items-center justify-between gap-2 mb-2">' +
+              '<div class="flex items-center gap-1.5 flex-wrap">' +
+                '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/90 text-[#964F5B] border border-[#B76E79]/25">' + room.category + '</span>' +
+                statusBadge +
               '</div>' +
-              cardButton +
+              '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFDF7] text-[#2D2430] border border-[#D4AF37]/40">🪙 ' + room.price + ' MC</span>' +
+            '</div>';
+          const leaderLine = '리더: <strong class="' + (hasCardArt ? 'text-white' : 'text-[#2D2430]') + '">' + room.hostName + '</strong> · ' + (room.uprightOnly ? '정방향 전용 모드' : '정·역방향 모드');
+          const titleHtml = hasCardArt
+            ? '<div class="rounded-2xl px-3 py-2 mt-1" style="background: rgba(18,12,24,0.36); backdrop-filter: blur(3px);">' +
+                '<h3 class="text-sm sm:text-base font-bold text-white mb-1 keep-all" style="text-shadow: 0 1px 4px rgba(0,0,0,0.8);">' + room.title + '</h3>' +
+                '<p class="text-xs text-white/90">' + leaderLine + '</p>' +
+              '</div>'
+            : '<h3 class="text-sm sm:text-base font-bold text-[#2D2430] mb-1 keep-all">' + room.title + '</h3>' +
+              '<p class="text-xs text-[#6B5E70] mb-3">' + leaderLine + '</p>';
+          const buttonHtml = hasCardArt ? '<div class="relative z-10 mt-3">' + cardButton + '</div>' : cardButton;
+
+          return (
+            '<div class="' + cardCls + '" style="' + cardStyle + '">' +
+              artShade +
+              topWrapOpen +
+                topRowHtml +
+                titleHtml +
+              '</div>' +
+              buttonHtml +
             '</div>'
           );
         }).join('');
@@ -4732,6 +4852,192 @@
         reader.readAsDataURL(file);
       },
 
+      // 폰에서 고화질 사진(수 MB)을 올려도 저장 한도에 걸리지 않게 카드 일러스트를 줄인다.
+      // 가로 최대 720px 로 줄이고 WebP → JPEG 순서로 품질을 낮춰 가며 약 120KB 이하를 찾는다.
+      // canvas 를 쓸 수 없는 환경(테스트 등)에서는 원본이 한도 안이면 그대로 쓴다.
+      async compressCardArtImage(file) {
+        const MAX_SIDE = 720;
+        const readRaw = () => new Promise((resolve, reject) => {
+          try {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(new Error('파일을 읽지 못했습니다.'));
+            reader.readAsDataURL(file);
+          } catch (err) { reject(err); }
+        });
+
+        const raw = await readRaw();
+        if (!isSafeCardArt(raw)) {
+          throw new Error('그림 파일(사진·일러스트)만 올릴 수 있습니다.');
+        }
+
+        const canCanvas = typeof document !== 'undefined' && typeof document.createElement === 'function'
+          && typeof window !== 'undefined' && typeof window.Image === 'function';
+        if (!canCanvas) {
+          if (raw.length <= CARD_ART_TARGET_CHARS) return raw;
+          throw new Error('사진이 너무 커요. 조금 더 작은 사진으로 올려 주세요.');
+        }
+
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = () => reject(new Error('이미지를 불러오지 못했습니다.'));
+            image.src = raw;
+          });
+
+          const w = Number(img.naturalWidth || img.width) || 0;
+          const h = Number(img.naturalHeight || img.height) || 0;
+          if (!w || !h) throw new Error('이미지 크기를 확인하지 못했습니다.');
+
+          const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+          const cw = Math.max(1, Math.round(w * scale));
+          const ch = Math.max(1, Math.round(h * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext && canvas.getContext('2d');
+          if (!ctx) throw new Error('canvas unavailable');
+          ctx.drawImage(img, 0, 0, cw, ch);
+
+          // 1) WebP 로 품질을 낮춰 가며 목표 크기를 찾는다.
+          for (let q = 0.82; q >= 0.34; q -= 0.08) {
+            const url = canvas.toDataURL('image/webp', q);
+            if (typeof url === 'string' && url.indexOf('data:image/webp') === 0 && isSafeCardArt(url) && url.length <= CARD_ART_TARGET_CHARS) {
+              return url;
+            }
+            if (url && url.indexOf('data:image/webp') !== 0) break; // WebP 미지원 브라우저
+          }
+          // 2) JPEG 로 품질을 낮춰 가며 찾는다.
+          for (let q = 0.82; q >= 0.34; q -= 0.08) {
+            const url = canvas.toDataURL('image/jpeg', q);
+            if (typeof url === 'string' && url.indexOf('data:image/jpeg') === 0 && isSafeCardArt(url) && url.length <= CARD_ART_TARGET_CHARS) {
+              return url;
+            }
+          }
+          // 3) 그래도 크면 한 번 더 줄여 JPEG 로 저장한다.
+          const cw2 = Math.max(1, Math.round(cw * 0.72));
+          const ch2 = Math.max(1, Math.round(ch * 0.72));
+          canvas.width = cw2;
+          canvas.height = ch2;
+          const ctx2 = canvas.getContext('2d');
+          if (ctx2) {
+            ctx2.drawImage(img, 0, 0, cw2, ch2);
+            const small = canvas.toDataURL('image/jpeg', 0.5);
+            if (isSafeCardArt(small) && small.length <= CARD_ART_TARGET_CHARS) return small;
+          }
+          throw new Error('사진을 줄이지 못했어요. 다른 사진으로 올려 주세요.');
+        } catch (err) {
+          // canvas 미지원·실패 시에는 원본이 한도 안이면 그대로 쓴다.
+          if (raw.length <= CARD_ART_TARGET_CHARS) return raw;
+          throw err;
+        }
+      },
+
+      // 🖼️ 상담사 카드 일러스트 올리기 (상담사·관리자 전용)
+      async handleCardArtUpload(e) {
+        const file = e && e.target && e.target.files ? e.target.files[0] : null;
+        if (!file) return false;
+        if (this.isClientUser()) {
+          this.toast('상담사 카드 일러스트 변경은 상담사·관리자만 할 수 있습니다.');
+          return false;
+        }
+        try {
+          const art = await this.compressCardArtImage(file);
+          const ok = await this.setCounselorCardArt(art, 'upload');
+          return ok;
+        } catch (err) {
+          this.toast('⚠ ' + (err && err.message ? err.message : '일러스트를 올리지 못했습니다.'));
+          return false;
+        } finally {
+          if (e && e.target) { try { e.target.value = ''; } catch (err) {} }
+        }
+      },
+
+      // 기본으로 되돌리기(지우기) — 상담사·관리자 전용
+      async clearCardArt() {
+        if (this.isClientUser()) {
+          this.toast('상담사 카드 일러스트 변경은 상담사·관리자만 할 수 있습니다.');
+          return false;
+        }
+        return await this.setCounselorCardArt('', 'clear');
+      },
+
+      // 카드 일러스트를 이 기기에 저장하고, 열려 있는 내 상담방 카드에 바로 반영한다.
+      async setCounselorCardArt(art, mode) {
+        if (this.isClientUser()) {
+          this.toast('상담사 카드 일러스트 변경은 상담사·관리자만 할 수 있습니다.');
+          return false;
+        }
+        const value = isSafeCardArt(art) ? art : '';
+        this.counselorCardArt = value;
+        try {
+          if (value) localStorage.setItem(COUNSELOR_CARD_ART_KEY, value);
+          else localStorage.removeItem(COUNSELOR_CARD_ART_KEY);
+        } catch (err) {}
+        this.applyCounselorSettings();
+
+        const res = await this.applyCardArtToOpenRooms(value);
+        if (value) {
+          if (res.updated > 0 && res.failed === 0) {
+            this.toast('🖼️ 상담사 카드 일러스트를 저장했습니다. 열려 있는 내 상담방 카드 ' + res.updated + '곳에 바로 반영됐어요.');
+          } else if (res.updated > 0 && res.failed > 0) {
+            this.toast('🖼️ 상담사 카드 일러스트를 저장했습니다. 일부 방은 서버 반영이 늦어질 수 있어요.');
+          } else {
+            this.toast('🖼️ 상담사 카드 일러스트를 저장했습니다. 새로 여는 상담방 카드에 들어가요.');
+          }
+        } else {
+          if (res.updated > 0 && res.failed === 0) {
+            this.toast('상담사 카드 일러스트를 지우고 기본 카드로 되돌렸습니다.');
+          } else if (res.updated > 0 && res.failed > 0) {
+            this.toast('상담사 카드 일러스트를 지웠습니다. 일부 방은 서버 반영이 늦어질 수 있어요.');
+          } else {
+            this.toast('상담사 카드 일러스트를 지우고 기본 카드로 되돌렸습니다.');
+          }
+        }
+        return true;
+      },
+
+      // 지금 로그인한 상담사(또는 관리자)의 열린 상담방 카드에 일러스트를 입힌다.
+      // - 상담사: hostId·hostName 이 나와 같은 방만 바꾼다. (남의 방은 서버에서도 forbidden)
+      // - 관리자: 어느 방이든 바꿀 수 있다.
+      // - 로컬 state.rooms 와 수파베이스 arcana_set_room_card_art 에 함께 반영한다.
+      async applyCardArtToOpenRooms(art) {
+        const user = this.getCurrentUser();
+        if (!user || this.isClientUser()) return { ok: false, updated: 0, failed: 0, rooms: [] };
+        const value = isSafeCardArt(art) ? art : '';
+        const targets = (this.state.rooms || []).filter((room) => {
+          if (!room || !room.id) return false;
+          if (user.role === 'admin') return true;
+          return (room.hostId && room.hostId === user.id) || (room.hostName && room.hostName === user.name);
+        });
+        if (!targets.length) return { ok: true, updated: 0, failed: 0, rooms: [] };
+
+        let failed = 0;
+        const done = [];
+        for (let i = 0; i < targets.length; i++) {
+          const room = targets[i];
+          room.cardArt = value;
+          let ok = true;
+          if (supabaseClient && typeof supabaseClient.rpc === 'function') {
+            try {
+              const out = await supabaseClient.rpc('arcana_set_room_card_art', {
+                p_room_id: room.id,
+                p_owner_key: getRoomOwnerKey(room.id) || '',
+                p_card_art: value
+              });
+              if (out && out.error) ok = false;
+              else if (out && out.data && out.data.ok === false) ok = false;
+            } catch (err) { ok = false; }
+          }
+          if (ok) done.push(room.id);
+          else failed += 1;
+        }
+        try { this.save(); } catch (err) {}
+        this.renderLobby();
+        return { ok: failed === 0, updated: done.length, failed, rooms: done };
+      },
+
       async createCounselorRoom(e) {
         e.preventDefault();
         const user = this.getCurrentUser();
@@ -4752,6 +5058,7 @@
 
         if (!this.selectedBgStyle) this.selectRoomPreset(this.getCounselorSettings().defaultBg);
 
+        const savedCardArt = this.getCounselorSettings().cardArt || '';
         const newRoom = {
           id: 'room-' + Date.now(),
           title,
@@ -4762,7 +5069,8 @@
           uprightOnly,
           spreads,
           bgStyle: this.selectedBgStyle,
-          bgImage: this.selectedBgImage
+          bgImage: this.selectedBgImage,
+          cardArt: savedCardArt
         };
 
         this.saveCounselorSettings();
