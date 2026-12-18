@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /arcana-live/promo/
+Disallow: /arcana-live/sql/
+
+Sitemap: https://ddakdagury80-crypto.github.io/arcana-live/sitemap.xml
