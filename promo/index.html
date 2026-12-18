@@ -225,8 +225,19 @@ $('sendGmailBtn').onclick=async()=>{
    try{data=await res.json()}catch(_){throw new Error('발송 서버 응답을 읽을 수 없습니다. (HTTP '+res.status+')')}
    if(data&&data.success===true){
     let extra='';
-    const ins=await sb.from('outreach_events').insert({prospect_id:p?p.id:null,campaign_id:campId,event_type:'sent',event_note:'Gmail 발송 완료: '+subject});
-    if(ins&&ins.error)extra+=' (메일은 발송되었으나 발송 기록 저장에 실패했습니다: '+ins.error.message+')';
+    let targetId=p?p.id:null;
+    if(!targetId){
+     const autoIns=await sb.from('prospects').insert({platform:'Other',display_name:to,email:to,status:'contacted',notes:'직접 입력 발송 시 자동 등록'});
+     if(autoIns&&autoIns.error){extra+=' (대상 자동 등록에 실패했습니다: '+autoIns.error.message+')'}
+     else{
+      const found=await sb.from('prospects').select('id').eq('email',to).order('created_at',{ascending:false}).limit(1);
+      if(found&&!found.error&&found.data&&found.data[0])targetId=found.data[0].id;
+     }
+    }
+    if(targetId){
+     const ins=await sb.from('outreach_events').insert({prospect_id:targetId,campaign_id:campId,event_type:'sent',event_note:'Gmail 발송 완료: '+subject});
+     if(ins&&ins.error)extra+=' (메일은 발송되었으나 발송 기록 저장에 실패했습니다: '+ins.error.message+')';
+    }
     if(p&&p.status==='new'){const up=await sb.from('prospects').update({status:'contacted',updated_at:new Date().toISOString()}).eq('id',p.id);if(up&&up.error)extra+=' (대상 상태 자동 변경에 실패했습니다: '+up.error.message+')'}
     await refresh();
     const q=(data.remainingQuota!==undefined&&data.remainingQuota!==null)?` 오늘 남은 무료 발송 한도: ${data.remainingQuota}통.`:'';
