@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218193702" />
+  <meta name="arcana-build" content="20261218193858" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -4942,6 +4942,43 @@
             '</div>'
           );
         }).join('');
+
+        // 영상 카드가 있으면 소리 없이 자동 반복 재생을 바로 시작한다.
+        // (브라우저가 첫 재생을 막으면 화면을 한 번 터치할 때 다시 재생을 시도한다)
+        this.playLobbyCardVideos();
+        this.armLobbyVideoGestureRetry();
+      },
+
+      // 로비 상담방 카드의 <video> 를 muted·loop·playsinline 으로 두고 재생을 시작한다.
+      playLobbyCardVideos() {
+        if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+        let list = [];
+        try { list = document.querySelectorAll('#roomListGrid video'); } catch (err) { list = []; }
+        for (let i = 0; i < list.length; i++) {
+          const v = list[i];
+          try {
+            v.muted = true;
+            v.loop = true;
+            v.playsInline = true;
+            if (typeof v.play === 'function') {
+              const played = v.play();
+              if (played && typeof played.catch === 'function') played.catch(function () {});
+            }
+          } catch (err) {}
+        }
+      },
+
+      // 브라우저가 자동 재생을 막은 경우를 대비해 첫 터치·키 입력 때 한 번 더 재생을 시도한다.
+      armLobbyVideoGestureRetry() {
+        if (this._lobbyVideoRetryArmed) return;
+        if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+        this._lobbyVideoRetryArmed = true;
+        const retry = () => this.playLobbyCardVideos();
+        try {
+          document.addEventListener('pointerdown', retry, { passive: true });
+          document.addEventListener('touchstart', retry, { passive: true });
+          document.addEventListener('keydown', retry);
+        } catch (err) {}
       },
 
       updateUprightToggleLabel() {

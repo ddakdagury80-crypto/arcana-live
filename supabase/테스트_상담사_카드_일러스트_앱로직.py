@@ -1174,6 +1174,10 @@ add("미리보기 박스에 자동 반복 재생 <video> 레이어가 있다",
 add("로비 카드·미리보기 영상 레이어가 autoplay loop muted playsinline object-cover 로 그려진다",
     'autoplay loop muted playsinline preload="metadata" class="absolute inset-0 w-full h-full object-cover pointer-events-none"' in html
     and "escapeAttr(room.cardArt)" in html)
+add("로비 카드 영상이 muted·loop·playsinline 으로 바로 재생을 시작하고 첫 터치 때 재시도한다",
+    "this.playLobbyCardVideos();" in html and "this.armLobbyVideoGestureRetry();" in html
+    and "document.querySelectorAll('#roomListGrid video')" in html
+    and "v.muted = true;" in html and "v.play()" in html)
 add("카드 값 검사가 Storage URL·GIF·SVG·HEIC·영상 data URL 을 받고 위험 문자·상위 경로를 막는다",
     "CARD_ART_STORAGE_URL_RE" in html and "storage\\/v1\\/object\\/public\\/card-art" in html
     and "svg\\+xml|heic|heif" in html and "video\\/(?:mp4|webm|quicktime|x-m4v|ogg)" in html
