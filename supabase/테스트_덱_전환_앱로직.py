@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 상담 중 카드 덱(유니버설/마르세유) 전환 앱 로직 자체 점검
+# 상담 중 카드 덱(유니버설/마르세유/데카메론풍) 전환 앱 로직 자체 점검
 #   사용법: python3 supabase/테스트_덱_전환_앱로직.py
 import json, re, sys, os
 import quickjs
@@ -269,7 +269,7 @@ function lastTableRow() {
 """
 
 SCENARIOS = {
-    "덱 78장 그림 주소 매핑(유니버설·마르세유)": r"""
+    "덱 78장 그림 주소 매핑(유니버설·마르세유·데카메론풍)": r"""
 reset(); resetDeck();
 var expected = [];
 for (var i = 0; i < 22; i++) expected.push('Jean Dodal M' + (i < 10 ? '0' + i : String(i)) + '.jpg');
@@ -281,10 +281,23 @@ var got = FULL_78_DECK.map(function (c) {
   var tail = String(c.imgMarseille || '').split('Special:FilePath/')[1] || '';
   return decodeURIComponent(tail.split('?')[0]);
 });
-var miss = FULL_78_DECK.filter(function (c) { return !c.imgUniversal || !c.imgMarseille; }).map(function (c) { return c.id; });
+var miss = FULL_78_DECK.filter(function (c) { return !c.imgUniversal || !c.imgMarseille || !c.imgDecameron; }).map(function (c) { return c.id; });
 var seen = {};
 got.forEach(function (f) { seen[f] = (seen[f] || 0) + 1; });
 var dup = Object.keys(seen).filter(function (k) { return seen[k] > 1; });
+var decPaths = FULL_78_DECK.map(function (c) { return String(c.imgDecameron || ''); });
+var decSeen = {};
+decPaths.forEach(function (f) { decSeen[f] = (decSeen[f] || 0) + 1; });
+var decDup = Object.keys(decSeen).filter(function (k) { return decSeen[k] > 1; });
+var decAllMatchId = FULL_78_DECK.every(function (c) {
+  return c.imgDecameron === 'assets/decameron/' + c.id + '.webp';
+});
+var decMajIds = [];
+for (var mi = 0; mi < 22; mi++) decMajIds.push('maj-' + mi + '.webp');
+var decSuitIds = [];
+['wands', 'cups', 'swords', 'pentacles'].forEach(function (suit) {
+  for (var rr = 1; rr <= 14; rr++) decSuitIds.push('min-' + suit + '-' + (rr < 10 ? '0' + rr : String(rr)) + '.webp');
+});
 globalThis.__res = {
   deckLen: FULL_78_DECK.length,
   idLen: DECK_MAP_BY_ID.size,
@@ -300,9 +313,23 @@ globalThis.__res = {
     return String(c.imgMarseille).indexOf('https://commons.wikimedia.org/wiki/Special:FilePath/') === 0
       && String(c.imgUniversal).indexOf('https://commons.wikimedia.org/wiki/Special:FilePath/') === 0;
   }),
+  decPaths: decPaths,
+  decIds: FULL_78_DECK.map(function (c) { return c.id; }),
+  decDup: decDup,
+  decMiss: FULL_78_DECK.filter(function (c) { return !c.imgDecameron; }).map(function (c) { return c.id; }),
+  decAllMatchId: decAllMatchId,
+  decMajIds: decMajIds,
+  decSuitIds: decSuitIds,
+  decMajFirst: decPaths[0], decMajLast: decPaths[21],
+  decWandsFirst: decPaths[22], decCupsFirst: decPaths[36], decSwordsFirst: decPaths[50], decPentsFirst: decPaths[64],
+  decCustomPaths: decPaths.map(function (p) { return p.split('/').slice(-1)[0]; }),
   deckKeys: DECK_STYLE_KEYS.join(','),
+  decLabel: deckStyleLabel('decameron'),
   universalStillRws: FULL_78_DECK[0].imgUniversal.indexOf('RWS_Tarot_00_Fool.jpg') !== -1,
-  marseilleMeaningSame: DECK_MAP_BY_ID.get('maj-6').uprightMeaning === '연인 (The Lovers) 정방향: ' + '조화, 깊은 애정, 가치관 일치, 중요한 선택' + '.'
+  marseilleMeaningSame: DECK_MAP_BY_ID.get('maj-6').uprightMeaning === '연인 (The Lovers) 정방향: ' + '조화, 깊은 애정, 가치관 일치, 중요한 선택' + '.',
+  decMeaning: DECK_MAP_BY_ID.get('min-cups-02').uprightMeaning,
+  decImageForDeck: cardImageForDeck(DECK_MAP_BY_ID.get('maj-0'), 'decameron'),
+  decImageForDeckCard2: cardImageForDeck(DECK_MAP_BY_ID.get('min-cups-02'), 'decameron')
 };
 """,
     "유니버설 덱에서는 기존 라이더-웨이트 그림이 그대로 나온다": r"""
@@ -477,7 +504,7 @@ globalThis.__res = {
 reset(); resetDeck(); setupCounselorRoom(); app.applyRoomRoleLayout();
 var ret = null;
 globalThis.__done = false;
-app.setLiveDeckStyle('decameron').then(function (v) { ret = v; });
+app.setLiveDeckStyle('textura').then(function (v) { ret = v; });
 waitUntil(function () { return ret !== null; }, 40).then(function () {
   var fallback = app.applyDeckStyle('textura');
   globalThis.__res = {
@@ -505,6 +532,187 @@ globalThis.__res = {
   readingLen: el('overallReadingBody').innerHTML.length,
   boardMarseille: boardHas('Jean%20Dodal'),
   deck: app.deckStyle
+};
+""",
+    "상담 중 덱을 데카메론풍으로 바꾸면 뽑힌 카드·확대 모달 그림이 즉시 바뀐다": r"""
+reset(); resetDeck(); setupCounselorRoom(); app.applyRoomRoleLayout();
+app.subscribeChatRealtime('room-1');
+fillBoard(3);
+app.renderDetailModalOnly(0);
+var beforeBoard = boardHas('RWS_Tarot_00_Fool.jpg');
+var beforeModal = modalHas('RWS_Tarot_00_Fool.jpg');
+var meaningsBefore = app.drawnCards.map(function (c) { return c.uprightMeaning; }).join('|');
+var idsBefore = app.drawnCards.map(function (c) { return c.id; }).join('|');
+globalThis.__done = false;
+app.setLiveDeckStyle('decameron');
+waitUntil(function () { return !!findCall('insert', 'room_chats'); }, 200).then(function () {
+  var bc = findCall('broadcast', 'table_cast');
+  var row = lastTableRow();
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem('arcana_room_table_cast_v1_room-1')); } catch (e) {}
+  var meaningsAfter = app.drawnCards.map(function (c) { return c.uprightMeaning; }).join('|');
+  var idsAfter = app.drawnCards.map(function (c) { return c.id; }).join('|');
+  globalThis.__res = {
+    deck: app.deckStyle,
+    activeDeckVar: ACTIVE_DECK_STYLE,
+    stored: localStorage.getItem('arcana_deck_style'),
+    beforeBoard: beforeBoard,
+    beforeModal: beforeModal,
+    afterBoardDecameron: boardHas('assets/decameron/maj-0.webp'),
+    afterBoardCards: [1, 2].every(function (i) { return boardHas('assets/decameron/maj-' + i + '.webp'); }),
+    afterBoardRws: boardHas('RWS_Tarot_00_Fool.jpg'),
+    afterBoardMarseille: boardHas('Jean%20Dodal'),
+    afterModalDecameron: modalHas('assets/decameron/maj-0.webp'),
+    afterModalRws: modalHas('RWS_Tarot_00_Fool.jpg'),
+    meaningsSame: meaningsBefore === meaningsAfter,
+    idsSame: idsBefore === idsAfter,
+    drawnLen: app.drawnCards.length,
+    savedDeck: saved ? saved.deck : null,
+    savedCardsLen: saved && Array.isArray(saved.cards) ? saved.cards.length : -1,
+    bcDeck: bc && bc.payload && bc.payload.payload ? bc.payload.payload.deck : null,
+    bcCardsLen: bc && bc.payload && bc.payload.payload && Array.isArray(bc.payload.payload.cards) ? bc.payload.payload.cards.length : -1,
+    insertMsgType: row.raw.msg_type,
+    insertDeck: row.parsed && row.parsed.tableSnap ? row.parsed.tableSnap.deck : null,
+    insertCardsLen: row.parsed && row.parsed.tableSnap && Array.isArray(row.parsed.tableSnap.cards) ? row.parsed.tableSnap.cards.length : -1,
+    insertNotice: row.parsed ? row.parsed.noticeText : '',
+    hint: el('deckStyleHint').textContent,
+    toasts: logs.join('|')
+  };
+  globalThis.__done = true;
+});
+""",
+    "상담 중 유니버셜·데카메론풍·마르세유를 오가며 자유롭게 전환한다": r"""
+reset(); resetDeck(); setupCounselorRoom(); app.applyRoomRoleLayout();
+app.subscribeChatRealtime('room-1');
+fillBoard(3);
+var out = {};
+globalThis.__done = false;
+app.setLiveDeckStyle('decameron').then(function () {
+  out.decDeck = app.deckStyle;
+  out.decBoard = boardHas('assets/decameron/maj-0.webp');
+  out.decNoRws = !boardHas('RWS_Tarot_00_Fool.jpg');
+  return app.setLiveDeckStyle('marseille');
+}).then(function () {
+  out.marDeck = app.deckStyle;
+  out.marBoard = boardHas('Jean%20Dodal%20M00.jpg');
+  out.marNoDec = !boardHas('assets/decameron/maj-0.webp');
+  return app.setLiveDeckStyle('universal');
+}).then(function () {
+  out.uniDeck = app.deckStyle;
+  out.uniBoard = boardHas('RWS_Tarot_00_Fool.jpg');
+  out.uniNoDec = !boardHas('assets/decameron/maj-0.webp');
+  out.uniNoMar = !boardHas('Jean%20Dodal');
+  out.stored = localStorage.getItem('arcana_deck_style');
+  out.drawnLen = app.drawnCards.length;
+  out.idsOk = app.drawnCards.map(function (c) { return c.id; }).join('|') === 'maj-0|maj-1|maj-2';
+  out.insertCount = fake.calls.filter(function (c) { return c.kind === 'insert' && c.table === 'room_chats'; }).length;
+  globalThis.__res = out;
+  globalThis.__done = true;
+});
+""",
+    "내담자는 데카메론풍 덱으로 바꿀 수 없다(함수를 직접 불러도 막힌다)": r"""
+reset(); resetDeck(); setupClientRoom(); app.applyRoomRoleLayout();
+fillBoard(3);
+app.renderDetailModalOnly(0);
+var beforeBoard = el('drawnCardsBoard').innerHTML;
+var beforeModal = el('detailCardArtFrame').innerHTML;
+var ret = null;
+var retDefault = null;
+globalThis.__done = false;
+app.setLiveDeckStyle('decameron').then(function (v) {
+  ret = v;
+  retDefault = app.setDefaultDeck('decameron');
+  globalThis.__res = {
+    ret: ret,
+    retDefault: retDefault,
+    deck: app.deckStyle,
+    activeDeckVar: ACTIVE_DECK_STYLE,
+    boardSame: el('drawnCardsBoard').innerHTML === beforeBoard,
+    modalSame: el('detailCardArtFrame').innerHTML === beforeModal,
+    boardDecameron: boardHas('assets/decameron'),
+    stored: localStorage.getItem('arcana_deck_style'),
+    serverCalls: fake.calls.length,
+    broadcast: findCall('broadcast', 'table_cast') ? 'yes' : 'no',
+    insert: findCall('insert', 'room_chats') ? 'yes' : 'no',
+    toasts: logs.join('|')
+  };
+  globalThis.__done = true;
+});
+""",
+    "상담사가 바꾼 데카메론풍 덱이 실시간 broadcast로 내담자 기기에 즉시 반영된다": r"""
+reset(); resetDeck(); setupCounselorRoom(); app.applyRoomRoleLayout();
+app.subscribeChatRealtime('room-1');
+fillBoard(3);
+app.renderDetailModalOnly(0);
+var snap = null;
+globalThis.__done = false;
+app.setLiveDeckStyle('decameron');
+waitUntil(function () { return !!findCall('broadcast', 'table_cast'); }, 200).then(function () {
+  var bc = findCall('broadcast', 'table_cast');
+  snap = bc ? bc.payload.payload : null;
+  return nextTicks(4);
+}).then(function () {
+  reset(); resetDeck(); setupClientRoom(); app.applyRoomRoleLayout();
+  app.subscribeChatRealtime('room-1');
+  fillBoard(3);
+  app.renderDetailModalOnly(0);
+  app._lastTableTs = (snap && snap.ts ? snap.ts : Date.now()) - 1000;
+  var beforeDeck = app.deckStyle;
+  var beforeBoard = boardHas('RWS_Tarot_00_Fool.jpg');
+  var handler = fake.broadcastHandlers['table_cast'];
+  if (handler && snap) handler({ payload: snap });
+  waitUntil(function () { return app.deckStyle === 'decameron'; }, 20).then(function () {
+    globalThis.__res = {
+      snapDeck: snap ? snap.deck : null,
+      snapCardsLen: snap && Array.isArray(snap.cards) ? snap.cards.length : -1,
+      handlerReady: typeof handler === 'function',
+      beforeDeck: beforeDeck,
+      beforeBoardRws: beforeBoard,
+      deckAfter: app.deckStyle,
+      activeDeckVar: ACTIVE_DECK_STYLE,
+      boardDecameron: boardHas('assets/decameron/maj-0.webp'),
+      boardCards: [1, 2].every(function (i) { return boardHas('assets/decameron/maj-' + i + '.webp'); }),
+      boardRws: boardHas('RWS_Tarot_00_Fool.jpg'),
+      modalDecameron: modalHas('assets/decameron/maj-0.webp'),
+      drawnLen: app.drawnCards.length,
+      meaningsKept: app.drawnCards[0] && app.drawnCards[0].uprightMeaning === DECK_MAP_BY_ID.get('maj-0').uprightMeaning
+    };
+    globalThis.__done = true;
+  });
+});
+""",
+    "서버에 남은 방 상태(데카메론풍 덱 포함)로 다시 들어와도 덱이 이어진다": r"""
+reset(); resetDeck(); setupClientRoom(); app.applyRoomRoleLayout();
+app._lastTableTs = 0;
+app.applyWholeTableState({ ts: Date.now() + 50000, spreadCount: 3, deck: 'decameron', cards: [{ id: 'maj-0', isReversed: false }, { id: 'min-cups-02', isReversed: true }, { id: 'min-pentacles-14', isReversed: false }], detailIndex: null });
+globalThis.__res = {
+  deck: app.deckStyle,
+  activeDeckVar: ACTIVE_DECK_STYLE,
+  boardMaj0: boardHas('assets/decameron/maj-0.webp'),
+  boardCups02: boardHas('assets/decameron/min-cups-02.webp'),
+  boardPents14: boardHas('assets/decameron/min-pentacles-14.webp'),
+  boardRws: boardHas('RWS_Tarot'),
+  boardMarseille: boardHas('Jean%20Dodal'),
+  drawnLen: app.drawnCards.length,
+  spreadCount: app.spreadCount,
+  reversals: app.drawnCards.map(function (c) { return c.isReversed ? 1 : 0; }).join('')
+};
+""",
+    "로비 기본 덱 설정으로 데카메론풍을 고르면 저장되고 방을 열 때 이어진다": r"""
+reset(); resetDeck(); setupCounselorRoom();
+var saved = app.setDefaultDeck('decameron');
+var cfg = app.getCounselorSettings();
+var summary = el('counselorSettingsSummary').textContent;
+globalThis.__res = {
+  saved: saved,
+  stored: localStorage.getItem('arcana_deck_style'),
+  cfgDeck: cfg.deck,
+  deck: app.deckStyle,
+  activeDeckVar: ACTIVE_DECK_STYLE,
+  label: deckStyleLabel('decameron'),
+  summaryHas: summary.indexOf('데카메론풍') !== -1,
+  summary: summary,
+  serverCalls: fake.calls.length
 };
 """,
 }
@@ -548,9 +756,9 @@ def add(name, ok, detail=None):
     checks.append((name, bool(ok), detail))
 
 
-a = res["덱 78장 그림 주소 매핑(유니버설·마르세유)"]
+a = res["덱 78장 그림 주소 매핑(유니버설·마르세유·데카메론풍)"]
 add("덱은 78장이고 카드 id도 78개다", a and a["deckLen"] == 78 and a["idLen"] == 78, a)
-add("모든 카드에 유니버설·마르세유 그림 주소가 있다", a and a["miss"] == [], a)
+add("모든 카드에 유니버설·마르세유·데카메론풍 그림 주소가 있다", a and a["miss"] == [], a)
 add("마르세유 그림 주소 78개가 서로 겹치지 않는다", a and a["dup"] == [], a)
 add("마르세유 78장 파일 이름이 장 도달 M00~M21·B·C·D·E01~14 규칙과 정확히 맞는다",
     a and a["unmatched"] == [] and a["extra"] == [], a)
@@ -560,8 +768,35 @@ add("마르세유 메이저는 M00~M21, 마이너는 완드 B·컵 C·소드 E·
     and a["swordsFirst"] == "Jean Dodal E01.jpg" and a["pentsFirst"] == "Jean Dodal D01.jpg", a)
 add("그림 주소는 모두 위키미디어 공용 파일 주소다", a and a["allCommons"] is True, a)
 add("유니버설 덱 그림은 기존 라이더-웨이트-스미스 그대로다", a and a["universalStillRws"] is True, a)
-add("덱 종류는 유니버셜·마르세유 두 가지다", a and a["deckKeys"] == "universal,marseille", a)
+add("덱 종류는 유니버셜·마르세유·데카메론풍 세 가지다", a and a["deckKeys"] == "universal,marseille,decameron", a)
+add("데카메론풍 덱 표시 이름은 '데카메론풍'이다", a and a["decLabel"] == "데카메론풍", a)
 add("덱을 바꿔도 카드 뜻(해석 문장)은 78장 체계 그대로다", a and a["marseilleMeaningSame"] is True, a)
+add("데카메론풍 카드도 의미 문장은 기존 78장 체계 그대로다",
+    a and "컵 2" in (a["decMeaning"] or "") and "정방향" in (a["decMeaning"] or ""), a)
+
+# 데카메론풍 78장 그림 주소·파일 점검
+dec_expected_files = ['maj-%d.webp' % i for i in range(22)] + [
+    'min-%s-%02d.webp' % (suit, rank)
+    for suit in ['wands', 'cups', 'swords', 'pentacles'] for rank in range(1, 15)
+]
+decam_dir = os.path.join(ROOT, 'assets', 'decameron')
+decam_files = sorted(os.listdir(decam_dir)) if os.path.isdir(decam_dir) else []
+decam_missing_disk = [p for p in (a["decPaths"] if a else []) if not os.path.isfile(os.path.join(ROOT, p))]
+decam_empty = [f for f in decam_files if os.path.getsize(os.path.join(decam_dir, f)) == 0]
+add("모든 카드에 데카메론풍 그림 주소(imgDecameron)가 있다", a and a["decMiss"] == [], a)
+add("데카메론풍 그림 주소 78개가 서로 겹치지 않는다", a and a["decDup"] == [] and len(set(a["decPaths"])) == 78, a)
+add("데카메론풍 그림 주소가 assets/decameron/<카드 id>.webp 규칙과 정확히 맞는다",
+    a and a["decAllMatchId"] is True and a["decCustomPaths"] == dec_expected_files, a)
+add("데카메론풍 메이저는 maj-0~maj-21, 마이너는 완드·컵·소드·펜타클 01~14로 연결된다",
+    a and a["decMajFirst"] == "assets/decameron/maj-0.webp" and a["decMajLast"] == "assets/decameron/maj-21.webp"
+    and a["decWandsFirst"] == "assets/decameron/min-wands-01.webp" and a["decCupsFirst"] == "assets/decameron/min-cups-01.webp"
+    and a["decSwordsFirst"] == "assets/decameron/min-swords-01.webp" and a["decPentsFirst"] == "assets/decameron/min-pentacles-01.webp", a)
+add("데카메론풍 78장 이미지 파일이 assets/decameron/에 모두 실존한다(빈 파일 없음)",
+    len(decam_files) == 78 and sorted(dec_expected_files) == decam_files and decam_missing_disk == [] and decam_empty == [],
+    {"count": len(decam_files), "missing": decam_missing_disk, "empty": decam_empty})
+add("cardImageForDeck(card, 'decameron')가 데카메론풍 그림 주소를 돌려준다",
+    a and a["decImageForDeck"] == "assets/decameron/maj-0.webp"
+    and a["decImageForDeckCard2"] == "assets/decameron/min-cups-02.webp", a)
 
 b = res["유니버설 덱에서는 기존 라이더-웨이트 그림이 그대로 나온다"]
 add("기본 덱은 유니버셜이다", b and b["deck"] == "universal", b)
@@ -635,12 +870,86 @@ add("덱을 바꿔도 카드 이름·키워드·분류가 그대로다", j and j
 add("덱을 바꿔도 상담사 종합 해석 내용이 그대로다", j and j["readingSame"] is True, j)
 add("덱을 바꾸면 보드 그림만 마르세유로 바뀐다", j and j["boardMarseille"] is True and j["deck"] == "marseille", j)
 
+k = res["상담 중 덱을 데카메론풍으로 바꾸면 뽑힌 카드·확대 모달 그림이 즉시 바뀐다"]
+add("데카메론풍은 바꾸기 전 보드·모달이 라이더-웨이트 그림이다", k and k["beforeBoard"] is True and k["beforeModal"] is True, k)
+add("상담사가 덱을 바꾸면 덱 상태가 데카메론풍이 된다", k and k["deck"] == "decameron" and k["activeDeckVar"] == "decameron", k)
+add("이미 뽑혀 놓은 카드 보드가 데카메론풍 자체 일러스트로 다시 그려진다",
+    k and k["afterBoardDecameron"] is True and k["afterBoardCards"] is True and k["afterBoardRws"] is False and k["afterBoardMarseille"] is False, k)
+add("확대 보기 모달도 데카메론풍 그림으로 다시 그려진다",
+    k and k["afterModalDecameron"] is True and k["afterModalRws"] is False, k)
+add("데카메론풍으로 바꿔도 뽑힌 카드 장수·카드 id·뜻은 그대로다",
+    k and k["drawnLen"] == 3 and k["idsSame"] is True and k["meaningsSame"] is True, k)
+add("데카메론풍 덱이 기본 덱으로도 저장된다", k and k["stored"] == "decameron", k)
+add("데카메론풍 덱이 브라우저 저장소의 방 상태에 담긴다",
+    k and k["savedDeck"] == "decameron" and k["savedCardsLen"] == 3, k)
+add("실시간 broadcast로 데카메론풍 덱 변경이 함께 나간다",
+    k and k["bcDeck"] == "decameron" and k["bcCardsLen"] == 3, k)
+add("서버 room_chats에 table_cast로 데카메론풍 덱이 함께 저장된다",
+    k and k["insertMsgType"] == "table_cast" and k["insertDeck"] == "decameron" and k["insertCardsLen"] == 3, k)
+add("데카메론풍 덱 변경 안내가 한국어로 남는다",
+    k and "데카메론풍" in (k["insertNotice"] or "") and "바꿨" in (k["insertNotice"] or ""), k)
+add("방 안 덱 안내 문구가 데카메론풍을 알려 준다", k and "데카메론풍" in (k["hint"] or ""), k)
+
+l = res["상담 중 유니버셜·데카메론풍·마르세유를 오가며 자유롭게 전환한다"]
+add("데카메론풍으로 바꾸면 보드·모달이 데카메론풍 그림이 된다",
+    l and l["decDeck"] == "decameron" and l["decBoard"] is True and l["decNoRws"] is True, l)
+add("이어서 마르세유로 바꾸면 데카메론풍 그림이 남지 않고 마르세유로 바뀐다",
+    l and l["marDeck"] == "marseille" and l["marBoard"] is True and l["marNoDec"] is True, l)
+add("다시 유니버셜로 바꾸면 라이더-웨이트 그림으로 돌아온다",
+    l and l["uniDeck"] == "universal" and l["uniBoard"] is True and l["uniNoDec"] is True and l["uniNoMar"] is True, l)
+add("세 덱을 오가도 뽑힌 카드와 서버 기록이 그대로 유지된다",
+    l and l["drawnLen"] == 3 and l["idsOk"] is True and l["insertCount"] == 3 and l["stored"] == "universal", l)
+
+m = res["내담자는 데카메론풍 덱으로 바꿀 수 없다(함수를 직접 불러도 막힌다)"]
+add("내담자 기기에서 데카메론풍 덱 변경 함수는 거절된다", m and m["ret"] is False, m)
+add("내담자 기기에서 데카메론풍 기본 덱 저장도 거절된다", m and m["retDefault"] is False, m)
+add("내담자 기기의 덱은 유니버설 그대로다", m and m["deck"] == "universal" and m["activeDeckVar"] == "universal", m)
+add("내담자 화면의 카드 보드·확대 모달 그림이 바뀌지 않는다",
+    m and m["boardSame"] is True and m["modalSame"] is True and m["boardDecameron"] is False, m)
+add("내담자 기기에는 데카메론풍 덱 설정이 저장되지 않는다", m and m["stored"] is None, m)
+add("내담자가 데카메론풍 덱을 바꾸려 해도 방송·서버 기록이 나가지 않는다",
+    m and m["broadcast"] == "no" and m["insert"] == "no" and m["serverCalls"] == 0, m)
+add("내담자에게는 상담사·관리자 전용이라는 한국어 안내가 뜬다", m and "상담사" in (m["toasts"] or ""), m)
+
+n = res["상담사가 바꾼 데카메론풍 덱이 실시간 broadcast로 내담자 기기에 즉시 반영된다"]
+add("상담사가 보낸 방 상태에 데카메론풍 덱이 담겨 있다", n and n["snapDeck"] == "decameron" and n["snapCardsLen"] == 3, n)
+add("내담자 기기의 실시간 수신 핸들러가 등록된다", n and n["handlerReady"] is True, n)
+add("동기화 전 내담자 기기는 유니버설 그림이다", n and n["beforeDeck"] == "universal" and n["beforeBoardRws"] is True, n)
+add("방송을 받으면 내담자 기기 덱도 데카메론풍이 된다", n and n["deckAfter"] == "decameron" and n["activeDeckVar"] == "decameron", n)
+add("내담자 카드 보드가 데카메론풍 그림으로 다시 그려진다",
+    n and n["boardDecameron"] is True and n["boardCards"] is True and n["boardRws"] is False, n)
+add("내담자의 확대 보기도 데카메론풍 그림이 된다", n and n["modalDecameron"] is True, n)
+add("동기화 뒤에도 카드 장수·뜻은 그대로다", n and n["drawnLen"] == 3 and n["meaningsKept"] is True, n)
+
+o = res["서버에 남은 방 상태(데카메론풍 덱 포함)로 다시 들어와도 덱이 이어진다"]
+add("서버 방 상태의 데카메론풍 덱을 받아들인다", o and o["deck"] == "decameron" and o["activeDeckVar"] == "decameron", o)
+add("서버 방 상태로 그린 카드가 데카메론풍 그림이다",
+    o and o["boardMaj0"] is True and o["boardCups02"] is True and o["boardPents14"] is True
+    and o["boardRws"] is False and o["boardMarseille"] is False, o)
+add("서버 방 상태의 카드 장수·방향이 그대로 살아난다",
+    o and o["drawnLen"] == 3 and o["spreadCount"] == 3 and o["reversals"] == "010", o)
+
+p = res["로비 기본 덱 설정으로 데카메론풍을 고르면 저장되고 방을 열 때 이어진다"]
+add("상담사가 고른 기본 덱 데카메론풍이 저장된다", p and p["saved"] is True and p["stored"] == "decameron", p)
+add("설정 읽기에서도 기본 덱이 데카메론풍으로 나온다", p and p["cfgDeck"] == "decameron", p)
+add("기본 덱을 고르면 화면 덱도 바로 데카메론풍이 된다", p and p["deck"] == "decameron" and p["activeDeckVar"] == "decameron", p)
+add("설정 요약줄에도 데카메론풍이 표시된다", p and p["label"] == "데카메론풍" and p["summaryHas"] is True, p)
+add("로비에서 기본 덱을 고르는 것만으로는 방에 알리지 않는다", p and p["serverCalls"] == 0, p)
+
 # ── HTML 구조 정적 점검 ────────────────────────────────────────────────
 add("상담방에 덱 선택 줄(#roomDeckStyleBar)이 있다", 'id="roomDeckStyleBar"' in html)
-add("상담방 덱 버튼 두 개가 유니버설·마르세유를 부른다",
-    "app.setLiveDeckStyle('universal')" in html and "app.setLiveDeckStyle('marseille')" in html
-    and html.count('data-deck="universal"') >= 2 and html.count('data-deck="marseille"') >= 2)
-add("상담방 덱 줄에 상담사·관리자 전용 표시가 있다", "상담사·관리자 전용" in html)
+bar_start = html.find('id="roomDeckStyleBar"')
+bar_end = html.find('roomQueuePanel', bar_start)
+bar_html = html[bar_start:bar_end] if bar_start > 0 else ''
+add("상담방 덱 버튼 세 개가 유니버설·마르세유·데카메론풍을 부른다",
+    "app.setLiveDeckStyle('universal')" in bar_html and "app.setLiveDeckStyle('marseille')" in bar_html
+    and "app.setLiveDeckStyle('decameron')" in bar_html and bar_html.count('deck-style-btn') == 3, bar_html[:600])
+add("상담방 덱 버튼 세 개가 한 줄(inline-flex flex-nowrap)로 깔끔하게 묶여 있다",
+    bar_html.find('inline-flex flex-nowrap items-center') > 0
+    and bar_html.find('inline-flex flex-nowrap items-center') < bar_html.find("setLiveDeckStyle('universal')")
+    and bar_html.find("setLiveDeckStyle('decameron')") < bar_html.find('상담사·관리자 전용')
+    and 'whitespace-nowrap' in bar_html, bar_html[:600])
+add("상담방 덱 줄에 상담사·관리자 전용 표시가 있다", "상담사·관리자 전용" in bar_html)
 
 apply_start = html.find("applyRoomRoleLayout() {")
 apply_end = html.find("applyLocalRoomStatus", apply_start)
@@ -669,12 +978,25 @@ add("덱 적용이 카드 다시 그리기보다 먼저다",
     apply_state_html.find("applyDeckStyle(tableObj.deck)") < apply_state_html.find("Array.isArray(tableObj.cards)"))
 
 add("카드 그림 HTML이 지금 덱 그림을 골라 쓴다", "cardImageForDeck(card, deckKey" in html and "buildCardArtworkHtml" in html)
-add("로비 설정에 기본 덱 선택이 있다",
-    "app.setDefaultDeck('universal')" in html and "app.setDefaultDeck('marseille')" in html)
+add("cardImageForDeck이 데카메론풍일 때 card.imgDecameron을 돌려준다",
+    "card.imgDecameron || card.imgUniversal" in html
+    and "imgDecameron: DECAMERON_ART_BASE + m.id + '.webp'" in html
+    and "imgDecameron: DECAMERON_ART_BASE + id + '.webp'" in html)
+add("로비 설정에 기본 덱 선택 세 가지가 있다",
+    "app.setDefaultDeck('universal')" in html and "app.setDefaultDeck('marseille')" in html
+    and "app.setDefaultDeck('decameron')" in html
+    and html.count('data-deck="decameron"') >= 2 and html.count('data-deck="universal"') >= 2
+    and html.count('data-deck="marseille"') >= 2)
+add("로비 기본 덱이 데카메론풍 선택지를 포함해 세 개 grid로 배치된다",
+    'grid grid-cols-3 gap-2' in html and html.find("setDefaultDeck('decameron')") < html.find('방을 열 때 이 덱 그림으로 시작하고'))
+add("로비 설정 안내 문구에 데카메론풍이 반영된다",
+    '유니버셜·마르세유·데카메론풍 중 골라 바꿀 수 있어요' in html)
 add("로비 설정 기본 덱 저장은 localStorage에 남는다",
     "localStorage.setItem('arcana_deck_style', style)" in html)
 add("방을 열 때 저장한 기본 덱을 적용한다", "this.applyDeckStyle(this.getCounselorSettings().deck)" in html)
 add("마르세유 그림은 장 도달 1701년 덱 파일 규칙을 쓴다", "Jean Dodal M" in html and "Jean Dodal ' + suit.marseillePrefix" in html)
+add("데카메론풍 덱 정의는 자체 일러스트 78장을 asset 경로로 쓴다",
+    "{ key: 'decameron', label: '데카메론풍'" in html and "assets/decameron/" in html and ".webp" in html)
 
 fails = 0
 for name, ok, *rest in checks:

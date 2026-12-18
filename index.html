@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218132948" />
+  <meta name="arcana-build" content="20261218133742" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -837,17 +837,21 @@
         </div>
         <div>
           <p class="text-xs font-bold text-[#2D2430] mb-1">카드 덱 (그림)</p>
-          <div class="flex gap-2">
-            <button type="button" onclick="app.setDefaultDeck('universal')" data-deck="universal" class="deck-style-opt flex-1 py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="app.setDefaultDeck('universal')" data-deck="universal" class="deck-style-opt px-1 py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
               유니버셜
               <span class="block text-[10px] font-semibold text-[#6B5E70]">라이더-웨이트 78장</span>
             </button>
-            <button type="button" onclick="app.setDefaultDeck('marseille')" data-deck="marseille" class="deck-style-opt flex-1 py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
+            <button type="button" onclick="app.setDefaultDeck('marseille')" data-deck="marseille" class="deck-style-opt px-1 py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
               마르세유
               <span class="block text-[10px] font-semibold text-[#6B5E70]">장 도달 1701년 78장</span>
             </button>
+            <button type="button" onclick="app.setDefaultDeck('decameron')" data-deck="decameron" class="deck-style-opt px-1 py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
+              데카메론풍
+              <span class="block text-[10px] font-semibold text-[#6B5E70]">자체 일러스트 78장</span>
+            </button>
           </div>
-          <p class="text-[11px] text-[#6B5E70] mt-1 keep-all">방을 열 때 이 덱 그림으로 시작하고, 상담 중에도 방 안에서 바꿀 수 있어요.</p>
+          <p class="text-[11px] text-[#6B5E70] mt-1 keep-all">방을 열 때 이 덱 그림으로 시작하고, 상담 중에도 방 안에서 유니버셜·마르세유·데카메론풍 중 골라 바꿀 수 있어요.</p>
         </div>
 
         <div>
@@ -998,11 +1002,14 @@
       </div>
 
       <div id="roomDeckStyleBar" class="hidden mb-3">
-        <div class="flex flex-wrap items-center gap-1.5 px-1">
-          <span class="text-xs font-semibold text-[#6B5E70] mr-1">카드 덱:</span>
-          <button type="button" onclick="app.setLiveDeckStyle('universal')" data-deck="universal" aria-pressed="true" class="deck-style-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]">유니버셜</button>
-          <button type="button" onclick="app.setLiveDeckStyle('marseille')" data-deck="marseille" aria-pressed="false" class="deck-style-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]">마르세유</button>
-          <span class="px-1.5 py-0.5 rounded-md bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B] whitespace-nowrap">상담사·관리자 전용</span>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
+          <div class="inline-flex flex-nowrap items-center gap-1 sm:gap-1.5 shrink-0">
+            <span class="text-xs font-semibold text-[#6B5E70] mr-0.5 whitespace-nowrap">카드 덱:</span>
+            <button type="button" onclick="app.setLiveDeckStyle('universal')" data-deck="universal" aria-pressed="true" class="deck-style-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B] whitespace-nowrap">유니버셜</button>
+            <button type="button" onclick="app.setLiveDeckStyle('marseille')" data-deck="marseille" aria-pressed="false" class="deck-style-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430] whitespace-nowrap">마르세유</button>
+            <button type="button" onclick="app.setLiveDeckStyle('decameron')" data-deck="decameron" aria-pressed="false" class="deck-style-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430] whitespace-nowrap">데카메론풍</button>
+            <span class="px-1.5 py-0.5 rounded-md bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B] whitespace-nowrap">상담사·관리자 전용</span>
+          </div>
           <span id="deckStyleHint" class="text-[11px] text-[#6B5E70] keep-all"></span>
         </div>
       </div>
@@ -1519,9 +1526,12 @@
     // 카드의 뜻·해석·고정 질문 리딩은 78장 타로 체계 그대로 두고, 그림만 덱 종류에 따라 바꾼다.
     //  · universal : 라이더-웨이트-스미스 78장 (위키미디어 공용)
     //  · marseille : 장 도달(Jean Dodal) 1701년 마르세유 덱 78장 (퍼블릭 도메인, 위키미디어 공용)
+    //  · decameron : 데카메론풍 자체 일러스트 78장 (assets/decameron/*.webp)
+    const DECAMERON_ART_BASE = 'assets/decameron/';
     const DECK_STYLES = [
       { key: 'universal', label: '유니버셜', desc: '라이더-웨이트-스미스 78장' },
-      { key: 'marseille', label: '마르세유', desc: '장 도달 1701년 복원 78장' }
+      { key: 'marseille', label: '마르세유', desc: '장 도달 1701년 복원 78장' },
+      { key: 'decameron', label: '데카메론풍', desc: '데카메론풍 자체 일러스트 78장' }
     ];
     const DECK_STYLE_KEYS = DECK_STYLES.map(d => d.key);
 
@@ -1550,8 +1560,12 @@
     // 카드 하나의 그림 주소를 고른 덱 기준으로 돌려준다.
     function cardImageForDeck(card, deckKey) {
       if (!card) return '';
-      if (normalizeDeckStyle(deckKey) === 'marseille') {
+      const style = normalizeDeckStyle(deckKey);
+      if (style === 'marseille') {
         return card.imgMarseille || card.imgUniversal || card.img || '';
+      }
+      if (style === 'decameron') {
+        return card.imgDecameron || card.imgUniversal || card.img || '';
       }
       return card.imgUniversal || card.img || '';
     }
@@ -1615,7 +1629,8 @@
     }
 
     function buildFull78Deck() {
-      // 메이저 아르카나: 마르세유 덱은 같은 번호의 장 도달 카드(M00~M21)를 쓴다.
+      // 메이저 아르카나: 마르세유 덱은 같은 번호의 장 도달 카드(M00~M21)를,
+      // 데카메론풍 덱은 assets/decameron/maj-0.webp~maj-21.webp 를 쓴다.
       const deck = MAJOR_ARCANA.map((m, mIdx) => {
         const imgUniversal = COMMONS_FILEPATH + encodeURIComponent(m.file) + '?width=320';
         const marseilleFile = 'Jean Dodal M' + pad2(mIdx) + '.jpg';
@@ -1628,6 +1643,7 @@
           img: imgUniversal,
           imgUniversal: imgUniversal,
           imgMarseille: COMMONS_FILEPATH + encodeURIComponent(marseilleFile) + '?width=320',
+          imgDecameron: DECAMERON_ART_BASE + m.id + '.webp',
           keywords: m.upright.split(',').slice(0, 3).map(s => s.trim()).join(' · '),
           uprightMeaning: m.ko + ' (' + m.en + ') 정방향: ' + m.upright + '.',
           reversedMeaning: m.ko + ' (' + m.en + ') 역방향: ' + m.reversed + '.'
@@ -1642,6 +1658,7 @@
           const fileName = suit.filePrefix + rank.code + '.jpg';
           const imgUniversal = COMMONS_FILEPATH + encodeURIComponent(fileName) + '?width=320';
           // 마르세유 덱 마이너: B(완드)·C(컵)·E(소드)·D(펜타클) + 01~14
+          // 데카메론풍 덱 마이너: assets/decameron/min-wands-01.webp~min-pentacles-14.webp
           const marseilleFile = 'Jean Dodal ' + suit.marseillePrefix + rank.code + '.jpg';
           deck.push({
             id: id,
@@ -1652,6 +1669,7 @@
             img: imgUniversal,
             imgUniversal: imgUniversal,
             imgMarseille: COMMONS_FILEPATH + encodeURIComponent(marseilleFile) + '?width=320',
+            imgDecameron: DECAMERON_ART_BASE + id + '.webp',
             keywords: rank.kw + ' · ' + suit.koSuit,
             uprightMeaning: nameKo + ' (' + nameEn + ') 정방향: ' + rank.kw + pickJosa(rank.kw, '을', '를') + ' 바탕으로 ' + suit.uprightBase + pickJosa(suit.uprightBase, '이', '가') + ' 자연스럽게 이어집니다.',
             reversedMeaning: nameKo + ' (' + nameEn + ') 역방향: ' + rank.kw + '의 흐름 속에서 ' + suit.revBase + pickJosa(suit.revBase, '을', '를') + ' 살필 시점입니다.'
@@ -2783,7 +2801,7 @@
         const deckBtn = document.getElementById('clientSpreadDeckBtn');
         const clearBtn = document.getElementById('clientClearBoardBtn');
         const spreadCtrl = document.getElementById('clientSpreadControls');
-        // 카드 덱(유니버설/마르세유) 선택은 상담사·관리자만 본다.
+        // 카드 덱(유니버설/마르세유/데카메론풍) 선택은 상담사·관리자만 본다.
         const deckBar = document.getElementById('roomDeckStyleBar');
         const guideEl = document.getElementById('spreadGuideText');
         const questionForm = document.getElementById('clientQuestionForm');
@@ -3665,8 +3683,8 @@
         document.querySelectorAll('.deck-style-btn').forEach((el) => {
           const on = normalizeDeckStyle(el.dataset.deck) === style;
           el.className = on
-            ? 'deck-style-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]'
-            : 'deck-style-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430]';
+            ? 'deck-style-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B] whitespace-nowrap'
+            : 'deck-style-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430] whitespace-nowrap';
           el.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
         const hint = document.getElementById('deckStyleHint');
