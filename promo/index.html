@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아르카나 라이브 홍보센터</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:#20232a;background:#f5f6fa}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:1100px;margin:auto;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+h1{font-size:24px;margin:0}h2{font-size:20px}h3{font-size:16px}small,.muted{color:#687080}.panel{background:white;border:1px solid #e5e7eb;border-radius:16px;padding:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{background:#f8fafc;padding:15px;border-radius:12px}.stat b{font-size:26px;display:block}
+input,select,textarea,button{font:inherit;padding:11px;border:1px solid #d8dce5;border-radius:9px;width:100%;background:white}
+button{cursor:pointer;background:#242b3b;color:white;border:0;font-weight:600}.secondary{background:#eef1f6;color:#20232a}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{width:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid #edf0f4}
+.hidden{display:none}.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.notice{background:#fff8e6;padding:12px;border-radius:10px;color:#73520a}.good{background:#edf8f0;padding:12px;border-radius:10px;color:#176534}.pill{display:inline-block;padding:3px 8px;border-radius:99px;background:#eef1f6;font-size:12px}.danger{background:#9b2635}
+.pill.warn{background:#ffe7c2;color:#7a4a00}
+.blocked{background:#fdecee;padding:12px;border-radius:10px;color:#9b2635}
+.preview{border:1px solid #d8dce5;border-radius:12px;background:#f8fafc;padding:14px;min-height:140px;overflow-wrap:anywhere}
+.preview .pv-subject{font-weight:700;font-size:16px;margin-bottom:6px}
+.preview .pv-meta{font-size:12px;color:#687080;margin-bottom:10px;border-bottom:1px solid #e5e7eb;padding-bottom:8px}
+.preview .pv-body{white-space:pre-wrap;line-height:1.7;word-break:break-word}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.wrap{padding:14px}table{display:block;overflow:auto}#sendGmailBtn{width:100%}.preview{padding:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>아르카나 라이브 홍보센터</h1><small>홍보 대상 · 캠페인 · 발송 기록 관리</small></div><button id="logout" class="secondary hidden" style="width:auto">로그아웃</button></header>
+<section id="setup" class="panel">
+<h2>프로젝트 연결</h2>
+<p class="muted">아래 값은 이 홍보 전용 수파베이스 프로젝트의 공개 정보만 사용합니다.</p>
+<div class="formgrid">
+<label>수파베이스 프로젝트 주소<input id="url" value="https://hvawxkosqydegdsnqowi.supabase.co"></label>
+<label>공개 키<input id="key" value="sb_publishable_ZUX9-fRn4OpP6FXsrAPSXg_zmKBYYon" placeholder="sb_publishable_..."></label>
+<label style="grid-column:1/-1">구글 앱스 스크립트 웹 앱 주소 (Gmail 발송 서버)<input id="gasUrl" value="https://script.google.com/macros/s/AKfycby4U99CUTTmoSAKtNR_jSE0ViOxe4Nwnge7HqihC4Ar9zcuaFP_CO9JAR3HroCdzveMRw/exec"></label>
+</div><br><button id="saveConfig">연결 설정 저장</button>
+<p class="muted">설정은 현재 브라우저에만 저장됩니다. 비밀키나 service_role 키를 입력하지 마세요. Gmail 발송은 로그인한 관리자 계정의 세션 토큰으로 서버가 직접 인증합니다.</p>
+</section>
+<section id="auth" class="panel hidden">
+<h2>관리자 로그인</h2>
+<div class="formgrid"><label>이메일<input id="email" type="email" autocomplete="username"></label><label>비밀번호<input id="password" type="password" autocomplete="current-password"></label></div><br>
+<div class="actions"><button id="login">로그인</button><button id="signup" class="secondary">관리자 계정 만들기</button></div>
+<p class="muted">계정 생성 후 SQL Editor에서 해당 사용자의 UUID를 promotion_admins에 등록해야 데이터에 접근할 수 있습니다.</p>
+</section>
+<section id="app" class="hidden">
+<div class="grid">
+<div class="stat"><small>등록 대상</small><b id="countProspects">0</b></div>
+<div class="stat"><small>캠페인</small><b id="countCampaigns">0</b></div>
+<div class="stat"><small>발송 기록</small><b id="countSent">0</b></div>
+<div class="stat"><small>관심 표시</small><b id="countInterested">0</b></div>
+</div>
+<div class="panel"><h2>홍보 대상 추가</h2>
+<div class="formgrid">
+<label>플랫폼<select id="platform"><option>Spoon</option><option>TikTok</option><option>SOOP</option><option>CHZZK</option><option>YouTube</option><option>Instagram</option><option>Other</option></select></label>
+<label>닉네임 / 채널명<input id="displayName" placeholder="예: 압구정 박도사"></label>
+<label>이메일<input id="prospectEmail" type="email" placeholder="example@email.com"></label>
+<label>프로필 주소<input id="profileUrl" placeholder="https://..."></label>
+<label>연락 주소<input id="contactUrl" placeholder="DM 또는 문의 링크"></label>
+<label style="grid-column:1/-1">메모<input id="notes" placeholder="방송 주제, 활동 여부 등"></label>
+</div><br><button id="addProspect">대상 저장</button></div>
+<div class="panel"><h2>DJ 허가형 봇 연결 관리</h2>
+<div class="notice">이 모듈은 DJ의 명시적 허가와 허가 범위를 기록합니다. 현재 버전은 허가·연결 정보 관리까지 지원하며, 실제 자동 게시 API는 플랫폼별 공식 승인 및 서버 연동 후에만 활성화됩니다. 허가가 없거나 철회된 채널에는 게시할 수 없습니다.</div>
+<h3>DJ 허가 등록</h3><div class="formgrid">
+<label>홍보 대상 DJ<select id="botProspect"></select></label>
+<label>플랫폼<select id="botPlatform"><option>Spoon</option><option>TikTok</option><option>SOOP</option><option>CHZZK</option><option>YouTube</option><option>Instagram</option><option>Other</option></select></label>
+<label>허가된 방송 채널명<input id="botChannelName" placeholder="DJ가 허가한 채널명"></label>
+<label>채널 ID / 식별자<input id="botChannelId" placeholder="공식 API에서 확인한 채널 ID"></label>
+<label>허가 확인 방식<select id="botPermissionSource"><option value="written">서면/메시지 동의</option><option value="oauth">플랫폼 OAuth 동의</option><option value="form">동의서 제출</option><option value="other">기타 확인 가능한 동의</option></select></label>
+<label>동의 증빙 링크 또는 기록 번호<input id="botPermissionRef" placeholder="동의 메시지 링크 또는 내부 기록 번호"></label>
+<label>허가 시작일<input id="botGrantedAt" type="date"></label><label>허가 만료일(선택)<input id="botExpiresAt" type="date"></label>
+<label style="grid-column:1/-1">허가 범위 / 메모<input id="botScope" value="해당 DJ가 지정한 채널에 아르카나 라이브 소개 메시지 게시"></label>
+</div><br><button id="saveBotPermission">허가 정보 저장</button>
+<h3>봇 계정 연결 현황</h3><div class="formgrid">
+<label>플랫폼<select id="connectionPlatform"><option>Spoon</option><option>TikTok</option><option>SOOP</option><option>CHZZK</option><option>YouTube</option><option>Instagram</option><option>Other</option></select></label>
+<label>봇 이름<input id="connectionName" placeholder="예: Arcana 홍보 봇"></label>
+<label>플랫폼 봇 계정 ID<input id="connectionAccount" placeholder="공식 봇 계정 식별자"></label>
+<label>연결 상태<select id="connectionStatus"><option value="not_connected">미연결</option><option value="pending">승인/연결 대기</option><option value="connected">공식 연결 완료</option><option value="disabled">중지</option></select></label>
+<label style="grid-column:1/-1">서버 비밀정보 참조명(선택)<input id="connectionSecretRef" placeholder="예: SPOON_BOT_TOKEN (토큰값 자체를 입력하지 마세요)"></label>
+</div><br><button id="saveBotConnection">봇 연결 정보 저장</button>
+<h3>허가 목록</h3><div style="overflow:auto"><table><thead><tr><th>DJ / 플랫폼</th><th>허가 채널</th><th>상태</th><th>허가 증빙</th><th>조치</th></tr></thead><tbody id="botPermissionRows"></tbody></table></div>
+<h3>플랫폼 봇 연결</h3><div style="overflow:auto"><table><thead><tr><th>플랫폼</th><th>봇 계정</th><th>상태</th><th>서버 참조</th></tr></thead><tbody id="botConnectionRows"></tbody></table></div>
+<div class="good">안전장치: 동의 상태가 active이고, 해당 플랫폼 봇 연결이 connected이며, 공식 게시 어댑터가 구현된 경우에만 실제 게시를 허용하도록 설계합니다. 브라우저에 봇 토큰을 저장하지 않습니다.</div></div>
+<div class="panel"><h2>캠페인 메시지</h2>
+<div class="formgrid"><label>캠페인 이름<input id="campaignName" placeholder="예: 1차 타로 방송 진행자 안내"></label><label>대상 플랫폼<select id="campaignPlatform"><option>All</option><option>Spoon</option><option>TikTok</option><option>SOOP</option><option>CHZZK</option><option>YouTube</option><option>Instagram</option></select></label></div>
+<label>메시지<textarea id="campaignMessage" rows="4" placeholder="홍보 메시지를 입력하세요."></textarea></label>
+<p class="muted"><span id="charCount">0</span>자</p><div class="actions"><button id="saveCampaign">캠페인 저장</button><button id="copyMessage" class="secondary">메시지 복사</button></div></div>
+<div class="panel"><div class="row"><h2>홍보 대상 목록</h2><button id="refresh" class="secondary">새로고침</button></div>
+<div style="overflow:auto"><table><thead><tr><th>플랫폼</th><th>이름</th><th>이메일</th><th>상태</th><th>프로필</th><th>조치</th></tr></thead><tbody id="prospectRows"></tbody></table></div></div>
+<div id="mailPanel" class="panel"><h2>Gmail 홍보 메일 발송</h2>
+<p class="muted">로그인한 관리자 계정의 구글 Gmail로 메일을 보냅니다. 받는 사람, 중복 발송 여부, 미리보기를 확인한 뒤 발송하세요.</p>
+<div class="formgrid">
+<label>받는 대상 선택<select id="mailProspect"><option value="">직접 입력 (목록에 없는 이메일)</option></select></label>
+<label>받는 이메일<input id="mailTo" type="email" placeholder="example@email.com"></label>
+<label>캠페인 불러오기<select id="mailCampaign"><option value="">캠페인 선택 안 함</option></select></label>
+<label>메일 제목<input id="mailSubject" placeholder="예: 아르카나 라이브 타로 방송 안내"></label>
+<label style="grid-column:1/-1">메일 본문<textarea id="mailBody" rows="8" placeholder="메일 본문을 입력하세요. 줄바꿈은 그대로 전달됩니다."></textarea></label>
+</div>
+<div id="mailBlockBadge" class="blocked hidden" style="margin-top:10px"></div>
+<div id="mailDupBadge" class="notice hidden" style="margin-top:10px"></div>
+<h3>이메일 미리보기</h3>
+<div id="mailPreview" class="preview"><span class="muted">받는 사람, 제목, 본문을 입력하면 여기에 실시간으로 미리 표시됩니다.</span></div>
+<br><button id="sendGmailBtn">Gmail로 발송</button></div>
+<div class="panel"><h2>캠페인 목록</h2><div id="campaignRows" class="muted">아직 캠페인이 없습니다.</div></div>
+<div class="panel"><h2>발송 기록 추가</h2><p class="muted">플랫폼 정책상 허용된 방식으로 발송한 뒤 기록하세요. 자동 DM 발송 기능은 아직 연결되지 않았습니다.</p>
+<div class="formgrid"><label>대상<select id="eventProspect"></select></label><label>캠페인<select id="eventCampaign"><option value="">선택 안 함</option></select></label><label>결과<select id="eventType"><option value="sent">발송 완료</option><option value="replied">답변</option><option value="interested">관심 있음</option><option value="declined">거절</option><option value="do_not_contact">연락 거부</option><option value="note">메모</option></select></label><label>메모<input id="eventNote"></label></div><br><button id="addEvent">기록 저장</button></div>
+</section>
+<div id="status" class="panel muted">연결 설정을 입력해 주세요.</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const DEFAULT_GAS_URL='https://script.google.com/macros/s/AKfycby4U99CUTTmoSAKtNR_jSE0ViOxe4Nwnge7HqihC4Ar9zcuaFP_CO9JAR3HroCdzveMRw/exec';
+const DEFAULT_URL='https://hvawxkosqydegdsnqowi.supabase.co';
+const DEFAULT_KEY='sb_publishable_ZUX9-fRn4OpP6FXsrAPSXg_zmKBYYon';
+let sb=null, prospects=[], campaigns=[], botPermissions=[], botConnections=[], outreachEvents=[];
+const $=id=>document.getElementById(id);
+function status(s){$('status').textContent=s}
+function config(){return {url:localStorage.getItem('ap_url')||DEFAULT_URL,key:localStorage.getItem('ap_key')||DEFAULT_KEY,gasUrl:localStorage.getItem('ap_gas_url')||DEFAULT_GAS_URL}}
+function show(id,on){$(id).classList.toggle('hidden',!on)}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toHtmlBody(text){return '<div style="font-family:Arial,\'Noto Sans KR\',sans-serif;font-size:15px;line-height:1.7;color:#20232a">'+safe(text).replace(/\r?\n/g,'<br>')+'</div>'}
+function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e||'').trim())}
+function selectedMailProspect(){return prospects.find(p=>p.id===$('mailProspect').value)||null}
+function emailProspect(email){const e=String(email||'').trim().toLowerCase();if(!e)return null;return prospects.find(x=>String(x.email||'').trim().toLowerCase()===e)||null}
+function effectiveProspect(){return selectedMailProspect()||emailProspect($('mailTo').value)}
+function dupInfo(){
+ const p=effectiveProspect(); const campId=$('mailCampaign').value||null;
+ if(!p)return null;
+ const sent=outreachEvents.filter(e=>e.prospect_id===p.id&&e.event_type==='sent');
+ if(!sent.length)return null;
+ const sameCamp=campId?sent.filter(e=>e.campaign_id===campId):[];
+ return {prospect:p,total:sent.length,sameCamp};
+}
+function updateMailWarnings(){
+ const p=effectiveProspect(); const block=$('mailBlockBadge'), warn=$('mailDupBadge');
+ if(p&&p.status==='do_not_contact'){block.textContent='⛔ 연락 거부로 표시된 대상입니다. 이 대상에게는 메일을 보낼 수 없습니다.';block.classList.remove('hidden')}
+ else block.classList.add('hidden');
+ const d=dupInfo();
+ if(d){
+  let msg=`⚠ 이미 이 대상에게 Gmail 발송 기록이 ${d.total}번 있습니다.`;
+  if(d.sameCamp.length)msg+=` 선택한 캠페인으로도 ${d.sameCamp.length}번 보냈습니다.`;
+  msg+=' 중복 발송이 아닌지 확인하세요.';
+  warn.textContent=msg;warn.classList.remove('hidden');
+ }else warn.classList.add('hidden');
+}
+function updateMailPreview(){
+ const to=$('mailTo').value.trim(), subject=$('mailSubject').value.trim(), body=$('mailBody').value;
+ const box=$('mailPreview');
+ if(!to&&!subject&&!body.trim()){box.innerHTML='<span class="muted">받는 사람, 제목, 본문을 입력하면 여기에 실시간으로 미리 표시됩니다.</span>';return}
+ box.innerHTML=`<div class="pv-subject">${safe(subject||'(제목 없음)')}</div><div class="pv-meta">받는 사람: ${safe(to||'(이메일 미입력)')} · 보내는 사람: 아르카나 라이브</div><div class="pv-body">${safe(body)}</div>`;
+}
+async function init(){
+ const c=config(); $('gasUrl').value=c.gasUrl;
+ if(!c.url||!c.key){show('setup',true);show('auth',false);return}
+ $('url').value=c.url;$('key').value=c.key;sb=window.supabase.createClient(c.url,c.key);
+ show('setup',false);show('auth',true);
+ const {data:{session}}=await sb.auth.getSession(); if(session) await enter();
+}
+$('saveConfig').onclick=()=>{localStorage.setItem('ap_url',$('url').value.trim());localStorage.setItem('ap_key',$('key').value.trim());localStorage.setItem('ap_gas_url',$('gasUrl').value.trim()||DEFAULT_GAS_URL);init()};
+$('login').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)return status(error.message);await enter()};
+$('signup').onclick=async()=>{const {data,error}=await sb.auth.signUp({email:$('email').value,password:$('password').value});if(error)return status(error.message);status('계정 생성 요청 완료. 이메일 확인이 필요할 수 있습니다. 사용자 UUID: '+(data.user?.id||'확인 불가'))};
+$('logout').onclick=async()=>{await sb.auth.signOut();show('app',false);show('auth',true);show('logout',false)};
+async function enter(){show('auth',false);show('app',true);show('logout',true);await refresh()}
+async function refresh(){
+ const p=await sb.from('prospects').select('*').order('created_at',{ascending:false});
+ const c=await sb.from('campaigns').select('*').order('created_at',{ascending:false});
+ const bp=await sb.from('bot_authorizations').select('*').order('created_at',{ascending:false});
+ const bc=await sb.from('bot_connections').select('*').order('created_at',{ascending:false});
+ if(p.error||c.error){status((p.error||c.error).message+' — 관리자 등록(RLS)을 확인하세요.');return}
+ prospects=p.data;campaigns=c.data;botPermissions=bp.error?[]:bp.data;botConnections=bc.error?[]:bc.data;
+ $('countProspects').textContent=prospects.length;$('countCampaigns').textContent=campaigns.length;
+ const ev=await sb.from('outreach_events').select('*').order('created_at',{ascending:false});
+ if(!ev.error){outreachEvents=ev.data||[];$('countSent').textContent=outreachEvents.filter(x=>x.event_type==='sent').length;$('countInterested').textContent=outreachEvents.filter(x=>x.event_type==='interested').length}
+ const sentCountOf=id=>outreachEvents.filter(e=>e.prospect_id===id&&e.event_type==='sent').length;
+ $('prospectRows').innerHTML=prospects.map(x=>{const sc=sentCountOf(x.id);return `<tr><td>${safe(x.platform)}</td><td>${safe(x.display_name)}${sc?` <span class="pill warn">발송 ${sc}회</span>`:''}</td><td>${x.email?`<a href="mailto:${safe(x.email)}">${safe(x.email)}</a>`:'-'}</td><td>${safe(x.status)}</td><td>${x.profile_url?`<a href="${safe(x.profile_url)}" target="_blank" rel="noopener">열기</a>`:'-'}</td><td><div class="actions"><button class="secondary" data-id="${x.id}" style="padding:6px">상태 변경</button><button class="secondary" data-mail="${x.id}" style="padding:6px">메일 쓰기</button></div></td></tr>`}).join('')||'<tr><td colspan="6">등록된 대상이 없습니다.</td></tr>';
+ const prevMail=$('mailProspect').value;
+ $('mailProspect').innerHTML='<option value="">직접 입력 (목록에 없는 이메일)</option>'+prospects.map(x=>{const sc=sentCountOf(x.id);return `<option value="${x.id}">${safe(x.platform)} · ${safe(x.display_name)}${x.email?' · '+safe(x.email):' · 이메일 없음'}${sc?' · 발송 '+sc+'회':''}</option>`}).join('');
+ if(prevMail&&prospects.some(x=>x.id===prevMail))$('mailProspect').value=prevMail;
+ const prevMailCamp=$('mailCampaign').value;
+ $('mailCampaign').innerHTML='<option value="">캠페인 선택 안 함</option>'+campaigns.map(x=>`<option value="${x.id}">${safe(x.name)} · ${safe(x.platform)}</option>`).join('');
+ if(prevMailCamp&&campaigns.some(x=>x.id===prevMailCamp))$('mailCampaign').value=prevMailCamp;
+ $('eventProspect').innerHTML=prospects.map(x=>`<option value="${x.id}">${safe(x.platform)} · ${safe(x.display_name)}</option>`).join('');
+ $('botProspect').innerHTML=prospects.map(x=>`<option value="${x.id}">${safe(x.platform)} · ${safe(x.display_name)}</option>`).join('');
+ $('botPermissionRows').innerHTML=botPermissions.map(x=>{const dj=prospects.find(p=>p.id===x.prospect_id);return `<tr><td>${safe(dj?.display_name||'삭제된 대상')} / ${safe(x.platform)}</td><td>${safe(x.channel_name||'-')}<br><small>${safe(x.channel_id||'')}</small></td><td><span class="pill">${safe(x.permission_status)}</span></td><td>${safe(x.permission_reference||x.permission_source||'-')}</td><td>${x.permission_status==='active'?`<button class="danger" data-revoke="${x.id}" style="padding:6px">허가 철회</button>`:'-'}</td></tr>`}).join('')||'<tr><td colspan="5">등록된 허가가 없습니다.</td></tr>';
+ $('botConnectionRows').innerHTML=botConnections.map(x=>`<tr><td>${safe(x.platform)}</td><td>${safe(x.bot_name||'-')}<br><small>${safe(x.provider_account_id||'')}</small></td><td><span class="pill">${safe(x.connection_status)}</span></td><td>${safe(x.secret_ref||'미설정')}</td></tr>`).join('')||'<tr><td colspan="4">등록된 봇 연결 정보가 없습니다.</td></tr>';
+
+ $('eventCampaign').innerHTML='<option value="">선택 안 함</option>'+campaigns.map(x=>`<option value="${x.id}">${safe(x.name)}</option>`).join('');
+ $('campaignRows').innerHTML=campaigns.map(x=>`<p><b>${safe(x.name)}</b> · ${safe(x.platform)} <span class="muted">(${safe(x.status)})</span><br>${safe(x.message)}</p>`).join('')||'아직 캠페인이 없습니다.';
+ document.querySelectorAll('[data-revoke]').forEach(b=>b.onclick=async()=>{if(!confirm('이 DJ의 봇 게시 허가를 철회할까요? 이후 게시 대상에서 제외됩니다.'))return;const {error}=await sb.from('bot_authorizations').update({permission_status:'revoked',revoked_at:new Date().toISOString()}).eq('id',b.dataset.revoke);status(error?error.message:'허가를 철회했습니다.');refresh()});
+ document.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{const x=prospects.find(p=>p.id===b.dataset.id);const next=prompt('상태: new / contacted / replied / interested / trial / declined / do_not_contact',x.status);if(!next)return;const {error}=await sb.from('prospects').update({status:next,updated_at:new Date().toISOString()}).eq('id',x.id);status(error?error.message:'상태를 변경했습니다.');refresh()});
+ document.querySelectorAll('[data-mail]').forEach(b=>b.onclick=()=>{const x=prospects.find(p=>p.id===b.dataset.mail);if(!x)return;$('mailProspect').value=x.id;$('mailTo').value=x.email||'';if(!x.email)status('이 대상에게는 저장된 이메일이 없습니다. 받는 이메일을 직접 입력하세요.');else status(`${x.display_name} 님을 Gmail 발송 대상으로 선택했습니다.`);updateMailWarnings();updateMailPreview();if($('mailPanel').scrollIntoView)$('mailPanel').scrollIntoView({behavior:'smooth',block:'start'})});
+ updateMailWarnings();updateMailPreview();
+ status('홍보센터 데이터베이스에 연결되었습니다.');
+}
+$('addProspect').onclick=async()=>{const email=$('prospectEmail').value.trim();if(email&&!validEmail(email))return status('이메일 주소 형식을 확인하세요.');const row={platform:$('platform').value,display_name:$('displayName').value.trim(),email:email||null,profile_url:$('profileUrl').value.trim()||null,contact_url:$('contactUrl').value.trim()||null,notes:$('notes').value.trim()||null};if(!row.display_name)return status('닉네임 또는 채널명을 입력하세요.');const {error}=await sb.from('prospects').insert(row);if(error)return status(error.message);$('displayName').value='';$('prospectEmail').value='';$('profileUrl').value='';$('contactUrl').value='';$('notes').value='';await refresh();status('홍보 대상을 저장했습니다.')};
+$('campaignMessage').oninput=()=> $('charCount').textContent=$('campaignMessage').value.length;
+$('saveCampaign').onclick=async()=>{const row={name:$('campaignName').value.trim(),platform:$('campaignPlatform').value,message:$('campaignMessage').value.trim()};if(!row.name||!row.message)return status('캠페인 이름과 메시지를 입력하세요.');const {error}=await sb.from('campaigns').insert(row);if(error)return status(error.message);await refresh();status('캠페인을 저장했습니다.')};
+$('copyMessage').onclick=async()=>{await navigator.clipboard.writeText($('campaignMessage').value);status('메시지를 복사했습니다.')};
+$('addEvent').onclick=async()=>{const row={prospect_id:$('eventProspect').value,campaign_id:$('eventCampaign').value||null,event_type:$('eventType').value,event_note:$('eventNote').value.trim()||null};if(!row.prospect_id)return status('먼저 홍보 대상을 등록하세요.');const {error}=await sb.from('outreach_events').insert(row);if(error)return status(error.message);if(row.event_type==='do_not_contact')await sb.from('prospects').update({status:'do_not_contact'}).eq('id',row.prospect_id);$('eventNote').value='';await refresh();status('발송 기록을 저장했습니다.')};
+$('mailProspect').onchange=()=>{const p=selectedMailProspect();if(p){$('mailTo').value=p.email||'';if(!p.email)status('이 대상에게는 저장된 이메일이 없습니다. 받는 이메일을 직접 입력하세요.')}else{$('mailTo').value=''}updateMailWarnings();updateMailPreview()};
+$('mailTo').oninput=()=>{updateMailWarnings();updateMailPreview()};
+$('mailCampaign').onchange=()=>{const c=campaigns.find(x=>x.id===$('mailCampaign').value);if(c){$('mailSubject').value=c.name||'';$('mailBody').value=c.message||''}updateMailWarnings();updateMailPreview()};
+$('mailSubject').oninput=updateMailPreview;
+$('mailBody').oninput=updateMailPreview;
+$('sendGmailBtn').onclick=async()=>{
+ const btn=$('sendGmailBtn'), to=$('mailTo').value.trim(), subject=$('mailSubject').value.trim(), body=$('mailBody').value.trim();
+ if(!validEmail(to))return status('받는 사람 이메일 주소를 정확히 입력하세요.');
+ if(!subject||!body)return status('메일 제목과 본문을 입력하세요.');
+ const p=effectiveProspect(), campId=$('mailCampaign').value||null;
+ updateMailWarnings();
+ if(p&&p.status==='do_not_contact')return status('연락 거부로 표시된 대상에게는 메일을 발송할 수 없습니다.');
+ const dup=dupInfo();
+ if(dup){let m=`이미 이 대상에게 Gmail을 ${dup.total}번 발송한 기록이 있습니다.`;if(dup.sameCamp.length)m+=`\n선택한 캠페인으로도 ${dup.sameCamp.length}번 발송했습니다.`;m+='\n\n같은 내용을 다시 보내야 하는 경우에만 발송하세요. 그래도 발송할까요?';if(!confirm(m))return status('중복 발송을 취소했습니다.');}
+ if(btn.disabled)return; btn.disabled=true;
+ try{
+  const gasUrl=(config().gasUrl||DEFAULT_GAS_URL).trim();
+  let errMsg='';
+  try{
+   const {data:{session}}=await sb.auth.getSession();
+   if(!session||!session.access_token)throw new Error('관리자 로그인 세션이 없습니다. 다시 로그인하세요.');
+   const htmlBody=toHtmlBody(body);
+   const res=await fetch(gasUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({accessToken:session.access_token,supabaseKey:config().key,to,subject,body,htmlBody})});
+   let data=null;
+   try{data=await res.json()}catch(_){throw new Error('발송 서버 응답을 읽을 수 없습니다. (HTTP '+res.status+')')}
+   if(data&&data.success===true){
+    let extra='';
+    const ins=await sb.from('outreach_events').insert({prospect_id:p?p.id:null,campaign_id:campId,event_type:'sent',event_note:'Gmail 발송 완료: '+subject});
+    if(ins&&ins.error)extra+=' (메일은 발송되었으나 발송 기록 저장에 실패했습니다: '+ins.error.message+')';
+    if(p&&p.status==='new'){const up=await sb.from('prospects').update({status:'contacted',updated_at:new Date().toISOString()}).eq('id',p.id);if(up&&up.error)extra+=' (대상 상태 자동 변경에 실패했습니다: '+up.error.message+')'}
+    await refresh();
+    const q=(data.remainingQuota!==undefined&&data.remainingQuota!==null)?` 오늘 남은 무료 발송 한도: ${data.remainingQuota}통.`:'';
+    status(`Gmail 발송 완료: ${to} · 제목: ${subject}.${q}${extra}`);
+    return;
+   }
+   errMsg=(data&&data.message)?String(data.message):('발송 서버가 실패를 반환했습니다. (HTTP '+res.status+')');
+  }catch(err){errMsg=(err&&err.message)?err.message:String(err)}
+  let rec='';
+  if(p){const ins=await sb.from('outreach_events').insert({prospect_id:p.id,campaign_id:campId,event_type:'note',event_note:'Gmail 발송 실패: '+errMsg});if(ins&&ins.error)rec=' (실패 기록 저장에도 실패했습니다: '+ins.error.message+')'}
+  await refresh();
+  status('Gmail 발송 실패: '+errMsg+rec);
+ }finally{btn.disabled=false}
+};
+$('saveBotPermission').onclick=async()=>{
+ const prospectId=$('botProspect').value, channelName=$('botChannelName').value.trim(), channelId=$('botChannelId').value.trim(), permissionReference=$('botPermissionRef').value.trim();
+ if(!prospectId||!channelName||!channelId)return status('DJ, 허가된 채널명, 채널 ID를 입력하세요.');
+ if(!permissionReference)return status('동의 증빙 링크 또는 기록 번호를 입력해야 허가를 등록할 수 있습니다.');
+ const granted=$('botGrantedAt').value||new Date().toISOString().slice(0,10);
+ const row={prospect_id:prospectId,platform:$('botPlatform').value,channel_name:channelName,channel_id:channelId,permission_status:'active',permission_source:$('botPermissionSource').value,permission_reference:permissionReference,permission_scope:$('botScope').value.trim(),granted_at:new Date(granted+'T00:00:00').toISOString(),expires_at:$('botExpiresAt').value?new Date($('botExpiresAt').value+'T23:59:59').toISOString():null};
+ const {error}=await sb.from('bot_authorizations').insert(row);if(error)return status(error.message);$('botChannelName').value='';$('botChannelId').value='';$('botPermissionRef').value='';await refresh();
+};
+$('saveBotConnection').onclick=async()=>{
+ const row={platform:$('connectionPlatform').value,bot_name:$('connectionName').value.trim(),provider_account_id:$('connectionAccount').value.trim()||null,connection_status:$('connectionStatus').value,secret_ref:$('connectionSecretRef').value.trim()||null};
+ if(!row.bot_name)return status('봇 이름을 입력하세요.');
+ if(row.secret_ref&&/(token|secret|key)\s*[:=]\s*[^ ]{12,}/i.test(row.secret_ref))return status('토큰 원문은 입력하지 마세요. 서버 환경변수의 참조명만 입력하세요.');
+ const {error}=await sb.from('bot_connections').insert(row);if(error)return status(error.message);$('connectionName').value='';$('connectionAccount').value='';$('connectionSecretRef').value='';await refresh();
+};
+$('refresh').onclick=refresh;
+init();
+</script>
+</body></html>
