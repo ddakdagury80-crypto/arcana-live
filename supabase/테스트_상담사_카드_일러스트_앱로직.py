@@ -574,31 +574,82 @@ app.setCounselorCardArt(SMALL_ART, 'upload').then(function (ok) {
   globalThis.__done = true;
 });
 """,
-    "관리자는 어느 방이든 카드 일러스트를 바꾸고 이상한 그림 값은 저장하지 않는다": r"""
+    "관리자도 본인 상담방만 바꾸고 다른 상담사 방은 절대 건드리지 않는다": r"""
 reset(); resetCardArt(); setupCounselorLobby();
-app.state.users = [{ id: 'u-admin', name: '대표 관리자', role: 'admin', coins: 0 }];
+var OTHER_ART = 'data:image/png;base64,' + 'B'.repeat(200);
+app.state.users = [{ id: 'u-admin', name: '유진', role: 'admin', coins: 0 }];
 app.state.currentUser = 'u-admin';
+app.state.rooms = [
+  { id: 'room-mine', title: '관리자 본인 방', hostName: '유진', hostId: 'u-admin', category: '연애·재회', price: 50, uprightOnly: false, bgStyle: '#fff', bgImage: '', cardArt: '', status: 'waiting', statusAt: '' },
+  { id: 'room-mine-name', title: '이름만 같은 내 방', hostName: '유진', hostId: '', category: '연애·재회', price: 50, uprightOnly: false, bgStyle: '#fff', bgImage: '', cardArt: '', status: 'waiting', statusAt: '' },
+  { id: 'room-other', title: '다른 상담사 방', hostName: '다른상담사', hostId: 'u-other', category: '종합 타로', price: 30, uprightOnly: false, bgStyle: '#eee', bgImage: '', cardArt: OTHER_ART, status: 'waiting', statusAt: '' },
+  { id: 'room-other-samename', title: '이름만 같은 남의 방', hostName: '유진', hostId: 'u-other2', category: '종합 타로', price: 30, uprightOnly: false, bgStyle: '#eee', bgImage: '', cardArt: '', status: 'waiting', statusAt: '' }
+];
+app.currentRoomId = null;
+setRoomOwnerKey('room-mine', 'owner-key-mine-0123456789');
 globalThis.__done = false;
 app.setCounselorCardArt(SMALL_ART, 'upload').then(function (ok) {
   var rpcs = findRpcs('arcana_set_room_card_art');
   var rooms = rpcs.map(function (c) { return c.args.p_room_id; }).sort().join(',');
-  var bothLocal = app.state.rooms.every(function (r) { return r.cardArt === SMALL_ART; });
+  var byId = {};
+  app.state.rooms.forEach(function (r) { byId[r.id] = r; });
+  var mineArt = byId['room-mine'].cardArt === SMALL_ART;
+  var mineNameArt = byId['room-mine-name'].cardArt === SMALL_ART;
+  var otherUnchanged = byId['room-other'].cardArt === OTHER_ART;
+  var otherSameNameUnchanged = byId['room-other-samename'].cardArt === '';
+  var ownCount = rpcs.length;
   return app.setCounselorCardArt("data:image/png;base64,AAA'); background:url(evil", 'upload').then(function (ok2) {
     var rpcs2 = findRpcs('arcana_set_room_card_art');
     var last = rpcs2[rpcs2.length - 1];
     globalThis.__res = {
       ok: ok,
-      rpcCount: rpcs.length,
+      rpcCount: ownCount,
       rooms: rooms,
-      bothLocal: bothLocal,
+      mineArt: mineArt,
+      mineNameArt: mineNameArt,
+      otherUnchanged: otherUnchanged,
+      otherSameNameUnchanged: otherSameNameUnchanged,
+      otherNotCalled: rooms.indexOf('room-other') === -1 && rooms.indexOf('room-other-samename') === -1,
       ok2: ok2,
       storedAfterBad: localStorage.getItem('arcana_counselor_card_art'),
       badSentAsEmpty: !!(last && last.args.p_card_art === ''),
-      localCleared: app.state.rooms.every(function (r) { return r.cardArt === ''; }),
+      ownCleared: byId['room-mine'].cardArt === '' && byId['room-mine-name'].cardArt === '',
+      otherStillThere: byId['room-other'].cardArt === OTHER_ART && byId['room-other-samename'].cardArt === '',
       isSafeCheck: isSafeCardArt(SMALL_ART) === true && isSafeCardArt('javascript:alert(1)') === false
     };
     globalThis.__done = true;
   });
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "내 상담방이 열려 있지 않으면 설정만 저장하고 다른 상담사 방은 그대로 두며 안내한다": r"""
+reset(); resetCardArt(); setupCounselorLobby();
+var OTHER_ART = 'data:image/png;base64,' + 'B'.repeat(200);
+app.state.users = [{ id: 'u-admin', name: '유진', role: 'admin', coins: 0 }];
+app.state.currentUser = 'u-admin';
+app.state.rooms = [
+  { id: 'room-other', title: '다른 상담사 방', hostName: '다른상담사', hostId: 'u-other', category: '종합 타로', price: 30, uprightOnly: false, bgStyle: '#eee', bgImage: '', cardArt: OTHER_ART, status: 'waiting', statusAt: '' },
+  { id: 'room-other2', title: '또 다른 상담사 방', hostName: '다른상담사2', hostId: 'u-other2', category: '종합 타로', price: 30, uprightOnly: false, bgStyle: '#eee', bgImage: '', cardArt: '', status: 'waiting', statusAt: '' }
+];
+app.currentRoomId = null;
+globalThis.__done = false;
+app.setCounselorCardArt(SMALL_ART, 'upload').then(function (ok) {
+  app.renderLobby();
+  var html = el('roomListGrid').innerHTML;
+  globalThis.__res = {
+    ok: ok,
+    rpcCount: findRpcs('arcana_set_room_card_art').length,
+    stored: localStorage.getItem('arcana_counselor_card_art') === SMALL_ART,
+    otherArt: app.state.rooms[0].cardArt === OTHER_ART,
+    otherEmpty: app.state.rooms[1].cardArt === '',
+    htmlOtherCount: html.split('card-art-card').length - 1,
+    toastHasFutureNote: logs.some(function (t) { return t.indexOf('앞으로 내 상담방을 열면 적용됩니다') !== -1; }),
+    toastNoApplied: logs.every(function (t) { return t.indexOf('바로 반영됐어요') === -1; }),
+    toasts: logs.slice()
+  };
+  globalThis.__done = true;
 }).catch(function (e) {
   globalThis.__res = { error: String(e && e.message ? e.message : e) };
   globalThis.__done = true;
@@ -1031,13 +1082,24 @@ add("상담사는 자기 방 하나만 서버로 바꾼다", h and h["ok"] is Tr
 add("남의 방 cardArt 는 비어 있고 로비에도 일러스트 카드는 내 방 하나뿐이다",
     h and h["mineArt"] is True and h["otherArt"] == "" and h["htmlArtCards"] == 1, h)
 
-i = res["관리자는 어느 방이든 카드 일러스트를 바꾸고 이상한 그림 값은 저장하지 않는다"]
-add("관리자는 열린 모든 방의 카드를 바꾼다", i and i["ok"] is True and i["bothLocal"] is True, i)
-add("서버에도 모든 방에 대해 함수를 부른다",
-    i and i["rpcCount"] == 2 and i["rooms"] == "room-mine,room-other", i)
-add("모양이 이상한 그림 값은 저장하지 않고 빈 값으로 바꾼다",
-    i and i["ok2"] is True and i["storedAfterBad"] is None and i["badSentAsEmpty"] is True and i["localCleared"] is True, i)
+i = res["관리자도 본인 상담방만 바꾸고 다른 상담사 방은 절대 건드리지 않는다"]
+add("관리자도 hostId 가 본인인 방과 hostId 가 빈 본인 이름 방만 바꾼다",
+    i and i["ok"] is True and i["mineArt"] is True and i["mineNameArt"] is True, i)
+add("관리자 계정이어도 다른 상담사 방의 cardArt 는 절대 바꾸지 않는다",
+    i and i["otherUnchanged"] is True and i["otherSameNameUnchanged"] is True, i)
+add("서버 함수도 본인 방에만 부르고 다른 상담사 방에는 부르지 않는다",
+    i and i["rpcCount"] == 2 and i["rooms"] == "room-mine,room-mine-name" and i["otherNotCalled"] is True, i)
+add("모양이 이상한 그림 값은 본인 방만 비우고 남의 방은 그대로 둔다",
+    i and i["ok2"] is True and i["storedAfterBad"] is None and i["badSentAsEmpty"] is True
+    and i["ownCleared"] is True and i["otherStillThere"] is True, i)
 add("그림 data URL 모양 점검(isSafeCardArt)이 동작한다", i and i["isSafeCheck"] is True, i)
+
+i2 = res["내 상담방이 열려 있지 않으면 설정만 저장하고 다른 상담사 방은 그대로 두며 안내한다"]
+add("열린 내 방이 없으면 서버 함수를 부르지 않고 다른 상담사 방도 그대로다",
+    i2 and i2["ok"] is True and i2["rpcCount"] == 0 and i2["otherArt"] is True
+    and i2["otherEmpty"] is True and i2["htmlOtherCount"] == 1, i2)
+add("설정은 저장되고 앞으로 내 상담방을 열면 적용된다고 안내한다",
+    i2 and i2["stored"] is True and i2["toastHasFutureNote"] is True and i2["toastNoApplied"] is True, i2)
 
 j = res["큰 사진은 가로 720px 로 줄이고 약 120KB(17만 자) 이하가 될 때까지 품질을 낮춘다"]
 add("큰 사진을 가로 720px·세로 540px 로 줄여 그린다", j and j["drawnW"] == 720 and j["drawnH"] == 540, j)
@@ -1224,6 +1286,10 @@ add("내담자 호출을 막는 권한 점검이 업로드·지우기·저장·�
     all("isClientUser()" in html[html.find(sig):html.find(sig) + 500]
         for sig in ["async handleCardArtUpload(e) {", "async clearCardArt() {",
                     "async setCounselorCardArt(art, mode) {", "async applyCardArtToOpenRooms(art) {"]))
+add("방 꾸미기 반영 대상은 관리자 예외 없이 본인 방(hostId·hostName)만 고른다",
+    "isMyOwnRoomForCardArt(room, user)" in html
+    and "if (user.role === 'admin') return true;" not in html
+    and "room && room.id && this.isMyOwnRoomForCardArt(room, user)" in html)
 add("normalizeRoomRow 가 서버 card_art 를 안전한 값만 받는다",
     "cardArt: (function () {" in html and "const art = row.card_art || row.cardArt || '';" in html
     and "return isSafeCardArt(art) ? art : '';" in html)

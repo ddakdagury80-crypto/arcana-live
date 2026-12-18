@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218193858" />
+  <meta name="arcana-build" content="20261218224214" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -5214,7 +5214,7 @@
           } else if (res.updated > 0 && res.failed > 0) {
             this.toast(artIcon + artWord + ' 저장했습니다. 일부 방은 서버 반영이 늦어질 수 있어요.');
           } else {
-            this.toast(artIcon + artWord + ' 저장했습니다. 새로 여는 상담방 카드에 들어가요.');
+            this.toast(artIcon + artWord + ' 저장했습니다. 지금 열려 있는 내 상담방이 없어 설정만 저장됐고, 앞으로 내 상담방을 열면 적용됩니다.');
           }
         } else {
           if (res.updated > 0 && res.failed === 0) {
@@ -5228,25 +5228,38 @@
         return true;
       },
 
-      // 지금 로그인한 상담사(또는 관리자)의 열린 상담방 카드에 일러스트를 입힌다.
-      // - 상담사: hostId·hostName 이 나와 같은 방만 바꾼다. (남의 방은 서버에서도 forbidden)
-      // - 관리자: 어느 방이든 바꿀 수 있다.
+      // 방 하나가 지금 로그인한 사용자 본인의 상담방인지 판별한다.
+      // - hostId(방 주인 계정 id)가 있으면 hostId === user.id 인 방만 본인 방이다.
+      // - hostId 가 비어 있을 때만 hostName === user.name 으로 대신 판별한다.
+      // - 관리자(admin)라도 예외는 없다. 다른 상담사 방은 절대 본인 방으로 보지 않는다.
+      isMyOwnRoomForCardArt(room, user) {
+        if (!room || !user) return false;
+        const hostId = String(room.hostId || '').trim();
+        if (hostId) return hostId === String(user.id || '').trim();
+        const hostName = String(room.hostName || '').trim();
+        const userName = String(user.name || '').trim();
+        return !!hostName && !!userName && hostName === userName;
+      },
+
+      // 지금 로그인한 사용자 본인의 열린 상담방 카드에만 일러스트·영상을 입힌다.
+      // - 관리자라도 본인 방(hostId 기준, hostId 가 비면 hostName 기준)만 바꾼다.
+      // - 다른 상담사 방은 로컬 state.rooms 에서도, 서버 arcana_set_room_card_art 호출에서도 건드리지 않는다.
       // - 로컬 state.rooms 와 수파베이스 arcana_set_room_card_art 에 함께 반영한다.
       async applyCardArtToOpenRooms(art) {
         const user = this.getCurrentUser();
         if (!user || this.isClientUser()) return { ok: false, updated: 0, failed: 0, rooms: [] };
         const value = isSafeCardArt(art) ? art : '';
-        const targets = (this.state.rooms || []).filter((room) => {
-          if (!room || !room.id) return false;
-          if (user.role === 'admin') return true;
-          return (room.hostId && room.hostId === user.id) || (room.hostName && room.hostName === user.name);
-        });
+        const targets = (this.state.rooms || []).filter((room) =>
+          room && room.id && this.isMyOwnRoomForCardArt(room, user)
+        );
         if (!targets.length) return { ok: true, updated: 0, failed: 0, rooms: [] };
 
         let failed = 0;
         const done = [];
         for (let i = 0; i < targets.length; i++) {
           const room = targets[i];
+          // 넘겨받은 목록이 바뀌더라도 남의 방은 다시 한 번 확인하고 건드리지 않는다.
+          if (!room || !this.isMyOwnRoomForCardArt(room, user)) continue;
           room.cardArt = value;
           let ok = true;
           if (supabaseClient && typeof supabaseClient.rpc === 'function') {
