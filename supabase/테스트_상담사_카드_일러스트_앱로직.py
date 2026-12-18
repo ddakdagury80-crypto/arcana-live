@@ -273,6 +273,34 @@ document.createElement = function (tag) {
   return String(tag || '').toLowerCase() === 'canvas' ? makeFakeCanvas() : _origCreateElement(tag);
 };
 
+// ── Supabase Storage(card-art 버킷) 흉내내기 ──────────────────────────
+var fakeStorageLog = { uploads: [] };
+var fakeStorageState = { fail: false, base: 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/' };
+function installFakeStorage() {
+  fake.storage = {
+    from: function (bucket) {
+      return {
+        upload: function (path, file, opts) {
+          fakeStorageLog.uploads.push({ bucket: bucket, path: path, file: file, opts: opts || {} });
+          if (fakeStorageState.fail) return Promise.resolve({ data: null, error: { message: 'storage fail' } });
+          return Promise.resolve({ data: { path: path }, error: null });
+        },
+        getPublicUrl: function (path) {
+          return { data: { publicUrl: fakeStorageState.base + bucket + '/' + path } };
+        }
+      };
+    }
+  };
+}
+function resetFakeStorage() {
+  try { delete fake.storage; } catch (e) { fake.storage = undefined; }
+  fakeStorageLog.uploads.length = 0;
+  fakeStorageState.fail = false;
+}
+function mediaFile(name, type, dataUrl, size) {
+  return { name: name, type: type, size: size === undefined ? 1234 : size, __dataUrl: dataUrl };
+}
+
 var SMALL_ART = 'data:image/png;base64,' + 'A'.repeat(200);
 function artFile(dataUrl, type) {
   return { name: 'face.png', type: type || 'image/png', size: 1234, __dataUrl: dataUrl };
@@ -285,6 +313,7 @@ function resetCardArt() {
   fakeImage.w = 1600; fakeImage.h = 1200; fakeImage.fail = false;
   fakeCanvasState.forceType = ''; fakeCanvasState.fail = false; fakeCanvasState.maxLen = 0; fakeCanvasState.k = 0;
   fakeCanvasLog.toDataURL.length = 0; fakeCanvasLog.drawImage.length = 0;
+  resetFakeStorage();
   window.Image = FakeImage;
   document.createElement = function (tag) {
     return String(tag || '').toLowerCase() === 'canvas' ? makeFakeCanvas() : _origCreateElement(tag);
@@ -653,6 +682,230 @@ globalThis.__res = {
   summaryHasArt: el('counselorSettingsSummary').textContent.indexOf('일러스트') !== -1
 };
 """,
+    "파일 종류 판별: GIF·WebP·SVG·HEIC·MP4·WebM·MOV 확장자와 MIME 을 알아본다": r"""
+reset(); resetCardArt();
+var infoCases = [
+  ['a.gif', 'image/gif'], ['a.webp', ''], ['a.apng', ''], ['a.svg', 'image/svg+xml'],
+  ['a.heic', ''], ['a.heif', ''], ['a.avif', 'image/avif'], ['a.bmp', 'image/bmp'],
+  ['a.jpg', 'image/jpeg'], ['a.jpeg', ''], ['a.png', 'image/png'],
+  ['a.mp4', 'video/mp4'], ['a.webm', ''], ['a.mov', 'video/quicktime'], ['a.m4v', 'video/x-m4v'], ['a.ogg', ''],
+  ['a.txt', 'text/plain'], ['a.xyz', '']
+];
+var infoMap = {};
+infoCases.forEach(function (c) {
+  var info = resolveCardArtFileInfo({ name: c[0], type: c[1], size: 100 });
+  infoMap[c[0]] = info.kind + '|' + info.mime + '|' + info.ext;
+});
+globalThis.__res = {
+  infoMap: infoMap,
+  videoData: isVideoCardArt('data:video/mp4;base64,AAAA') === true,
+  videoUrlMp4: isVideoCardArt('https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/a.mp4') === true,
+  videoUrlWebm: isVideoCardArt('https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/a.webm?v=1') === true,
+  videoUrlMov: isVideoCardArt('https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/a.mov') === true,
+  videoUrlM4v: isVideoCardArt('https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/a.m4v') === true,
+  videoUrlOgg: isVideoCardArt('https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/a.ogg') === true,
+  gifNotVideo: isVideoCardArt('data:image/gif;base64,AAAA') === false,
+  pngNotVideo: isVideoCardArt(SMALL_ART) === false,
+  webmNotVideo: isVideoCardArt('https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/a.webp') === false
+};
+""",
+    "GIF·WebP·SVG·HEIC 는 canvas 로 굽지 않고 원본을 살려 저장한다": r"""
+reset(); resetCardArt(); setupCounselorLobby();
+var files = [
+  ['dance.gif', 'image/gif', 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=='],
+  ['anim.webp', '', 'data:image/webp;base64,UklGRhIAAABXRUJQVlA4TAYAAAAvAAAAAAfQ//73v/+BiOh/AAA='],
+  ['vector.svg', 'image/svg+xml', 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjwvc3ZnPg=='],
+  ['photo.heic', '', 'data:image/heic;base64,AAAA']
+];
+var out = [];
+globalThis.__done = false;
+(function next(i) {
+  if (i >= files.length) {
+    globalThis.__res = {
+      results: out,
+      canvasCalls: fakeCanvasLog.toDataURL.length,
+      canvasDraws: fakeCanvasLog.drawImage.length
+    };
+    globalThis.__done = true;
+    return;
+  }
+  var f = files[i];
+  app.handleCardArtUpload({ target: { files: [mediaFile(f[0], f[1], f[2], 1024)] } }).then(function (ok) {
+    var stored = localStorage.getItem('arcana_counselor_card_art');
+    out.push({ name: f[0], ok: ok, preserved: stored === f[2], stored: stored });
+    next(i + 1);
+  }).catch(function (e) {
+    out.push({ name: f[0], error: String(e && e.message ? e.message : e) });
+    next(i + 1);
+  });
+})(0);
+""",
+    "영상(MP4)과 GIF 는 Storage card-art 버킷에 올려 공개 URL 을 저장·표시한다": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+var mp4Data = 'data:video/mp4;base64,AAAA';
+var gifData = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+globalThis.__done = false;
+app.handleCardArtUpload({ target: { files: [mediaFile('intro.mp4', 'video/mp4', mp4Data, 5000)] } }).then(function (ok) {
+  var up = fakeStorageLog.uploads[0] || {};
+  var art = localStorage.getItem('arcana_counselor_card_art');
+  var rpcs = findRpcs('arcana_set_room_card_art');
+  var html = el('roomListGrid').innerHTML;
+  var pv = el('cardArtPreviewVideo');
+  var videoRes = {
+    ok: ok,
+    uploadCount: fakeStorageLog.uploads.length,
+    bucket: up.bucket || '',
+    pathOk: /^lobby\/[a-z0-9-]+\.mp4$/.test(String(up.path || '')),
+    contentType: up.opts ? up.opts.contentType : '',
+    upsert: up.opts ? up.opts.upsert : null,
+    artIsStorageUrl: String(art || '').indexOf('https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/') === 0 && String(art || '').indexOf('.mp4') !== -1,
+    artSafe: isSafeCardArt(art),
+    rpcArtSame: rpcs.length === 1 && rpcs[0].args.p_card_art === art,
+    mineArt: app.state.rooms[0].cardArt === art,
+    lobbyVideoTag: html.indexOf('<video src="' + art + '" autoplay loop muted playsinline') !== -1 && html.indexOf('object-cover pointer-events-none') !== -1,
+    lobbyBgDark: html.indexOf('background: #120c18;') !== -1,
+    lobbyNoBgUrl: html.indexOf('background-image: url') === -1,
+    lobbyShade: html.indexOf('rgba(16,10,22,0.44)') !== -1,
+    lobbyShadeAfterVideo: html.indexOf('rgba(16,10,22,0.44)') > html.indexOf('</video>'),
+    lobbyTitle: html.indexOf('내 상담방') !== -1,
+    lobbyBadge: html.indexOf('대기중') !== -1,
+    lobbyEnterBtn: html.indexOf('1:1 타로 상담방 입장하기') !== -1,
+    previewVideoShown: !pv.classList.contains('hidden'),
+    previewVideoSrc: pv.src === art,
+    previewVideoMuted: pv.muted === true,
+    previewBgNone: el('cardArtPreview').style.backgroundImage === 'none',
+    previewShadeShown: !el('cardArtPreviewShade').classList.contains('hidden'),
+    previewTitleWhite: el('cardArtPreviewTitle').classList.contains('text-white'),
+    statusHasVideo: el('cardArtStatus').textContent.indexOf('영상') !== -1,
+    summaryHasVideo: el('counselorSettingsSummary').textContent.indexOf('영상') !== -1,
+    toasts: logs.slice()
+  };
+  logs.length = 0;
+  return app.handleCardArtUpload({ target: { files: [mediaFile('dance.gif', 'image/gif', gifData, 900)] } }).then(function (ok2) {
+    var up2 = fakeStorageLog.uploads[1] || {};
+    var art2 = localStorage.getItem('arcana_counselor_card_art');
+    videoRes.gifOk = ok2;
+    videoRes.gifUploadCount = fakeStorageLog.uploads.length;
+    videoRes.gifBucket = up2.bucket || '';
+    videoRes.gifPathOk = /^lobby\/[a-z0-9-]+\.gif$/.test(String(up2.path || ''));
+    videoRes.gifContentType = up2.opts ? up2.opts.contentType : '';
+    videoRes.gifArtIsUrl = String(art2 || '').indexOf('card-art/lobby/') !== -1 && String(art2 || '').indexOf('.gif') !== -1;
+    videoRes.gifPreviewNotVideo = el('cardArtPreviewVideo').classList.contains('hidden') && el('cardArtPreviewVideo').src === '';
+    videoRes.gifPreviewBgHasUrl = String(el('cardArtPreview').style.backgroundImage || '').indexOf(art2) !== -1;
+    globalThis.__res = videoRes;
+  });
+}).then(function () {
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "내담자 로비에서도 영상 카드가 자동 반복 재생 <video> 로 그려지고 이상한 값은 버린다": r"""
+reset(); resetCardArt(); setupClientLobby();
+var videoUrl = 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/20261218-demo.webm';
+app.state.rooms[0].cardArt = videoUrl;
+app.renderLobby();
+var html = el('roomListGrid').innerHTML;
+var videoTag = html.indexOf('<video src="' + videoUrl + '" autoplay loop muted playsinline') !== -1;
+var videoClass = html.indexOf('absolute inset-0 w-full h-full object-cover pointer-events-none') !== -1;
+var shadeAfter = html.indexOf('rgba(16,10,22,0.44)') > html.indexOf('</video>');
+app.state.rooms[0].cardArt = 'https://evil.example.com/x.mp4';
+app.renderLobby();
+var html2 = el('roomListGrid').innerHTML;
+globalThis.__res = {
+  videoTag: videoTag,
+  videoClass: videoClass,
+  shadeAfterVideo: shadeAfter,
+  titleWhite: html.indexOf('font-bold text-white mb-1 keep-all') !== -1,
+  leaderWhite: html.indexOf('<strong class="text-white">유진</strong>') !== -1,
+  badge: html.indexOf('● 상담 중') !== -1,
+  noBgImageUrl: html.indexOf('background-image: url') === -1,
+  darkBg: html.indexOf('background: #120c18;') !== -1,
+  clientNotifyBtn: html.indexOf('● 현재 상담 중 (상태 알림)') !== -1,
+  evilNoVideo: html2.indexOf('<video') === -1,
+  evilNotInHtml: html2.indexOf('evil.example.com') === -1
+};
+""",
+    "Storage URL 형식은 통과하고 위험한 URL·값은 거부한다": r"""
+reset(); resetCardArt();
+var prefix = 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/';
+var huge = 'data:image/png;base64,' + 'A'.repeat(2500001);
+globalThis.__res = {
+  okUrlMp4: isSafeCardArt(prefix + 'lobby/20261218-ab12cd34.mp4') === true,
+  okUrlGif: isSafeCardArt(prefix + 'lobby/a_b-c.gif') === true,
+  okGifData: isSafeCardArt('data:image/gif;base64,AAAA') === true,
+  okWebpData: isSafeCardArt('data:image/webp;base64,AAAA') === true,
+  okSvgData: isSafeCardArt('data:image/svg+xml;base64,AAAA') === true,
+  okHeicData: isSafeCardArt('data:image/heic;base64,AAAA') === true,
+  okHeifData: isSafeCardArt('data:image/heif;base64,AAAA') === true,
+  okMovData: isSafeCardArt('data:video/quicktime;base64,AAAA') === true,
+  okM4vData: isSafeCardArt('data:video/x-m4v;base64,AAAA') === true,
+  okWebmData: isSafeCardArt('data:video/webm;base64,AAAA') === true,
+  okOggData: isSafeCardArt('data:video/ogg;base64,AAAA') === true,
+  okMp4Data: isSafeCardArt('data:video/mp4;base64,AAAA') === true,
+  badEvilHost: isSafeCardArt('https://evil.example.com/card-art/a.mp4') === false,
+  badOtherBucket: isSafeCardArt('https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/other/a.mp4') === false,
+  badHttp: isSafeCardArt('http://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/a.mp4') === false,
+  badQuote: isSafeCardArt(prefix + 'a.mp4" onerror="alert(1)') === false,
+  badAngle: isSafeCardArt(prefix + 'a.mp4><script>alert(1)</script>') === false,
+  badSpace: isSafeCardArt(prefix + 'a b.mp4') === false,
+  badDotDot: isSafeCardArt(prefix + '../a.mp4') === false,
+  badJavascript: isSafeCardArt('javascript:alert(1)') === false,
+  badHtml: isSafeCardArt('data:text/html;base64,AAAA') === false,
+  badTooLong: isSafeCardArt(huge) === false,
+  escapeAttr: escapeAttr('"<&\'>') === '&quot;&lt;&amp;&#39;&gt;'
+};
+""",
+    "영상 Storage 업로드가 실패하면 작은 영상은 data URL 로 폴백하고 큰 영상·15MB 초과는 한국어로 안내한다": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage(); fakeStorageState.fail = true;
+var smallMp4 = 'data:video/mp4;base64,AAAA';
+var bigMp4 = 'data:video/mp4;base64,' + 'A'.repeat(180000);
+var out = {};
+globalThis.__done = false;
+app.handleCardArtUpload({ target: { files: [mediaFile('small.mp4', 'video/mp4', smallMp4, 1000)] } }).then(function (ok1) {
+  out.smallOk = ok1;
+  out.smallStored = localStorage.getItem('arcana_counselor_card_art') === smallMp4;
+  out.uploadTried = fakeStorageLog.uploads.length;
+  logs.length = 0;
+  return app.handleCardArtUpload({ target: { files: [mediaFile('big.mp4', 'video/mp4', bigMp4, 140000)] } });
+}).then(function (ok2) {
+  out.bigOk = ok2;
+  out.bigStoredUnchanged = localStorage.getItem('arcana_counselor_card_art') === smallMp4;
+  out.bigToast = logs.slice();
+  logs.length = 0;
+  return app.handleCardArtUpload({ target: { files: [mediaFile('huge.mp4', 'video/mp4', smallMp4, 16000000)] } });
+}).then(function (ok3) {
+  out.hugeOk = ok3;
+  out.hugeToast = logs.slice();
+  out.hugeUploadNotCalled = fakeStorageLog.uploads.length === 2;
+  globalThis.__res = out;
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "localStorage 용량 초과가 나도 앱이 멈추지 않고 카드 등록을 마친다": r"""
+reset(); resetCardArt(); setupCounselorLobby();
+var origSetItem = localStorage.setItem;
+localStorage.setItem = function () { throw new Error('QuotaExceededError'); };
+globalThis.__done = false;
+app.handleCardArtUpload({ target: { files: [artFile(SMALL_ART)] } }).then(function (ok) {
+  localStorage.setItem = origSetItem;
+  globalThis.__res = {
+    ok: ok,
+    roomArtSet: !!app.state.rooms[0].cardArt,
+    rpcCount: findRpcs('arcana_set_room_card_art').length,
+    statusText: el('cardArtStatus').textContent
+  };
+  globalThis.__done = true;
+}).catch(function (e) {
+  localStorage.setItem = origSetItem;
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
 }
 
 
@@ -809,6 +1062,98 @@ add("다시 열어도 설정의 cardArt 와 미리보기가 살아난다",
 add("다시 열어도 미리보기 문구·요약이 일러스트 상태로 맞춰진다",
     m and "일러스트" in m["statusText"] and m["titleWhite"] is True and m["summaryHasArt"] is True, m)
 
+n = res["파일 종류 판별: GIF·WebP·SVG·HEIC·MP4·WebM·MOV 확장자와 MIME 을 알아본다"]
+info_expect = {
+    "a.gif": "animated|image/gif|gif",
+    "a.webp": "animated|image/webp|webp",
+    "a.apng": "animated|image/apng|apng",
+    "a.svg": "animated|image/svg+xml|svg",
+    "a.heic": "animated|image/heic|heic",
+    "a.heif": "animated|image/heif|heif",
+    "a.avif": "animated|image/avif|avif",
+    "a.bmp": "static|image/bmp|bmp",
+    "a.jpg": "static|image/jpeg|jpg",
+    "a.jpeg": "static|image/jpeg|jpg",
+    "a.png": "static|image/png|png",
+    "a.mp4": "video|video/mp4|mp4",
+    "a.webm": "video|video/webm|webm",
+    "a.mov": "video|video/quicktime|mov",
+    "a.m4v": "video|video/x-m4v|m4v",
+    "a.ogg": "video|video/ogg|ogg",
+    "a.txt": "none|text/plain|txt",
+    "a.xyz": "none||xyz",
+}
+add("GIF·WebP·APNG·SVG·HEIC·MP4·WebM·MOV 등을 각각 알맞은 종류·형식·확장자로 판별한다",
+    n and all(n["infoMap"].get(k) == v for k, v in info_expect.items()), n)
+add("영상 data URL 과 .mp4/.webm/.mov/.m4v/.ogg 경로만 영상으로 본다",
+    n and n["videoData"] is True and n["videoUrlMp4"] is True and n["videoUrlWebm"] is True
+    and n["videoUrlMov"] is True and n["videoUrlM4v"] is True and n["videoUrlOgg"] is True
+    and n["gifNotVideo"] is True and n["pngNotVideo"] is True and n["webmNotVideo"] is True, n)
+
+o = res["GIF·WebP·SVG·HEIC 는 canvas 로 굽지 않고 원본을 살려 저장한다"]
+add("GIF·WebP·SVG·HEIC 를 올리면 canvas 압축 없이 원본 그대로 저장된다",
+    o and len(o["results"]) == 4
+    and all(r.get("ok") is True and r.get("preserved") is True for r in o["results"])
+    and o["canvasCalls"] == 0 and o["canvasDraws"] == 0, o)
+
+p = res["영상(MP4)과 GIF 는 Storage card-art 버킷에 올려 공개 URL 을 저장·표시한다"]
+add("MP4 영상은 card-art 버킷 lobby 경로로 video/mp4 형식으로 올린다",
+    p and p["ok"] is True and p["uploadCount"] == 1 and p["bucket"] == "card-art"
+    and p["pathOk"] is True and p["contentType"] == "video/mp4" and p["upsert"] is False, p)
+add("올린 영상의 공개 URL 이 안전 검사를 통과해 저장되고 서버 함수·내 방에도 반영된다",
+    p and p["artIsStorageUrl"] is True and p["artSafe"] is True and p["rpcArtSame"] is True
+    and p["mineArt"] is True, p)
+add("로비 상담방 카드에 <video autoplay loop muted playsinline object-cover> 레이어와 어둠 그라데이션이 들어간다",
+    p and p["lobbyVideoTag"] is True and p["lobbyBgDark"] is True and p["lobbyNoBgUrl"] is True
+    and p["lobbyShade"] is True and p["lobbyShadeAfterVideo"] is True, p)
+add("영상 카드 위에도 제목·상태 배지·입장 버튼이 또렷하게 보인다",
+    p and p["lobbyTitle"] is True and p["lobbyBadge"] is True and p["lobbyEnterBtn"] is True, p)
+add("미리보기 박스에도 <video> 레이어가 켜지고 어둠 그라데이션·흰 제목·영상 안내가 나온다",
+    p and p["previewVideoShown"] is True and p["previewVideoSrc"] is True and p["previewVideoMuted"] is True
+    and p["previewBgNone"] is True and p["previewShadeShown"] is True and p["previewTitleWhite"] is True
+    and p["statusHasVideo"] is True and p["summaryHasVideo"] is True, p)
+add("영상을 저장하면 영상 전용 한국어 안내가 뜨고, GIF 는 image/gif 로 올라가 미리보기가 이미지로 돌아간다",
+    p and any("상담사 카드 영상을 저장했습니다" in t for t in p["toasts"])
+    and p["gifOk"] is True and p["gifUploadCount"] == 2 and p["gifBucket"] == "card-art"
+    and p["gifPathOk"] is True and p["gifContentType"] == "image/gif" and p["gifArtIsUrl"] is True
+    and p["gifPreviewNotVideo"] is True and p["gifPreviewBgHasUrl"] is True, p)
+
+q = res["내담자 로비에서도 영상 카드가 자동 반복 재생 <video> 로 그려지고 이상한 값은 버린다"]
+add("내담자 로비 영상 카드에 <video autoplay loop muted playsinline> 레이어가 그려지고 어둠 그라데이션이 위에 깔린다",
+    q and q["videoTag"] is True and q["videoClass"] is True and q["shadeAfterVideo"] is True
+    and q["noBgImageUrl"] is True and q["darkBg"] is True, q)
+add("영상 카드 위 글씨는 흰색·그림자로 또렷하고 상태 배지·상태 알림 버튼이 그대로 나온다",
+    q and q["titleWhite"] is True and q["leaderWhite"] is True and q["badge"] is True
+    and q["clientNotifyBtn"] is True, q)
+add("허용되지 않은 영상 URL 은 버려서 로비에 <video> 나 주소가 들어가지 않는다",
+    q and q["evilNoVideo"] is True and q["evilNotInHtml"] is True, q)
+
+r = res["Storage URL 형식은 통과하고 위험한 URL·값은 거부한다"]
+add("card-art 공개 URL 과 이미지·영상 data URL(GIF·WebP·SVG·HEIC·MOV 등)을 안전한 값으로 받는다",
+    r and r["okUrlMp4"] is True and r["okUrlGif"] is True and r["okGifData"] is True
+    and r["okWebpData"] is True and r["okSvgData"] is True and r["okHeicData"] is True
+    and r["okHeifData"] is True and r["okMovData"] is True and r["okM4vData"] is True
+    and r["okWebmData"] is True and r["okOggData"] is True and r["okMp4Data"] is True, r)
+add("다른 호스트·다른 버킷·http·따옴표·꺾쇠·공백·상위 경로·스크립트·2,500,000자 초과는 거부한다",
+    r and r["badEvilHost"] is True and r["badOtherBucket"] is True and r["badHttp"] is True
+    and r["badQuote"] is True and r["badAngle"] is True and r["badSpace"] is True
+    and r["badDotDot"] is True and r["badJavascript"] is True and r["badHtml"] is True
+    and r["badTooLong"] is True and r["escapeAttr"] is True, r)
+
+s = res["영상 Storage 업로드가 실패하면 작은 영상은 data URL 로 폴백하고 큰 영상·15MB 초과는 한국어로 안내한다"]
+add("Storage 업로드가 실패하면 작은 영상은 data URL 로 폴백해 저장한다",
+    s and s["smallOk"] is True and s["smallStored"] is True and s["uploadTried"] == 1, s)
+add("큰 영상은 저장하지 않고 한국어로 용량을 안내한다",
+    s and s["bigOk"] is False and s["bigStoredUnchanged"] is True
+    and any("영상" in t and "120KB" in t for t in s["bigToast"]), s)
+add("15MB 가 넘는 파일은 올리지 않고 15MB 안내를 띄운다",
+    s and s["hugeOk"] is False and s["hugeUploadNotCalled"] is True
+    and any("15MB" in t for t in s["hugeToast"]), s)
+
+t = res["localStorage 용량 초과가 나도 앱이 멈추지 않고 카드 등록을 마친다"]
+add("localStorage 저장이 실패해도 카드 등록·서버 반영을 마치고 멈추지 않는다",
+    t and t["ok"] is True and t["roomArtSet"] is True and t["rpcCount"] == 1, t)
+
 # ── HTML 구조 정적 점검 ────────────────────────────────────────────────
 body_start = html.find('id="counselorSettingsBody"')
 creator_start = html.find('id="counselorRoomCreator"')
@@ -817,11 +1162,29 @@ add("상담사·관리자 전용 방 꾸미기(#counselorSettingsBody) 안에 �
     body_start > 0 and sec_start > body_start and sec_start < creator_start and 'id="counselorSettingsBody"' in html)
 sec_end = html.find('id="counselorRoomCreator"', sec_start)
 sec_html = html[sec_start:sec_end] if sec_start > 0 else ''
-add("구역 제목이 '🖼️ 상담사 카드 일러스트 (로비 상담방 카드)'다",
-    "🖼️ 상담사 카드 일러스트 (로비 상담방 카드)" in sec_html)
-add("사진·일러스트 파일 올리기 입력이 있고 app.handleCardArtUpload 를 부른다",
-    'id="cardArtFileInput"' in sec_html and 'type="file"' in sec_html and 'accept="image/*"' in sec_html
+add("구역 제목이 '🖼️ 상담사 카드 일러스트·영상 (로비 상담방 카드)'다",
+    "🖼️ 상담사 카드 일러스트·영상 (로비 상담방 카드)" in sec_html)
+add("사진·일러스트·영상 파일 올리기 입력이 있고 app.handleCardArtUpload 를 부른다",
+    'id="cardArtFileInput"' in sec_html and 'type="file"' in sec_html
+    and 'accept="image/*,video/*,.gif,.webp,.avif,.bmp,.svg,.heic,.heif,.mp4,.webm,.mov,.m4v"' in sec_html
     and 'onchange="app.handleCardArtUpload(event)"' in sec_html)
+add("미리보기 박스에 자동 반복 재생 <video> 레이어가 있다",
+    'id="cardArtPreviewVideo"' in sec_html and 'autoplay loop muted playsinline' in sec_html
+    and 'object-cover pointer-events-none' in sec_html)
+add("로비 카드·미리보기 영상 레이어가 autoplay loop muted playsinline object-cover 로 그려진다",
+    'autoplay loop muted playsinline preload="metadata" class="absolute inset-0 w-full h-full object-cover pointer-events-none"' in html
+    and "escapeAttr(room.cardArt)" in html)
+add("카드 값 검사가 Storage URL·GIF·SVG·HEIC·영상 data URL 을 받고 위험 문자·상위 경로를 막는다",
+    "CARD_ART_STORAGE_URL_RE" in html and "storage\\/v1\\/object\\/public\\/card-art" in html
+    and "svg\\+xml|heic|heif" in html and "video\\/(?:mp4|webm|quicktime|x-m4v|ogg)" in html
+    and "CARD_ART_MAX_CHARS = 2500000" in html and "isVideoCardArt" in html
+    and "function escapeAttr(value)" in html
+    and "uploadCardArtToStorage(file, info)" in html
+    and "prepareCardArtFile(file)" in html)
+add("정지 그림만 canvas 로 압축하고 GIF·WebP·SVG·HEIC·영상은 원본 보존·Storage 업로드로 간다",
+    "if (info.kind === 'static')" in html and "return await this.compressCardArtImage(file);" in html
+    and "CARD_ART_PRESERVE_IMAGE_MIMES" in html and "supabaseClient.storage.from(CARD_ART_BUCKET)" in html
+    and "card-art" in html and "15728640" in html)
 add("기본으로 되돌리기(지우기) 버튼이 app.clearCardArt 를 부른다",
     'id="cardArtClearBtn"' in sec_html and 'onclick="app.clearCardArt()"' in sec_html
     and "기본으로 되돌리기(지우기)" in sec_html)
@@ -877,6 +1240,27 @@ add("arcana_create_room 이 card_art 를 함께 저장하도록 갱신됐다",
     'create or replace function public.arcana_create_room(p_room jsonb, p_owner_key text)' in mig
     and 'bg_image, owner_key_hash, card_art' in mig
     and "p_room->>'card_art'" in mig)
+
+mig7_path = os.path.join(ROOT, 'supabase', 'migrations', '20261218000007_상담사_카드_영상_확장.sql')
+mig7 = open(mig7_path, encoding='utf-8').read() if os.path.isfile(mig7_path) else ''
+add("영상 확장 마이그레이션 파일이 있고 공개 버킷 card-art(15MB·image/*·video/*)를 만든다",
+    'insert into storage.buckets' in mig7 and "'card-art', 'card-art', true" in mig7
+    and '15728640' in mig7 and "array['image/*', 'video/*']" in mig7)
+add("card-art 버킷 업로드 정책이 로그인한 기기만 안전한 경로로 허용한다",
+    'create policy arcana_card_art_insert on storage.objects' in mig7
+    and 'for insert to authenticated' in mig7 and "bucket_id = 'card-art'" in mig7
+    and "name ~ '^[A-Za-z0-9][A-Za-z0-9._/-]{0,120}$'" in mig7)
+add("arcana_card_art_is_valid 가 그림·영상 data URL 과 Storage URL 을 허용하고 2,500,000자까지 받는다",
+    'create or replace function public.arcana_card_art_is_valid' in mig7
+    and '2500000' in mig7 and 'svg[+]xml' in mig7 and 'heic|heif' in mig7
+    and 'data:video/(mp4|webm|quicktime|x-m4v|ogg);base64' in mig7
+    and 'storage/v1/object/public/card-art/' in mig7
+    and "[<>\"''[:space:]]" in mig7)
+add("arcana_create_room·arcana_set_room_card_art 가 새 검사 함수를 쓰고 권한 조건은 그대로다",
+    mig7.count('public.arcana_card_art_is_valid(') >= 3
+    and 'public.arcana_is_admin()' in mig7 and 'public.arcana_hash_key(p_owner_key)' in mig7
+    and 'grant execute on function public.arcana_set_room_card_art(text, text, text) to anon, authenticated;' in mig7
+    and "'reason', 'forbidden'" in mig7)
 
 fails = 0
 for name, ok, *rest in checks:

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218143252" />
+  <meta name="arcana-build" content="20261218193702" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -911,14 +911,15 @@
         </div>
 
         <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" id="cardArtSection">
-          <p class="text-xs font-bold text-[#2D2430] mb-1">🖼️ 상담사 카드 일러스트 (로비 상담방 카드)</p>
-          <p class="text-[11px] text-[#6B5E70] mb-2 keep-all">상담 상태를 볼 수 있는 로비 상담방 카드에 상담사 얼굴이나 원하는 일러스트를 꽉 차게 넣습니다. 올리면 열려 있는 내 상담방 카드에 바로 반영돼요.</p>
-          <input id="cardArtFileInput" type="file" accept="image/*" onchange="app.handleCardArtUpload(event)" class="block w-full text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
+          <p class="text-xs font-bold text-[#2D2430] mb-1">🖼️ 상담사 카드 일러스트·영상 (로비 상담방 카드)</p>
+          <p class="text-[11px] text-[#6B5E70] mb-2 keep-all">상담 상태를 볼 수 있는 로비 상담방 카드에 상담사 얼굴·일러스트·GIF·영상(MP4·WebM·MOV)을 꽉 차게 넣습니다. 그림은 JPG·PNG·WebP·SVG·HEIC·AVIF 등 모두, 영상은 15MB 이하까지 올릴 수 있고 자동으로 반복 재생돼요. 올리면 열려 있는 내 상담방 카드에 바로 반영돼요.</p>
+          <input id="cardArtFileInput" type="file" accept="image/*,video/*,.gif,.webp,.avif,.bmp,.svg,.heic,.heif,.mp4,.webm,.mov,.m4v" onchange="app.handleCardArtUpload(event)" class="block w-full text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
           <div class="flex items-center justify-between gap-2 mt-2">
-            <span id="cardArtStatus" class="text-[11px] font-semibold text-[#6B5E70] keep-all">아직 일러스트가 없어요. 기본 카드로 보여요.</span>
+            <span id="cardArtStatus" class="text-[11px] font-semibold text-[#6B5E70] keep-all">아직 일러스트·영상이 없어요. 기본 카드로 보여요.</span>
             <button type="button" id="cardArtClearBtn" onclick="app.clearCardArt()" class="soft-pill-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-[#964F5B] whitespace-nowrap shrink-0">기본으로 되돌리기(지우기)</button>
           </div>
           <div id="cardArtPreview" class="relative mt-2 rounded-2xl overflow-hidden border border-[#B76E79]/25 bg-cover bg-center flex flex-col justify-between p-3" style="aspect-ratio: 16 / 9; max-height: 280px; background: linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%);">
+            <video id="cardArtPreviewVideo" class="absolute inset-0 w-full h-full object-cover pointer-events-none hidden" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>
             <div id="cardArtPreviewShade" class="absolute inset-0 pointer-events-none hidden" aria-hidden="true" style="background: linear-gradient(180deg, rgba(18,12,22,0.42) 0%, rgba(18,12,22,0.10) 36%, rgba(18,12,22,0.16) 58%, rgba(18,12,22,0.68) 100%);"></div>
             <div class="relative z-10 flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
@@ -928,7 +929,7 @@
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFFDF7] text-[#2D2430] border border-[#D4AF37]/40">🪙 50 MC</span>
             </div>
             <div class="relative z-10">
-              <p id="cardArtPreviewLabel" class="text-[11px] text-[#6B5E70] mb-1">일러스트 미리보기</p>
+              <p id="cardArtPreviewLabel" class="text-[11px] text-[#6B5E70] mb-1">일러스트·영상 미리보기</p>
               <p id="cardArtPreviewTitle" class="text-sm font-bold text-[#2D2430] keep-all">유진 대표의 오팔빛 연애·재회 1:1 리딩</p>
               <p id="cardArtPreviewLeader" class="text-[11px] text-[#6B5E70] mb-1">리더: 유진</p>
               <div class="w-full py-1.5 rounded-lg text-center text-[11px] font-bold bg-[#B76E79] text-white">1:1 타로 상담방 입장하기</div>
@@ -1507,13 +1508,111 @@
     // 방 안 배경 사진(arcana_default_bg_image)과 따로 보관한다.
     // 올린 그림은 로비의 상담방 카드에 꽉 차게 들어가고, 방 안 배경은 건드리지 않는다.
     const COUNSELOR_CARD_ART_KEY = 'arcana_counselor_card_art';
-    const CARD_ART_MAX_CHARS = 280000;     // 서버 저장 상한(글자 수)
-    const CARD_ART_TARGET_CHARS = 170000;  // 압축 목표(약 120KB)
-    const CARD_ART_RE = /^data:image\/(?:png|jpe?g|webp|gif|avif|bmp);base64,[A-Za-z0-9+/=]+$/;
-    // 로비 카드의 style 에 바로 들어가므로 그림 data URL 모양만 받는다.
-    // (따옴표·괄호 같은 글자로 HTML 을 끼워 넣지 못하게 막는다)
+    const CARD_ART_MAX_CHARS = 2500000;    // 서버 저장 상한(글자 수) — 작은 GIF·영상 data URL 폴백 포함
+    const CARD_ART_TARGET_CHARS = 170000;  // 정지 그림 압축 목표·작은 파일 폴백 한도(약 120KB)
+    const CARD_ART_MAX_FILE_BYTES = 15728640; // Storage 버킷 업로드 상한(15MB)
+    const CARD_ART_FALLBACK_BYTES = 127000;   // Storage 실패 시 data URL 로 폴백할 최대 원본 크기
+    const CARD_ART_BUCKET = 'card-art';
+    const CARD_ART_DATA_URL_RE = /^data:(?:image\/(?:png|jpeg|jpg|webp|gif|avif|bmp|svg\+xml|heic|heif)|video\/(?:mp4|webm|quicktime|x-m4v|ogg));base64,[A-Za-z0-9+/=]+$/;
+    const CARD_ART_STORAGE_URL_RE = /^https:\/\/bjtbsvzwlaycudlhtmmx\.supabase\.co\/storage\/v1\/object\/public\/card-art\/[A-Za-z0-9._/-]+$/;
+    const CARD_ART_MIME_TO_EXT = {
+      'image/jpeg': 'jpg', 'image/png': 'png', 'image/bmp': 'bmp',
+      'image/gif': 'gif', 'image/webp': 'webp', 'image/apng': 'apng', 'image/svg+xml': 'svg',
+      'image/avif': 'avif', 'image/heic': 'heic', 'image/heif': 'heif',
+      'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'video/x-m4v': 'm4v', 'video/ogg': 'ogg'
+    };
+    const CARD_ART_EXT_TO_MIME = {
+      jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', bmp: 'image/bmp',
+      gif: 'image/gif', webp: 'image/webp', apng: 'image/apng', svg: 'image/svg+xml',
+      avif: 'image/avif', heic: 'image/heic', heif: 'image/heif',
+      mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', m4v: 'video/x-m4v', ogg: 'video/ogg'
+    };
+    const CARD_ART_MIME_ALIASES = {
+      'image/jpg': 'image/jpeg', 'image/pjpeg': 'image/jpeg', 'image/x-png': 'image/png',
+      'image/x-ms-bmp': 'image/bmp', 'video/mov': 'video/quicktime',
+      'video/mpeg4': 'video/mp4', 'video/m4v': 'video/x-m4v'
+    };
+    const CARD_ART_PRESERVE_IMAGE_MIMES = ['image/gif', 'image/webp', 'image/apng', 'image/svg+xml', 'image/avif', 'image/heic', 'image/heif'];
+
+    // data URL 모양(길이 제한 없이) — canvas 로 구울 수 있는지 판단할 때도 쓴다.
+    function isCardArtDataUrlShape(value) {
+      return typeof value === 'string' && CARD_ART_DATA_URL_RE.test(value);
+    }
+
+    // 로비 카드의 style·video src 에 바로 들어가므로 허용한 모양만 받는다.
+    // (따옴표·꺾쇠·공백·상위 경로로 HTML 을 끼워 넣지 못하게 막는다)
     function isSafeCardArt(value) {
-      return typeof value === 'string' && value.length > 0 && value.length <= CARD_ART_MAX_CHARS && CARD_ART_RE.test(value);
+      if (typeof value !== 'string' || value.length === 0 || value.length > CARD_ART_MAX_CHARS) return false;
+      if (/[<>"'\s]/.test(value)) return false;
+      if (value.indexOf('..') !== -1) return false;
+      return isCardArtDataUrlShape(value) || CARD_ART_STORAGE_URL_RE.test(value);
+    }
+
+    // 값이 영상이면 true (영상 data URL 또는 .mp4/.webm/.mov/.m4v/.ogg 경로)
+    function isVideoCardArt(src) {
+      if (typeof src !== 'string' || !src) return false;
+      const s = src.trim().toLowerCase();
+      if (s.indexOf('data:') === 0) return s.indexOf('data:video/') === 0;
+      const path = s.split(/[?#]/)[0];
+      return /\.(mp4|webm|mov|m4v|ogg)$/.test(path);
+    }
+
+    // HTML 속성값 안전 이스케이프
+    function escapeAttr(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // 올린 파일의 종류를 알아낸다.
+    //  kind: 'static'(canvas 압축 가능) / 'animated'(GIF·WebP·SVG·HEIC 등 원본 보존) / 'video' / 'none'
+    function resolveCardArtFileInfo(file) {
+      const name = String((file && file.name) || '').toLowerCase();
+      const dot = name.lastIndexOf('.');
+      let ext = dot >= 0 ? name.slice(dot + 1) : '';
+      if (ext === 'jpeg') ext = 'jpg';
+      const rawType = String((file && file.type) || '').toLowerCase().split(';')[0].trim();
+      const type = CARD_ART_MIME_ALIASES[rawType] || rawType;
+      let mime = '';
+      if (CARD_ART_MIME_TO_EXT[type]) {
+        mime = type;
+      } else if (type && type !== 'application/octet-stream') {
+        return { kind: 'none', mime: type, ext: ext };
+      } else if (CARD_ART_EXT_TO_MIME[ext]) {
+        mime = CARD_ART_EXT_TO_MIME[ext];
+      }
+      if (!mime) return { kind: 'none', mime: type, ext: ext };
+      const finalExt = (CARD_ART_EXT_TO_MIME[ext] === mime) ? ext : CARD_ART_MIME_TO_EXT[mime];
+      let kind = 'static';
+      if (mime.indexOf('video/') === 0) kind = 'video';
+      else if (CARD_ART_PRESERVE_IMAGE_MIMES.indexOf(mime) !== -1) kind = 'animated';
+      return { kind: kind, mime: mime, ext: finalExt };
+    }
+
+    // 파일을 base64 data URL 로 읽는다.
+    function readFileAsDataUrl(file) {
+      return new Promise(function (resolve, reject) {
+        try {
+          const reader = new FileReader();
+          reader.onload = function () { resolve(String(reader.result || '')); };
+          reader.onerror = function () { reject(new Error('파일을 읽지 못했습니다.')); };
+          reader.readAsDataURL(file);
+        } catch (err) { reject(err); }
+      });
+    }
+
+    // 브라우저가 준 data URL 앞부분이 비어 있거나 다른 형식이면 파일 형식에 맞는 앞부분으로 바꾼다.
+    function normalizeCardArtDataUrl(raw, info) {
+      if (typeof raw !== 'string') return '';
+      const comma = raw.indexOf(',');
+      if (comma < 0 || !info || !info.mime) return raw;
+      const prefix = 'data:' + info.mime + ';base64,';
+      if (raw.indexOf(prefix) === 0) return raw;
+      if (raw.slice(0, comma).indexOf(';base64') !== -1) return prefix + raw.slice(comma + 1);
+      return raw;
     }
 
     // 예전에 이 브라우저에 저장된 체험 계정의 평문 비밀번호를 지우고 체험 표시를 붙인다.
@@ -4608,7 +4707,8 @@
           const cb = { a: '검정 카드', b: '아이보리 카드', c: '보라 카드' }[cfg.cardBack] || '';
           const bg = cfg.defaultBgImage ? '사진 배경' : ({ opal: '오팔 배경', lavender: '라벤더 배경', rose: '로즈 배경' }[cfg.defaultBg] || '');
           const sp = cfg.spreads.join('·') + '장';
-          summary.textContent = ' · ' + deckStyleLabel(this.deckStyle) + ' 덱 · ' + cb + ' · ' + sp + ' · ' + bg + (cfg.cardArt ? ' · 일러스트' : '');
+          const artLabel = cfg.cardArt ? (isVideoCardArt(cfg.cardArt) ? ' · 영상' : ' · 일러스트') : '';
+          summary.textContent = ' · ' + deckStyleLabel(this.deckStyle) + ' 덱 · ' + cb + ' · ' + sp + ' · ' + bg + artLabel;
         }
 
         // 기본 덱 버튼 표시를 지금 설정값에 맞춘다.
@@ -4668,28 +4768,50 @@
         this.updateCardArtPreview();
       },
 
-      // 로비 상담방 카드에 들어가는 일러스트 미리보기를 지금 설정에 맞춰 그린다.
+      // 로비 상담방 카드에 들어가는 일러스트·영상 미리보기를 지금 설정에 맞춰 그린다.
       updateCardArtPreview() {
         const art = isSafeCardArt(this.counselorCardArt) ? this.counselorCardArt : '';
+        const isVideo = !!art && isVideoCardArt(art);
         const box = document.getElementById('cardArtPreview');
         const shade = document.getElementById('cardArtPreviewShade');
+        const video = document.getElementById('cardArtPreviewVideo');
         const label = document.getElementById('cardArtPreviewLabel');
         const title = document.getElementById('cardArtPreviewTitle');
         const leader = document.getElementById('cardArtPreviewLeader');
         const status = document.getElementById('cardArtStatus');
         if (box) {
           if (art) {
-            box.style.backgroundImage = 'url(\'' + art + '\')';
-            box.style.backgroundSize = 'cover';
-            box.style.backgroundPosition = 'center';
+            if (isVideo) {
+              box.style.backgroundImage = 'none';
+              box.style.background = '#120c18';
+            } else {
+              box.style.backgroundImage = 'url(\'' + art + '\')';
+              box.style.backgroundSize = 'cover';
+              box.style.backgroundPosition = 'center';
+            }
           } else {
             box.style.backgroundImage = 'none';
             box.style.background = 'linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%)';
           }
         }
+        if (video) {
+          video.classList.toggle('hidden', !isVideo);
+          if (isVideo) {
+            if (video.src !== art) video.src = art;
+            video.muted = true;
+            try {
+              if (typeof video.play === 'function') {
+                const played = video.play();
+                if (played && typeof played.catch === 'function') played.catch(function () {});
+              }
+            } catch (err) {}
+          } else if (video.src) {
+            video.src = '';
+          }
+        }
         if (shade) shade.classList.toggle('hidden', !art);
         if (label) {
-          label.textContent = art ? '' : '일러스트 미리보기';
+          label.textContent = art ? '' : '일러스트·영상 미리보기';
           label.style.display = art ? 'none' : 'block';
         }
         if (title) {
@@ -4702,9 +4824,9 @@
           leader.classList.toggle('text-[#6B5E70]', !art);
         }
         if (status) {
-          status.textContent = art
-            ? '현재: 상담사 카드 일러스트가 로비 상담방 카드에 꽉 차게 보여요.'
-            : '아직 일러스트가 없어요. 기본 카드로 보여요.';
+          if (!art) status.textContent = '아직 일러스트·영상이 없어요. 기본 카드로 보여요.';
+          else if (isVideo) status.textContent = '현재: 상담사 카드 영상이 로비 상담방 카드에 자동 반복 재생돼요.';
+          else status.textContent = '현재: 상담사 카드 일러스트가 로비 상담방 카드에 꽉 차게 보여요.';
         }
       },
 
@@ -4750,8 +4872,11 @@
           // 기존 방 배경 사진처럼 흰 안개로 덮지 않고, 위·아래 어둠 그라데이션과
           // 반투명 정보 패널로 글씨가 또렷하게 읽히도록 한다.
           const hasCardArt = isSafeCardArt(room.cardArt);
+          const isVideoArt = hasCardArt && isVideoCardArt(room.cardArt);
           const bgCss = hasCardArt
-            ? 'background-image: url(\'' + room.cardArt + '\'); background-size: cover; background-position: center;'
+            ? (isVideoArt
+                ? 'background: #120c18;'
+                : 'background-image: url(\'' + room.cardArt + '\'); background-size: cover; background-position: center;')
             : (room.bgImage
               ? 'background-image: linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88)), url(\'' + room.bgImage + '\'); background-size: cover; background-position: center;'
               : 'background: ' + room.bgStyle + ';');
@@ -4776,6 +4901,11 @@
 
           const artShade = hasCardArt
             ? '<div class="absolute inset-0 pointer-events-none" aria-hidden="true" style="background: linear-gradient(180deg, rgba(16,10,22,0.44) 0%, rgba(16,10,22,0.08) 34%, rgba(16,10,22,0.12) 54%, rgba(16,10,22,0.72) 100%);"></div>'
+            : '';
+          // 영상은 카드 맨 뒤 레이어에 자동 반복 재생(autoplay loop muted playsinline)으로 깔고,
+          // 그 위에 어둠 그라데이션·배지·제목·리더·버튼이 또렷하게 올라오게 한다.
+          const artVideo = isVideoArt
+            ? '<video src="' + escapeAttr(room.cardArt) + '" autoplay loop muted playsinline preload="metadata" class="absolute inset-0 w-full h-full object-cover pointer-events-none" aria-hidden="true"></video>'
             : '';
           const cardCls = hasCardArt
             ? 'opal-glass rounded-3xl p-4 flex flex-col justify-between relative overflow-hidden card-art-card'
@@ -4802,6 +4932,7 @@
 
           return (
             '<div class="' + cardCls + '" style="' + cardStyle + '">' +
+              artVideo +
               artShade +
               topWrapOpen +
                 topRowHtml +
@@ -4866,8 +4997,10 @@
           } catch (err) { reject(err); }
         });
 
-        const raw = await readRaw();
-        if (!isSafeCardArt(raw)) {
+        const raw0 = await readRaw();
+        const info = resolveCardArtFileInfo(file);
+        const raw = normalizeCardArtDataUrl(raw0, info);
+        if (!isCardArtDataUrlShape(raw)) {
           throw new Error('그림 파일(사진·일러스트)만 올릴 수 있습니다.');
         }
 
@@ -4934,7 +5067,7 @@
         }
       },
 
-      // 🖼️ 상담사 카드 일러스트 올리기 (상담사·관리자 전용)
+      // 🖼️ 상담사 카드 일러스트·영상 올리기 (상담사·관리자 전용)
       async handleCardArtUpload(e) {
         const file = e && e.target && e.target.files ? e.target.files[0] : null;
         if (!file) return false;
@@ -4943,14 +5076,70 @@
           return false;
         }
         try {
-          const art = await this.compressCardArtImage(file);
+          const art = await this.prepareCardArtFile(file);
           const ok = await this.setCounselorCardArt(art, 'upload');
           return ok;
         } catch (err) {
-          this.toast('⚠ ' + (err && err.message ? err.message : '일러스트를 올리지 못했습니다.'));
+          this.toast('⚠ ' + (err && err.message ? err.message : '일러스트·영상을 올리지 못했습니다.'));
           return false;
         } finally {
           if (e && e.target) { try { e.target.value = ''; } catch (err) {} }
+        }
+      },
+
+      // 올린 파일을 카드 값으로 만든다.
+      //  · 정지 그림(JPG·PNG·BMP): canvas 로 가로 최대 720px 압축 (기존 그대로)
+      //  · 움직이는 그림(GIF·WebP·APNG·SVG·AVIF·HEIC)과 영상(MP4·WebM·MOV·M4V·OGG):
+      //    canvas 로 굽지 않고 원본 그대로 Supabase Storage(card-art)에 올려 공개 URL 을 얻는다.
+      //  · Storage 를 쓸 수 없거나 올리기가 실패하면 작은 파일만 data URL 로 폴백한다.
+      async prepareCardArtFile(file) {
+        const info = resolveCardArtFileInfo(file);
+        if (info.kind === 'none') {
+          throw new Error('그림 파일(사진·일러스트·GIF)이나 영상 파일(MP4·WebM·MOV)만 올릴 수 있습니다.');
+        }
+        if (Number(file && file.size) > CARD_ART_MAX_FILE_BYTES) {
+          throw new Error('파일이 너무 커요. 15MB 이하의 그림·영상만 올릴 수 있습니다.');
+        }
+        if (info.kind === 'static') {
+          return await this.compressCardArtImage(file);
+        }
+
+        const uploaded = await this.uploadCardArtToStorage(file, info);
+        if (uploaded) return uploaded;
+
+        // Storage 실패·오프라인: 작은 GIF·영상만 data URL 로 폴백한다.
+        const size = Number(file && file.size) || 0;
+        if (size === 0 || size <= CARD_ART_FALLBACK_BYTES) {
+          const raw = normalizeCardArtDataUrl(await readFileAsDataUrl(file), info);
+          if (raw.length <= CARD_ART_TARGET_CHARS && isSafeCardArt(raw)) return raw;
+        }
+        if (info.kind === 'video') {
+          throw new Error('영상을 서버에 올리지 못했어요. 인터넷 연결을 확인하거나 120KB 이하의 짧은 영상으로 올려 주세요.');
+        }
+        throw new Error('그림을 서버에 올리지 못했어요. 인터넷 연결을 확인하거나 120KB 이하의 작은 파일로 올려 주세요.');
+      },
+
+      // 움직이는 그림·영상 원본을 Supabase Storage card-art 버킷에 올리고 공개 URL 을 돌려준다.
+      // (올릴 수 없거나 실패하면 빈 문자열 — 호출한 곳에서 작은 data URL 폴백을 시도한다)
+      async uploadCardArtToStorage(file, info) {
+        if (!supabaseClient || !supabaseClient.storage || typeof supabaseClient.storage.from !== 'function') return '';
+        try {
+          const session = await ensureArcanaSession();
+          if (!session) return '';
+          const ext = (info && info.ext) || 'png';
+          const path = 'lobby/' + Date.now() + '-' + Math.random().toString(36).slice(2, 10) + '.' + ext;
+          const bucket = supabaseClient.storage.from(CARD_ART_BUCKET);
+          const up = await bucket.upload(path, file, {
+            upsert: false,
+            contentType: info.mime,
+            cacheControl: '31536000'
+          });
+          if (!up || up.error) return '';
+          const pub = bucket.getPublicUrl(path);
+          const url = pub && pub.data && pub.data.publicUrl ? String(pub.data.publicUrl) : '';
+          return isSafeCardArt(url) ? url : '';
+        } catch (err) {
+          return '';
         }
       },
 
@@ -4970,29 +5159,33 @@
           return false;
         }
         const value = isSafeCardArt(art) ? art : '';
+        const isVideo = !!value && isVideoCardArt(value);
         this.counselorCardArt = value;
         try {
+          // Storage URL 은 짧은 글자라 저장이 가볍고, 큰 data URL 은 용량 초과가 나도 앱이 멈추지 않게 try-catch 로 막는다.
           if (value) localStorage.setItem(COUNSELOR_CARD_ART_KEY, value);
           else localStorage.removeItem(COUNSELOR_CARD_ART_KEY);
         } catch (err) {}
         this.applyCounselorSettings();
 
         const res = await this.applyCardArtToOpenRooms(value);
+        const artWord = isVideo ? '상담사 카드 영상을' : '상담사 카드 일러스트를';
+        const artIcon = isVideo ? '🎬 ' : '🖼️ ';
         if (value) {
           if (res.updated > 0 && res.failed === 0) {
-            this.toast('🖼️ 상담사 카드 일러스트를 저장했습니다. 열려 있는 내 상담방 카드 ' + res.updated + '곳에 바로 반영됐어요.');
+            this.toast(artIcon + artWord + ' 저장했습니다. 열려 있는 내 상담방 카드 ' + res.updated + '곳에 바로 반영됐어요.');
           } else if (res.updated > 0 && res.failed > 0) {
-            this.toast('🖼️ 상담사 카드 일러스트를 저장했습니다. 일부 방은 서버 반영이 늦어질 수 있어요.');
+            this.toast(artIcon + artWord + ' 저장했습니다. 일부 방은 서버 반영이 늦어질 수 있어요.');
           } else {
-            this.toast('🖼️ 상담사 카드 일러스트를 저장했습니다. 새로 여는 상담방 카드에 들어가요.');
+            this.toast(artIcon + artWord + ' 저장했습니다. 새로 여는 상담방 카드에 들어가요.');
           }
         } else {
           if (res.updated > 0 && res.failed === 0) {
-            this.toast('상담사 카드 일러스트를 지우고 기본 카드로 되돌렸습니다.');
+            this.toast('상담사 카드 일러스트·영상을 지우고 기본 카드로 되돌렸습니다.');
           } else if (res.updated > 0 && res.failed > 0) {
-            this.toast('상담사 카드 일러스트를 지웠습니다. 일부 방은 서버 반영이 늦어질 수 있어요.');
+            this.toast('상담사 카드 일러스트·영상을 지웠습니다. 일부 방은 서버 반영이 늦어질 수 있어요.');
           } else {
-            this.toast('상담사 카드 일러스트를 지우고 기본 카드로 되돌렸습니다.');
+            this.toast('상담사 카드 일러스트·영상을 지우고 기본 카드로 되돌렸습니다.');
           }
         }
         return true;
