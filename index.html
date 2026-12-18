@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218121415" />
+  <meta name="arcana-build" content="20261218122017" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -957,6 +957,9 @@
           <button type="button" onclick="app.exitRoomWithConfirm()" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap bg-[#B76E79] text-white">
             🚪 퇴장
           </button>
+          <button id="roomKickClientBtn" type="button" onclick="app.kickClientFromRoom()" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap bg-[#2D2430] text-white">
+            🚪 내담자 내보내기
+          </button>
           <div class="min-w-0">
             <h2 id="currentRoomTitle" class="text-sm sm:text-base font-bold text-[#2D2430] truncate"></h2>
             <p id="currentRoomMeta" class="text-[11px] text-[#6B5E70]"></p>
@@ -1828,6 +1831,8 @@
     const LAST_ROOM_KEY = 'arcana.lastRoom';
     // 내담자 줄에 신청할 때 적은 닉네임. 상담사가 '상담하기'로 부른 사람인지 확인할 때 쓴다.
     const QUEUE_NICK_KEY = 'arcana.queueNickname';
+    // 마지막으로 처리한 [내담자 내보내기] 신호 시각. 같은 신호로 두 번 튕기지 않게 기억한다.
+    const KICK_TS_KEY = 'arcana.lastRoomKickTs';
 
     const app = {
       state: loadState(),
@@ -2689,6 +2694,9 @@
 
         if (fanSec) fanSec.classList.toggle('hidden', !isClient);
         if (deckBtn) deckBtn.classList.toggle('hidden', !isClient);
+        // [내담자 내보내기]는 상담사·관리자만 쓴다. 내담자 화면에서는 보이지 않는다.
+        const kickBtn = document.getElementById('roomKickClientBtn');
+        if (kickBtn) kickBtn.classList.toggle('hidden', isClient);
         // 스프레드 초기화 버튼은 내담자·상담사·관리자 모두에게 보인다.
         if (clearBtn) clearBtn.classList.remove('hidden');
         if (spreadCtrl) spreadCtrl.classList.toggle('hidden', isClient);
@@ -2774,7 +2782,8 @@
 
       // 내담자 줄 상태가 바뀌면 내담자 화면도 따라 움직인다.
       //  - 이름이 불렸으면(called) 그 상담사의 방으로 자동으로 안내한다.
-      //  - 상담이 끝났거나(done) 줄에서 빠졌으면 로비로 돌려보내고 다시는 들어가지 못하게 한다.
+      //  - 상담이 끝났거나(done) 줄에서 빠져도 내담자를 방 밖으로 내보내지 않는다.
+      //    상담사가 마무리 인사를 하고 [내담자 내보내기]를 눌렀을 때만 로비로 나간다.
       async syncClientRoomByQueue() {
         if (!this.isClientUser()) return;
         if (this._initializing) return;
@@ -2784,6 +2793,7 @@
         this._queueSyncBusy = true;
         try {
           const row = this.myCalledQueueRow();
+          // 줄에서 불린 사람은 상담방으로 안내한다.
           if (row) {
             if (this.currentRoomId) return;
             const targetRoomId = row.room_id || ((this.state.rooms || [])[0] || {}).id || '';
@@ -2792,14 +2802,94 @@
             if (this.currentRoomId) this.toast('상담사가 부르셨어요. 상담방으로 안내했습니다.');
             return;
           }
-          if (this.currentRoomId) {
-            await this.exitRoomToLobby(false);
-            this.toast('상담이 끝나 로비로 돌아왔어요. 줄에서 다시 신청할 수 있어요.');
-          }
+          // 방 안에 있는 내담자는 여기서 내보내지 않는다.
+          // (예전에는 상담이 끝난 뒤 20초 안에 자동으로 나갔다. 지금은 상담사가 내보낸다.)
         } catch (err) {
         } finally {
           this._queueSyncBusy = false;
         }
+      },
+
+      // 지금 이 방에서 상담 중인 내담자의 줄 행. (내보내기 대상)
+      //  - 상담 중(called)인 사람이 있으면 그 사람
+      //  - 이미 상담 완료(done)됐으면 이 방에서 가장 최근에 상담한 사람
+      activeClientQueueRow(roomId) {
+        const rows = Array.isArray(this.speakerQueue) ? this.speakerQueue : [];
+        const roomKey = String(roomId || '');
+        const inRoom = rows.filter(r => r && r.status !== 'waiting' && String(r.room_id || '') === roomKey);
+        if (!inRoom.length) return null;
+        const called = inRoom.find(r => r.status === 'called');
+        if (called) return called;
+        // 이미 상담 완료된 경우에는 줄에서 뒤에 선 사람을 고른다.
+        return inRoom.slice().sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))[inRoom.length - 1] || null;
+      },
+
+      // 상담사·관리자가 지금 방에 있는 내담자를 로비로 내보낸다.
+      //  1) 방 실시간 채널로 'room_kick' 을 즉시 보낸다. (내담자 기기가 바로 로비로 나간다)
+      //  2) 같은 신호를 방 채팅에도 한 줄 남긴다. (방송을 잠깐 놓친 기기도 동기화로 알아챈다)
+      //  3) 줄에 '상담 중(called)'으로 남아 있으면 '상담 완료'로 정리해 다시 들어오지 못하게 한다.
+      async kickClientFromRoom() {
+        // 내담자 기기에서는 절대 실행되지 않는다. (권한 검사)
+        if (this.isClientUser()) return;
+        const roomId = this.currentRoomId;
+        if (!roomId) {
+          this.toast('상담방 안에서만 내담자를 내보낼 수 있어요.');
+          return;
+        }
+        const row = this.activeClientQueueRow(roomId);
+        const nickname = row ? String(row.nickname || '').trim() : '';
+        const payload = {
+          roomId: String(roomId),
+          nickname: nickname,
+          ts: Date.now(),
+          by: this.staffNameInRoom()
+        };
+
+        if (this.chatChannel && supabaseClient) {
+          try {
+            await this.chatChannel.send({
+              type: 'broadcast',
+              event: 'room_kick',
+              payload: payload
+            });
+          } catch (err) {}
+        }
+
+        await this.pushChatMessage({
+          sender: '시스템',
+          senderRole: 'system',
+          msgType: 'room_kick',
+          text: '상담사가 상담을 마무리해 로비로 이동했습니다.',
+          time: this.formatNowTime(),
+          kick: payload
+        }, true);
+
+        if (row && row.status === 'called') {
+          this.setSpeakerStatus(row.id, 'done');
+        }
+        this.toast('내담자를 로비로 내보냈어요.');
+      },
+
+      // 내담자 기기가 받은 '내보내기' 신호를 처리한다.
+      // 내가 이 방에 있을 때만, 최근 신호일 때만 로비로 나간다. (지난 기록으로 다시 튕기지 않게)
+      handleRoomKick(payload) {
+        if (!this.isClientUser()) return;
+        if (!payload || !payload.roomId) return;
+        if (!this.currentRoomId || String(this.currentRoomId) !== String(payload.roomId)) return;
+        const mine = this.speakerMyNickname();
+        if (payload.nickname && mine && String(payload.nickname) !== mine) return;
+        const ts = Number(payload.ts || 0);
+        // 이름을 모르고 보낸 신호는 더 짧게만 인정한다. (다음 내담자를 잘못 내보내지 않게)
+        const windowMs = payload.nickname ? 120000 : 20000;
+        if (ts && Date.now() - ts > windowMs) return;
+        // 한 번 처리한 신호는 다시 처리하지 않는다. (기록·재입장으로 되살아나지 않게 기기에도 적어 둔다)
+        let appliedTs = this._lastRoomKickTs || 0;
+        try { appliedTs = Math.max(appliedTs, Number(localStorage.getItem(KICK_TS_KEY) || 0) || 0); } catch (err) {}
+        if (ts && appliedTs && ts <= appliedTs) return;
+        this._lastRoomKickTs = ts || Date.now();
+        try { localStorage.setItem(KICK_TS_KEY, String(this._lastRoomKickTs)); } catch (err) {}
+        this.exitRoomToLobby(false);
+        this.toast('상담사가 상담을 마무리해 로비로 이동했어요.');
       },
 
       roomIsCounseling(room) {
@@ -3697,8 +3787,8 @@
         this.pullSavedChatsOnly(room.id);
         this.pullSavedTableCast(room.id);
         this.renderChat();
-        this.subscribeChatRealtime(room.id);
         this.startRoomAutoSync();
+        this.subscribeChatRealtime(room.id);
         if (!silentEntry) {
           await this.pushChatMessage({
             sender: '시스템',
@@ -3999,6 +4089,8 @@
       },
 
       startRoomAutoSync() {
+        // 주의: stopRoomAutoSync는 방 실시간 채널까지 닫으므로 반드시
+        // subscribeChatRealtime보다 먼저 불러야 한다. (순서가 바뀌면 방송이 죽는다)
         this.stopRoomAutoSync();
         this.liveSyncTimer = setInterval(() => {
           if (!this.currentRoomId) return;
@@ -4027,9 +4119,23 @@
         const rawText = row.text || '';
         const msgType = row.msg_type || row.msgType || 'chat';
         let parsed = null;
+        let kick = null;
         if (msgType === 'table_cast' && rawText.startsWith('{')) {
           try {
             parsed = JSON.parse(rawText);
+          } catch (err) {}
+        }
+        // 내담자 내보내기 신호는 기계가 읽는 값이라 따로 풀어 낸다.
+        if (msgType === 'room_kick' && rawText.startsWith('{')) {
+          try {
+            const obj = JSON.parse(rawText);
+            kick = {
+              roomId: obj.roomId || '',
+              nickname: obj.nickname || '',
+              ts: Number(obj.ts || 0),
+              by: obj.by || ''
+            };
+            parsed = { noticeText: obj.noticeText || '' };
           } catch (err) {}
         }
         return {
@@ -4039,7 +4145,8 @@
           msgType,
           text: parsed ? (parsed.noticeText || '') : rawText,
           time: row.time_label || row.time || '방금 전',
-          tableSnap: parsed ? parsed.tableSnap : null
+          tableSnap: parsed ? parsed.tableSnap : null,
+          kick: kick
         };
       },
 
@@ -4048,6 +4155,16 @@
           return JSON.stringify({
             noticeText: item.text || '',
             tableSnap: item.tableSnap || this.makeTableSnapshot()
+          });
+        }
+        if (item.msgType === 'room_kick') {
+          const k = (item && item.kick) || {};
+          return JSON.stringify({
+            noticeText: item.text || '',
+            roomId: k.roomId || '',
+            nickname: k.nickname || '',
+            ts: k.ts || Date.now(),
+            by: k.by || ''
           });
         }
         return item.text;
@@ -4069,6 +4186,10 @@
                 this.applyWholeTableState(msg.payload);
               }
             })
+            .on('broadcast', { event: 'room_kick' }, (msg) => {
+              // 상담사가 [내담자 내보내기]를 누르면 이 신호로 바로 로비로 나간다.
+              if (msg && msg.payload) this.handleRoomKick(msg.payload);
+            })
             .on('broadcast', { event: 'question_delete' }, (msg) => {
               if (this.currentRoomId === roomId && msg && msg.payload && msg.payload.id) {
                 this.removeQuestionLocally(roomId, msg.payload.id);
@@ -4078,6 +4199,7 @@
               if (this.currentRoomId === roomId && msg && msg.payload) {
                 const incoming = msg.payload;
                 if (incoming.msgType === 'question' && this.isQuestionDeleted(roomId, incoming.id)) return;
+                if (incoming.msgType === 'room_kick') this.handleRoomKick(incoming.kick);
                 if (incoming.tableSnap) {
                   this.applyWholeTableState(incoming.tableSnap);
                 }
@@ -4101,6 +4223,7 @@
                 if (!payload.new) return;
                 const msg = this.parseStreamRowToMessage(payload.new);
                 if (msg.msgType === 'question' && this.isQuestionDeleted(roomId, msg.id)) return;
+                if (msg.msgType === 'room_kick') this.handleRoomKick(msg.kick);
                 if (msg.tableSnap && this.currentRoomId === roomId) {
                   this.applyWholeTableState(msg.tableSnap);
                 }
@@ -4175,6 +4298,14 @@
                   break;
                 }
               }
+              // 방 실시간 신호를 놓쳤더라도 서버 기록에 남은 내보내기 신호로 로비로 나간다.
+              for (let i = mergedArr.length - 1; i >= 0; i--) {
+                const m = mergedArr[i];
+                if (m && m.msgType === 'room_kick' && m.kick) {
+                  this.handleRoomKick(m.kick);
+                  break;
+                }
+              }
             }
           } catch (err) {}
         }
@@ -4197,7 +4328,8 @@
           msgType: msgObj.msgType || 'chat',
           text: msgObj.text,
           time: msgObj.time || this.formatNowTime(),
-          tableSnap: msgObj.tableSnap || null
+          tableSnap: msgObj.tableSnap || null,
+          kick: msgObj.kick || null
         };
 
         // 방금 이 기기에서 올린 질문은 서버 목록에 아직 반영되기 전(서버 응답 전)에

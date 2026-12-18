@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 내담자 상담방 직접 입장 차단 + 상담 상태 알림 전환 앱 로직 자체 점검
+# 내담자 상담방 직접 입장 차단 · 자동 퇴장 제거(상담사 [내담자 내보내기]) 앱 로직 자체 점검
 #   사용법: python3 supabase/테스트_내담자_입장차단_앱로직.py
 import json, re, sys, os
 import quickjs
@@ -150,6 +150,8 @@ function reset() {
   app._enterRoomBusy = false;
   app._queueSyncBusy = false;
   app._initializing = false;
+  app._lastRoomKickTs = 0;
+  app._lastTableTs = 0;
   // 실제 화면에서는 방 화면(#roomView)이 숨김 상태로 시작한다.
   document.getElementById('roomView').classList.add('hidden');
 }
@@ -198,6 +200,26 @@ function queueCalled(nickname, roomId, status) {
 }
 function queueRow(nickname, roomId, status) {
   return { id: 'q-' + nickname, nickname: nickname, status: status || 'called', created_at: '2026-12-18T01:00:00Z', counselor: '상담사', room_id: roomId === undefined ? 'room-on' : roomId };
+}
+// 상담사가 [내담자 내보내기]를 눌러 서버 방 기록에 남은 한 줄
+function kickChatRow(nickname, roomId, ts) {
+  var when = ts === undefined ? Date.now() : ts;
+  return {
+    id: 'kick-' + when,
+    room_id: roomId === undefined ? 'room-on' : roomId,
+    sender: '시스템',
+    sender_role: 'system',
+    msg_type: 'room_kick',
+    text: JSON.stringify({ noticeText: '상담사가 상담을 마무리해 로비로 이동했습니다.', roomId: roomId === undefined ? 'room-on' : roomId, nickname: nickname, ts: when, by: '상담사' }),
+    time_label: '방금 전',
+    created_at: new Date(when).toISOString()
+  };
+}
+function kickCalls() {
+  return fake.calls.filter(function (c) { return c.kind === 'broadcast' && c.payload && c.payload.event === 'room_kick'; });
+}
+function chatInserts() {
+  return fake.calls.filter(function (c) { return c.kind === 'insert' && c.table === 'room_chats'; });
 }
 """
 
@@ -461,7 +483,7 @@ app.refreshRoomsFromCloud(false).then(function () {
   });
 });
 """,
-    "상담 완료되면 로비로 돌아가고 다시 입장이 막힌다": r"""
+    "상담 완료돼도 내담자는 방에 머물고, 나갔다 다시 들어오면 막힌다": r"""
 reset();
 setupClient();
 lobbyRooms();
@@ -472,27 +494,35 @@ app.refreshRoomsFromCloud(false).then(function () {
 }).then(function () {
   return tick(30);
 }).then(function () {
-  var inRoom = app.currentRoomId;
-  localStorage.setItem('arcana.lastRoom', 'room-on');
+  globalThis.__inRoom = app.currentRoomId;
+  // 상담사가 [상담 완료]를 누른다. (예전에는 여기서 20초 안에 자동으로 내보내졌다)
   queueCalled('별빛', 'room-on', 'done');
-  return app.loadSpeakerQueue().then(function () {
-    return tick(30);
-  }).then(function () {
-    return app.enterRoom('room-on', true);
-  }).then(function () {
-    globalThis.__res = {
-      inRoom: inRoom,
-      currentRoomId: app.currentRoomId,
-      lobbyHidden: el('lobbyView').classList.contains('hidden'),
-      roomHidden: el('roomView').classList.contains('hidden'),
-      savedRoom: localStorage.getItem('arcana.lastRoom'),
-      logs: logs.slice()
-    };
-    globalThis.__done = true;
-  });
+  return app.loadSpeakerQueue().then(function () { return tick(30); });
+}).then(function () {
+  globalThis.__stayed = {
+    roomId: app.currentRoomId,
+    roomHidden: el('roomView').classList.contains('hidden'),
+    lobbyHidden: el('lobbyView').classList.contains('hidden'),
+    savedRoom: localStorage.getItem('arcana.lastRoom')
+  };
+  // 스스로 로비로 나간 뒤 다시 들어오려 하면 막힌다.
+  return app.exitRoomToLobby(false);
+}).then(function () {
+  return app.enterRoom('room-on', true);
+}).then(function () {
+  globalThis.__res = {
+    inRoom: globalThis.__inRoom,
+    stayed: globalThis.__stayed,
+    currentRoomId: app.currentRoomId,
+    lobbyHidden: el('lobbyView').classList.contains('hidden'),
+    roomHidden: el('roomView').classList.contains('hidden'),
+    savedRoom: localStorage.getItem('arcana.lastRoom'),
+    logs: logs.slice()
+  };
+  globalThis.__done = true;
 });
 """,
-    "줄에서 빠지면 로비로 돌아간다": r"""
+    "줄에서 빠져도 내담자는 방에 머문다": r"""
 reset();
 setupClient();
 lobbyRooms();
@@ -503,19 +533,286 @@ app.refreshRoomsFromCloud(false).then(function () {
 }).then(function () {
   return tick(30);
 }).then(function () {
-  var inRoom = app.currentRoomId;
+  globalThis.__inRoom = app.currentRoomId;
   fake.tableRows.speaker_queue = [];
-  return app.loadSpeakerQueue().then(function () {
-    return tick(30);
-  }).then(function () {
-    globalThis.__res = {
-      inRoom: inRoom,
-      currentRoomId: app.currentRoomId,
-      lobbyHidden: el('lobbyView').classList.contains('hidden'),
-      logs: logs.slice()
-    };
-    globalThis.__done = true;
+  return app.loadSpeakerQueue().then(function () { return tick(30); });
+}).then(function () {
+  globalThis.__res = {
+    inRoom: globalThis.__inRoom,
+    currentRoomId: app.currentRoomId,
+    roomHidden: el('roomView').classList.contains('hidden'),
+    lobbyHidden: el('lobbyView').classList.contains('hidden'),
+    savedRoom: localStorage.getItem('arcana.lastRoom'),
+    logs: logs.slice()
+  };
+  globalThis.__done = true;
+});
+""",
+    "상담사 화면에만 [내담자 내보내기] 버튼": r"""
+reset();
+setupCounselor();
+lobbyRooms();
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  return app.enterRoom('room-on', true);
+}).then(function () {
+  globalThis.__res = {
+    currentRoomId: app.currentRoomId,
+    kickHidden: el('roomKickClientBtn').classList.contains('hidden'),
+    roomHidden: el('roomView').classList.contains('hidden')
+  };
+  globalThis.__done = true;
+});
+""",
+    "관리자 화면에도 [내담자 내보내기] 버튼": r"""
+reset();
+setupAdmin();
+lobbyRooms();
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  return app.enterRoom('room-off', true);
+}).then(function () {
+  globalThis.__res = {
+    currentRoomId: app.currentRoomId,
+    kickHidden: el('roomKickClientBtn').classList.contains('hidden')
+  };
+  globalThis.__done = true;
+});
+""",
+    "내담자 화면에는 [내담자 내보내기] 버튼이 없다": r"""
+reset();
+setupClient();
+lobbyRooms();
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  queueCalled('별빛', 'room-on', 'called');
+  return app.enterRoom('room-on', false);
+}).then(function () {
+  globalThis.__res = {
+    currentRoomId: app.currentRoomId,
+    kickHidden: el('roomKickClientBtn').classList.contains('hidden')
+  };
+  globalThis.__done = true;
+});
+""",
+    "내담자 기기는 내보내기를 실행할 수 없다": r"""
+reset();
+setupClient();
+lobbyRooms();
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  queueCalled('별빛', 'room-on', 'called');
+  return app.enterRoom('room-on', false);
+}).then(function () {
+  globalThis.__inRoom = app.currentRoomId;
+  fake.calls.length = 0;
+  return app.kickClientFromRoom();
+}).then(function () {
+  return tick(10);
+}).then(function () {
+  globalThis.__res = {
+    inRoom: globalThis.__inRoom,
+    currentRoomId: app.currentRoomId,
+    broadcasts: kickCalls().length,
+    inserts: chatInserts().length,
+    logs: logs.slice()
+  };
+  globalThis.__done = true;
+});
+""",
+    "상담사가 내보내면 실시간 신호와 방 기록이 함께 나간다": r"""
+reset();
+setupCounselor();
+lobbyRooms();
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  return app.enterRoom('room-on', true);
+}).then(function () {
+  app.speakerQueue = [queueRow('별빛', 'room-on', 'called')];
+  fake.calls.length = 0;
+  return app.kickClientFromRoom();
+}).then(function () {
+  return tick(10);
+}).then(function () {
+  var bcast = kickCalls();
+  var ins = chatInserts();
+  var parsed = null;
+  if (ins.length && ins[0].rows && ins[0].rows[0]) {
+    try { parsed = JSON.parse(ins[0].rows[0].text); } catch (err) {}
+  }
+  globalThis.__res = {
+    broadcasts: bcast.length,
+    bcastRoom: bcast.length ? bcast[0].payload.payload.roomId : '',
+    bcastNick: bcast.length ? bcast[0].payload.payload.nickname : '',
+    bcastTs: bcast.length ? bcast[0].payload.payload.ts : 0,
+    inserts: ins.length,
+    insertType: ins.length ? ins[0].rows[0].msg_type : '',
+    insertRoom: ins.length ? ins[0].rows[0].room_id : '',
+    parsed: parsed,
+    logs: logs.slice()
+  };
+  globalThis.__done = true;
+});
+""",
+    "내담자 기기: 내보내기 신호를 받으면 바로 로비로": r"""
+reset();
+setupClient();
+lobbyRooms();
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  queueCalled('별빛', 'room-on', 'called');
+  return app.enterRoom('room-on', false);
+}).then(function () {
+  globalThis.__inRoom = app.currentRoomId;
+  app.handleRoomKick({ roomId: 'room-on', nickname: '별빛', ts: Date.now(), by: '상담사' });
+  return tick(40);
+}).then(function () {
+  globalThis.__res = {
+    inRoom: globalThis.__inRoom,
+    currentRoomId: app.currentRoomId,
+    roomHidden: el('roomView').classList.contains('hidden'),
+    lobbyHidden: el('lobbyView').classList.contains('hidden'),
+    savedRoom: localStorage.getItem('arcana.lastRoom'),
+    logs: logs.slice()
+  };
+  globalThis.__done = true;
+});
+""",
+    "내보낸 뒤 새로고침해도 다시 들어오지 못한다": r"""
+reset();
+setupClient();
+lobbyRooms();
+localStorage.setItem('arcana.lastRoom', 'room-on');
+queueCalled('별빛', 'room-on', 'done');
+globalThis.__done = false;
+app.init().then(function () {
+  globalThis.__res = {
+    currentRoomId: app.currentRoomId,
+    lobbyHidden: el('lobbyView').classList.contains('hidden'),
+    roomHidden: el('roomView').classList.contains('hidden'),
+    savedRoom: localStorage.getItem('arcana.lastRoom'),
+    hasCalled: null
+  };
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "다른 사람 이름의 내보내기 신호는 무시": r"""
+reset();
+setupClient();
+lobbyRooms();
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  queueCalled('별빛', 'room-on', 'called');
+  return app.enterRoom('room-on', false);
+}).then(function () {
+  globalThis.__inRoom = app.currentRoomId;
+  app.handleRoomKick({ roomId: 'room-on', nickname: '다른사람', ts: Date.now() });
+  return tick(30);
+}).then(function () {
+  globalThis.__res = {
+    inRoom: globalThis.__inRoom,
+    currentRoomId: app.currentRoomId,
+    roomHidden: el('roomView').classList.contains('hidden'),
+    logs: logs.slice()
+  };
+  globalThis.__done = true;
+});
+""",
+    "오래된 내보내기 신호는 무시": r"""
+reset();
+setupClient();
+lobbyRooms();
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  queueCalled('별빛', 'room-on', 'called');
+  return app.enterRoom('room-on', false);
+}).then(function () {
+  globalThis.__inRoom = app.currentRoomId;
+  app.handleRoomKick({ roomId: 'room-on', nickname: '별빛', ts: Date.now() - 600000 });
+  return tick(30);
+}).then(function () {
+  globalThis.__res = {
+    inRoom: globalThis.__inRoom,
+    currentRoomId: app.currentRoomId,
+    roomHidden: el('roomView').classList.contains('hidden')
+  };
+  globalThis.__done = true;
+});
+""",
+    "다른 방의 내보내기 신호는 무시": r"""
+reset();
+setupClient();
+lobbyRooms();
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  queueCalled('별빛', 'room-on', 'called');
+  return app.enterRoom('room-on', false);
+}).then(function () {
+  globalThis.__inRoom = app.currentRoomId;
+  app.handleRoomKick({ roomId: 'room-off', nickname: '별빛', ts: Date.now() });
+  return tick(30);
+}).then(function () {
+  globalThis.__res = {
+    inRoom: globalThis.__inRoom,
+    currentRoomId: app.currentRoomId,
+    roomHidden: el('roomView').classList.contains('hidden')
+  };
+  globalThis.__done = true;
+});
+""",
+    "같은 내보내기 신호로 두 번 튕기지 않는다": r"""
+reset();
+setupClient();
+lobbyRooms();
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  queueCalled('별빛', 'room-on', 'called');
+  return app.enterRoom('room-on', false);
+}).then(function () {
+  var ts = Date.now();
+  app.handleRoomKick({ roomId: 'room-on', nickname: '별빛', ts: ts });
+  return tick(20).then(function () {
+    // 같은 신호가 다시 와도(방송 + 기록 + 동기화) 기억해 둔 시각으로 걸러진다.
+    globalThis.__first = app.currentRoomId;
+    app.handleRoomKick({ roomId: 'room-on', nickname: '별빛', ts: ts });
+    return tick(20);
   });
+}).then(function () {
+  globalThis.__res = {
+    firstCurrentRoomId: globalThis.__first,
+    currentRoomId: app.currentRoomId,
+    stored: localStorage.getItem('arcana.lastRoomKickTs'),
+    logs: logs.slice()
+  };
+  globalThis.__done = true;
+});
+""",
+    "방송을 놓쳐도 서버 기록으로 로비에 나간다": r"""
+reset();
+setupClient();
+lobbyRooms();
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  queueCalled('별빛', 'room-on', 'called');
+  return app.enterRoom('room-on', false);
+}).then(function () {
+  globalThis.__inRoom = app.currentRoomId;
+  fake.tableRows.room_chats = [kickChatRow('별빛', 'room-on', Date.now())];
+  return app.loadRoomChatsFromCloud();
+}).then(function () {
+  return tick(40);
+}).then(function () {
+  globalThis.__res = {
+    inRoom: globalThis.__inRoom,
+    currentRoomId: app.currentRoomId,
+    roomHidden: el('roomView').classList.contains('hidden'),
+    savedRoom: localStorage.getItem('arcana.lastRoom'),
+    logs: logs.slice()
+  };
+  globalThis.__done = true;
 });
 """,
 }
@@ -653,6 +950,100 @@ checks.append(("새로고침해도 불린 내담자는 상담방으로 복귀한
                bool(o2) and not o2.get("error") and o2.get("currentRoomId") == "room-on"
                and o2.get("roomHidden") is False, o2))
 
+# ── 상담 완료 뒤 자동 퇴장 제거 · 상담사 [내담자 내보내기] ──────────────
+p1 = res["상담 완료돼도 내담자는 방에 머물고, 나갔다 다시 들어오면 막힌다"]
+checks.append(("상담 완료 전에는 내담자가 방에 들어가 있다",
+               bool(p1) and p1.get("inRoom") == "room-on", p1))
+checks.append(("[상담 완료] 뒤에도 내담자는 방에 그대로 머문다 (자동 퇴장 없음)",
+               bool(p1) and p1.get("stayed", {}).get("roomId") == "room-on"
+               and p1.get("stayed", {}).get("roomHidden") is False, p1))
+checks.append(("자동 퇴장 안내 문구가 사라졌다",
+               bool(p1) and not any("상담이 끝나 로비로 돌아왔어요" in x for x in p1.get("logs", [])),
+               p1.get("logs") if p1 else None))
+checks.append(("상담 완료 뒤 스스로 나갔다가 다시 들어오면 막힌다",
+               bool(p1) and p1.get("currentRoomId") is None and p1.get("roomHidden") is True
+               and p1.get("savedRoom") is None, p1))
+
+p2 = res["줄에서 빠져도 내담자는 방에 머문다"]
+checks.append(("줄에서 빠져도 내담자는 방에 머문다",
+               bool(p2) and p2.get("inRoom") == "room-on" and p2.get("currentRoomId") == "room-on"
+               and p2.get("roomHidden") is False, p2))
+
+p3 = res["상담사 화면에만 [내담자 내보내기] 버튼"]
+checks.append(("상담사 화면에는 [내담자 내보내기] 버튼이 보인다",
+               bool(p3) and p3.get("currentRoomId") == "room-on" and p3.get("kickHidden") is False, p3))
+
+p4 = res["관리자 화면에도 [내담자 내보내기] 버튼"]
+checks.append(("관리자 화면에도 [내담자 내보내기] 버튼이 보인다",
+               bool(p4) and p4.get("currentRoomId") == "room-off" and p4.get("kickHidden") is False, p4))
+
+p5 = res["내담자 화면에는 [내담자 내보내기] 버튼이 없다"]
+checks.append(("내담자 화면에서는 [내담자 내보내기] 버튼이 숨는다",
+               bool(p5) and p5.get("currentRoomId") == "room-on" and p5.get("kickHidden") is True, p5))
+
+p6 = res["내담자 기기는 내보내기를 실행할 수 없다"]
+checks.append(("내담자가 kickClientFromRoom을 불러도 방에 그대로 있다",
+               bool(p6) and p6.get("currentRoomId") == "room-on" and p6.get("inRoom") == "room-on", p6))
+checks.append(("내담자 기기에서는 내보내기 신호가 나가지 않는다",
+               bool(p6) and p6.get("broadcasts") == 0 and p6.get("inserts") == 0, p6))
+
+p7 = res["상담사가 내보내면 실시간 신호와 방 기록이 함께 나간다"]
+checks.append(("상담사가 내보내면 실시간 신호(room_kick)가 즉시 나간다",
+               bool(p7) and p7.get("broadcasts") == 1, p7))
+checks.append(("신호에는 방·닉네임·시각이 담긴다",
+               bool(p7) and p7.get("bcastRoom") == "room-on" and p7.get("bcastNick") == "별빛"
+               and (p7.get("bcastTs") or 0) > 0, p7))
+checks.append(("같은 신호를 방 기록에도 한 줄 남긴다",
+               bool(p7) and p7.get("inserts") >= 1 and p7.get("insertType") == "room_kick"
+               and p7.get("insertRoom") == "room-on", p7))
+checks.append(("방 기록에는 내담자 이름과 시각이 함께 저장된다",
+               bool(p7) and (p7.get("parsed") or {}).get("nickname") == "별빛"
+               and (p7.get("parsed") or {}).get("roomId") == "room-on"
+               and ((p7.get("parsed") or {}).get("ts") or 0) > 0, p7))
+checks.append(("상담사 화면에 '내담자를 로비로 내보냈어요' 안내가 뜬다",
+               bool(p7) and any("내담자를 로비로 내보냈어요" in x for x in p7.get("logs", [])),
+               p7.get("logs") if p7 else None))
+
+p8 = res["내담자 기기: 내보내기 신호를 받으면 바로 로비로"]
+checks.append(("내보내기 신호를 받은 내담자는 방에서 나간다",
+               bool(p8) and p8.get("inRoom") == "room-on" and p8.get("currentRoomId") is None, p8))
+checks.append(("내보낸 뒤 화면은 로비로 바뀐다",
+               bool(p8) and p8.get("roomHidden") is True and p8.get("lobbyHidden") is False, p8))
+checks.append(("내보낸 내담자 기기의 방 기억(arcana.lastRoom)이 지워진다",
+               bool(p8) and p8.get("savedRoom") is None, p8))
+checks.append(("내보낼 때 상담사가 마무리했다고 알려 준다",
+               bool(p8) and any("상담사가 상담을 마무리해 로비로 이동했어요" in x for x in p8.get("logs", [])),
+               p8.get("logs") if p8 else None))
+
+p9 = res["내보낸 뒤 새로고침해도 다시 들어오지 못한다"]
+checks.append(("내보낸 내담자는 새로고침해도 방으로 복귀하지 않는다",
+               bool(p9) and not p9.get("error") and p9.get("currentRoomId") is None
+               and p9.get("roomHidden") is True and p9.get("savedRoom") is None, p9))
+
+p10 = res["다른 사람 이름의 내보내기 신호는 무시"]
+checks.append(("다른 사람 이름의 내보내기 신호에는 방에 머문다",
+               bool(p10) and p10.get("currentRoomId") == "room-on" and p10.get("roomHidden") is False, p10))
+
+p11 = res["오래된 내보내기 신호는 무시"]
+checks.append(("오래된 내보내기 신호에는 방에 머문다",
+               bool(p11) and p11.get("currentRoomId") == "room-on", p11))
+
+p12 = res["다른 방의 내보내기 신호는 무시"]
+checks.append(("다른 방의 내보내기 신호에는 방에 머문다",
+               bool(p12) and p12.get("currentRoomId") == "room-on", p12))
+
+p13 = res["같은 내보내기 신호로 두 번 튕기지 않는다"]
+checks.append(("한 번 내보내면 처리한 시각을 기기에 적어 둔다",
+               bool(p13) and bool(p13.get("stored")) and p13.get("firstCurrentRoomId") is None, p13))
+checks.append(("같은 신호가 다시 와도 오류 없이 로비에 머문다",
+               bool(p13) and p13.get("currentRoomId") is None, p13))
+
+p14 = res["방송을 놓쳐도 서버 기록으로 로비에 나간다"]
+checks.append(("실시간 신호를 놓친 내담자도 서버 기록으로 로비로 나간다",
+               bool(p14) and p14.get("inRoom") == "room-on" and p14.get("currentRoomId") is None
+               and p14.get("roomHidden") is True, p14))
+checks.append(("기록으로 나갈 때도 방 기억을 지운다", bool(p14) and p14.get("savedRoom") is None, p14))
+
 # ── 코드 정적 점검 ────────────────────────────────────────────────
 checks.append(("notifyRoomStatus 함수가 앱에 있다", "notifyRoomStatus(roomId) {" in html))
 checks.append(("enterRoom 앞부분에 내담자 차단이 있다",
@@ -662,6 +1053,20 @@ checks.append(("줄 동기화 때 내담자 화면을 자동으로 맞춘다", "
 checks.append(("새로고침 복귀에도 내담자 차단이 있다", "const restoreAllowed = !this.isClientUser() || await this.hasCalledTicket(savedRoom);" in html))
 checks.append(("내담자 차단 시 방 기억(LAST_ROOM_KEY)을 지운다",
                html.count("localStorage.removeItem(LAST_ROOM_KEY)") >= 2))
+checks.append(("상담사·관리자 전용 [내담자 내보내기] 버튼이 있다",
+               'id="roomKickClientBtn"' in html and "app.kickClientFromRoom()" in html
+               and "🚪 내담자 내보내기" in html))
+checks.append(("내보내기 버튼은 내담자 화면에서 숨는다",
+               "kickBtn.classList.toggle('hidden', isClient)" in html))
+checks.append(("내보내기 기능에 내담자 권한 검사가 있다",
+               "async kickClientFromRoom() {" in html
+               and "if (this.isClientUser()) return;" in html[html.find("async kickClientFromRoom() {"):html.find("async kickClientFromRoom() {") + 400]))
+checks.append(("방 실시간 채널이 내보내기 신호(room_kick)를 듣는다",
+               ".on('broadcast', { event: 'room_kick' }" in html))
+checks.append(("방 기록 동기화도 내보내기 신호를 본다",
+               "m.msgType === 'room_kick'" in html))
+checks.append(("줄 동기화는 더 이상 내담자를 자동으로 내보내지 않는다",
+               "exitRoomToLobby" not in html[html.find("async syncClientRoomByQueue() {"):html.find("async syncClientRoomByQueue() {") + 1400]))
 
 fails = 0
 for name, ok, *rest in checks:
