@@ -219,6 +219,8 @@ function twoQuestions() {
 """
 
 SCENARIOS = {
+    # 2026-12-18: 내담자는 상담방에 직접 들어가지 않게 바뀌었다. (입장 버튼 → 상담 상태 알림)
+    # 그래서 방 안에서 일어나는 일(채팅·질문 복원·실시간 수신)은 상담사 화면으로 확인한다.
     "맨 아래에 있을 때 자동으로 맨 아래로": r"""
 reset();
 setupClientRoom();
@@ -416,9 +418,9 @@ app.deletePinnedQuestion(Q2).then(function () {
   globalThis.__done = true;
 });
 """,
-    "내담자 화면: 실시간 삭제 알림이 오면 고정 질문에서도 사라진다": r"""
+    "방 안: 실시간 삭제 알림이 오면 고정 질문에서도 사라진다": r"""
 reset();
-setupClientRoom();
+setupCounselorRoom();
 localStorage.setItem('arcana_room_chat_sync_v1_room-1', JSON.stringify(twoQuestions()));
 globalThis.__done = false;
 app.enterRoom('room-1', true).then(function () {
@@ -454,7 +456,7 @@ globalThis.__res = {
 """,
     "방 새로 입장(enterRoom): 최신 질문 복원·맨 아래 스크롤": r"""
 reset();
-setupClientRoom();
+setupCounselorRoom();
 localStorage.setItem('arcana_room_chat_sync_v1_room-1', JSON.stringify([
   { id: Q1, sender: '내담자', senderRole: 'client', msgType: 'question', text: '다시 입장해도 보여야 할 질문', time: '09:59' },
   { sender: '상담사', senderRole: 'counselor', msgType: 'chat', text: '환영합니다', time: '10:00' }
@@ -474,7 +476,7 @@ app.enterRoom('room-1', true).then(function () {
 """,
     "실시간 새 질문 수신(subscribeChatRealtime)": r"""
 reset();
-setupClientRoom();
+setupCounselorRoom();
 localStorage.setItem('arcana_room_chat_sync_v1_room-1', JSON.stringify([]));
 globalThis.__done = false;
 app.enterRoom('room-1', true).then(function () {
@@ -730,13 +732,14 @@ checks.append(("동기화가 서버에서 다시 불러와도 지운 질문은 �
                bool(h) and "두 번째 질문" not in h["afterSyncPinnedHtml"]
                and "두 번째 질문" not in h["chatTexts"] and h["afterSyncCount"] == "1개", h))
 
-i2 = res["내담자 화면: 실시간 삭제 알림이 오면 고정 질문에서도 사라진다"]
+i2 = res["방 안: 실시간 삭제 알림이 오면 고정 질문에서도 사라진다"]
 checks.append(("실시간 삭제 알림 핸들러가 등록된다", bool(i2) and i2["handlerReady"] is True, i2))
-checks.append(("내담자 화면에서도 지운 질문이 고정 패널에서 사라진다",
+checks.append(("방 안에서도 지운 질문이 고정 패널에서 사라진다",
                bool(i2) and "두 번째 질문" not in i2["pinnedHtml"] and "첫 번째 질문" in i2["pinnedHtml"]
                and i2["pinnedCount"] == "1개", i2))
-checks.append(("내담자 채팅 기록에서도 지운 질문이 사라진다", bool(i2) and "두 번째 질문" not in i2["chatHtml"], i2))
-checks.append(("삭제 알림을 받아도 내담자 화면에 지우기 버튼은 생기지 않는다", bool(i2) and i2["deleteBtnCount"] == 0, i2))
+checks.append(("채팅 기록에서도 지운 질문이 사라진다", bool(i2) and "두 번째 질문" not in i2["chatHtml"], i2))
+checks.append(("삭제 알림을 받아도 화면이 깨지지 않고 남은 질문만 보인다",
+               bool(i2) and i2["deleteBtnCount"] == 1, i2))
 
 j = res["저장된 채팅에서 질문 복원(pullSavedChatsOnly)"]
 checks.append(("저장된 채팅에서 질문 2개가 순서대로 복원", bool(j) and j["pinnedHidden"] is False
