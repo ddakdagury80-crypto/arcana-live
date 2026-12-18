@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218122017" />
+  <meta name="arcana-build" content="20261218122957" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2444,6 +2444,11 @@
 
       async setSpeakerStatus(id, status) {
         if (!supabaseClient || !id) return;
+        const rows = Array.isArray(this.speakerQueue) ? this.speakerQueue : [];
+        const targetRow = rows.find(r => r && String(r.id) === String(id)) || null;
+        const targetRoomId = status === 'called'
+          ? (this.currentRoomId || (targetRow && targetRow.room_id) || null)
+          : ((targetRow && targetRow.room_id) || this.currentRoomId || null);
         try {
           const patch = { status: status };
           if (status === 'called') {
@@ -2467,9 +2472,19 @@
             const { error } = await supabaseClient.from('speaker_queue').update(patch).eq('id', id);
             if (error) throw error;
           }
+          if (targetRow) targetRow.status = status;
           await this.loadSpeakerQueue();
         } catch (err) {
           window.alert('바꾸지 못했습니다: ' + (err && err.message ? err.message : err));
+          return;
+        }
+        // 방 상태를 실제 상담 상태에 맞춘다.
+        //  - [상담하기]: 즉시 '상담 중' + 60초 핑
+        //  - [상담 완료]: 이 방에 다른 상담 중 내담자가 없으면 '대기중' + 핑 정지
+        if (status === 'called') {
+          if (targetRoomId) await this.syncRoomStatusWithQueue(targetRoomId);
+        } else if (status === 'done') {
+          if (targetRoomId) await this.syncRoomStatusWithQueue(targetRoomId, id);
         }
       },
 
@@ -2711,8 +2726,20 @@
         }
       },
 
+      // 로컬 방 목록의 상태를 바로 바꾸고 로비 배지·상태 알림 버튼에 즉시 반영한다.
+      applyLocalRoomStatus(roomId, status) {
+        const room = (this.state.rooms || []).find(r => r.id === roomId);
+        if (!room) return;
+        room.status = status;
+        room.statusAt = status === 'counseling' ? new Date().toISOString() : '';
+        if (this.getCurrentUser()) this.renderLobby();
+      },
+
       async setRoomStatus(roomId, status) {
-        if (!supabaseClient || !roomId) return;
+        if (!roomId) return;
+        // 화면(로비 배지·상태 알림)에는 서버 응답을 기다리지 않고 바로 반영한다.
+        this.applyLocalRoomStatus(roomId, status);
+        if (!supabaseClient) return;
         // 이 기기에 방 주인 열쇠가 있으면 함께 보낸다. 서버는 열쇠가 맞거나 대표 관리자일 때만
         // 방 상태를 바꾼다. (내담자 기기·남의 기기에서는 조용히 거절된다)
         const ownerKey = getRoomOwnerKey(roomId) || null;
@@ -2725,9 +2752,45 @@
         } catch (err) {}
       },
 
+      // 그 방에 상담 중(called)인 내담자가 남아 있는지 본다.
+      // 방 번호가 없는 예전 줄은 지금 열고 있는 방의 내담자로 본다.
+      roomHasCalledClient(roomId, excludeId) {
+        const key = String(roomId || '');
+        if (!key) return false;
+        const rows = Array.isArray(this.speakerQueue) ? this.speakerQueue : [];
+        return rows.some(r => {
+          if (!r || r.status !== 'called') return false;
+          if (excludeId && String(r.id) === String(excludeId)) return false;
+          const rid = String(r.room_id || '');
+          if (rid) return rid === key;
+          return String(this.currentRoomId || '') === key;
+        });
+      },
+
+      // 방 상태를 실제 상담 상태에 맞춘다. 부른 내담자가 있으면 '상담 중'+60초 핑,
+      // 없으면 '대기중'으로 되돌리고 핑을 멈춘다.
+      async syncRoomStatusWithQueue(roomId, excludeId) {
+        const rid = roomId || this.currentRoomId;
+        if (!rid) return;
+        if (this.roomHasCalledClient(rid, excludeId)) {
+          await this.setRoomStatus(rid, 'counseling');
+          this.startRoomStatusPing(rid);
+        } else {
+          this.stopRoomStatusPing();
+          await this.setRoomStatus(rid, 'waiting');
+        }
+      },
+
       startRoomStatusPing(roomId) {
         this.stopRoomStatusPing();
-        this._roomStatusTimer = setInterval(() => this.setRoomStatus(roomId, 'counseling'), 60000);
+        this._roomStatusTimer = setInterval(() => {
+          // 부른 내담자가 없으면 '상담 중'으로 덮어쓰지 않고 핑을 멈춘다.
+          if (!this.roomHasCalledClient(roomId)) {
+            this.stopRoomStatusPing();
+            return;
+          }
+          this.setRoomStatus(roomId, 'counseling');
+        }, 60000);
       },
 
       stopRoomStatusPing() {
@@ -2865,7 +2928,10 @@
         }, true);
 
         if (row && row.status === 'called') {
-          this.setSpeakerStatus(row.id, 'done');
+          await this.setSpeakerStatus(row.id, 'done');
+        } else {
+          // 줄에 상담 중인 내담자가 남아 있지 않으면 방을 '대기중'으로 되돌리고 핑을 멈춘다.
+          await this.syncRoomStatusWithQueue(roomId);
         }
         this.toast('내담자를 로비로 내보냈어요.');
       },
@@ -3778,8 +3844,10 @@
           (user.role === 'counselor' || user.role === 'admin') &&
           ((room.hostId && room.hostId === user.id) || (room.hostName && room.hostName === user.name));
         if (staffInRoom) {
-          this.setRoomStatus(room.id, 'counseling');
-          this.startRoomStatusPing(room.id);
+          // 방에 들어오면 실제 상담 상태에 맞춘다. 부른 내담자가 있으면 '상담 중',
+          // 없으면 '대기중'으로 둔다. (예전에는 들어가기만 하면 무조건 '상담 중'이었다)
+          await this.loadSpeakerQueue();
+          await this.syncRoomStatusWithQueue(room.id);
         }
 
         this.resetLocalDeckOnly();

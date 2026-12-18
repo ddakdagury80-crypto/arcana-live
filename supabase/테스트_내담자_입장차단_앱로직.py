@@ -815,6 +815,172 @@ app.refreshRoomsFromCloud(false).then(function () {
   globalThis.__done = true;
 });
 """,
+    "상담사 방 입장: 부른 내담자가 없으면 방은 대기중": r"""
+reset();
+setupCounselor();
+lobbyRooms();
+fake.tableRows.speaker_queue = [];
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  fake.calls.length = 0;
+  return app.enterRoom('room-on', true);
+}).then(function () {
+  var room = app.state.rooms.find(function (r) { return r.id === 'room-on'; }) || {};
+  globalThis.__res = {
+    currentRoomId: app.currentRoomId,
+    roomStatus: room.status || '',
+    rpcStatuses: fake.calls.filter(function (c) { return c.kind === 'rpc' && c.name === 'arcana_set_room_status'; })
+      .map(function (c) { return c.args.p_status; }),
+    pingActive: app._roomStatusTimer != null,
+    html: gridHtml(),
+    logs: logs.slice()
+  };
+  globalThis.__done = true;
+});
+""",
+    "상담사가 [상담하기]를 누르면 방이 상담 중": r"""
+reset();
+setupCounselor();
+lobbyRooms();
+fake.tableRows.speaker_queue = [queueRow('별빛', null, 'waiting')];
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  return app.enterRoom('room-on', true);
+}).then(function () {
+  return app.loadSpeakerQueue();
+}).then(function () {
+  globalThis.__before = {
+    roomStatus: (app.state.rooms.find(function (r) { return r.id === 'room-on'; }) || {}).status || '',
+    pingActive: app._roomStatusTimer != null
+  };
+  fake.calls.length = 0;
+  // 서버 함수가 줄을 '부름(called)'으로 바꾸는 것을 흉내낸다.
+  fake.tableRows.speaker_queue = [queueRow('별빛', 'room-on', 'called')];
+  return app.callSpeaker('q-별빛');
+}).then(function () {
+  var room = app.state.rooms.find(function (r) { return r.id === 'room-on'; }) || {};
+  globalThis.__res = {
+    before: globalThis.__before,
+    currentRoomId: app.currentRoomId,
+    roomStatus: room.status || '',
+    rpcStatuses: fake.calls.filter(function (c) { return c.kind === 'rpc' && c.name === 'arcana_set_room_status'; })
+      .map(function (c) { return c.args.p_status; }),
+    pingActive: app._roomStatusTimer != null,
+    html: gridHtml(),
+    logs: logs.slice()
+  };
+  globalThis.__done = true;
+});
+""",
+    "[상담 완료]를 누르면 방이 바로 대기중으로 돌아간다": r"""
+reset();
+setupCounselor();
+lobbyRooms();
+fake.tableRows.speaker_queue = [queueRow('별빛', 'room-on', 'called')];
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  return app.enterRoom('room-on', true);
+}).then(function () {
+  return tick(10);
+}).then(function () {
+  globalThis.__before = {
+    roomStatus: (app.state.rooms.find(function (r) { return r.id === 'room-on'; }) || {}).status || '',
+    pingActive: app._roomStatusTimer != null
+  };
+  app.notifyRoomStatus('room-on');
+  fake.calls.length = 0;
+  // 서버 함수가 줄을 '상담 완료(done)'로 바꾸는 것을 흉내낸다.
+  fake.tableRows.speaker_queue = [queueRow('별빛', 'room-on', 'done')];
+  return app.setSpeakerStatus('q-별빛', 'done');
+}).then(function () {
+  app.notifyRoomStatus('room-on');
+  var room = app.state.rooms.find(function (r) { return r.id === 'room-on'; }) || {};
+  globalThis.__res = {
+    before: globalThis.__before,
+    roomStatus: room.status || '',
+    rpcStatuses: fake.calls.filter(function (c) { return c.kind === 'rpc' && c.name === 'arcana_set_room_status'; })
+      .map(function (c) { return c.args.p_status; }),
+    pingActive: app._roomStatusTimer != null,
+    html: gridHtml(),
+    logs: logs.slice()
+  };
+  globalThis.__done = true;
+});
+""",
+    "[내담자 내보내기]를 누르면 방이 바로 대기중으로 돌아간다": r"""
+reset();
+setupCounselor();
+lobbyRooms();
+fake.tableRows.speaker_queue = [queueRow('별빛', 'room-on', 'called')];
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  return app.enterRoom('room-on', true);
+}).then(function () {
+  globalThis.__before = {
+    roomStatus: (app.state.rooms.find(function (r) { return r.id === 'room-on'; }) || {}).status || '',
+    pingActive: app._roomStatusTimer != null
+  };
+  fake.calls.length = 0;
+  fake.tableRows.speaker_queue = [queueRow('별빛', 'room-on', 'done')];
+  return app.kickClientFromRoom();
+}).then(function () {
+  return tick(20);
+}).then(function () {
+  var room = app.state.rooms.find(function (r) { return r.id === 'room-on'; }) || {};
+  globalThis.__res = {
+    before: globalThis.__before,
+    roomStatus: room.status || '',
+    rpcStatuses: fake.calls.filter(function (c) { return c.kind === 'rpc' && c.name === 'arcana_set_room_status'; })
+      .map(function (c) { return c.args.p_status; }),
+    pingActive: app._roomStatusTimer != null,
+    html: gridHtml(),
+    logs: logs.slice()
+  };
+  globalThis.__done = true;
+});
+""",
+    "60초 핑은 부른 내담자가 없으면 상담 중으로 덮어쓰지 않는다": r"""
+reset();
+setupCounselor();
+lobbyRooms();
+fake.tableRows.speaker_queue = [];
+globalThis.__done = false;
+app.refreshRoomsFromCloud(false).then(function () {
+  return app.enterRoom('room-on', true);
+}).then(function () {
+  var origSetInterval = setInterval;
+  var captured = null;
+  setInterval = function (fn, ms) { captured = { fn: fn, ms: ms }; return 77; };
+  fake.calls.length = 0;
+  app.speakerQueue = [];
+  app.startRoomStatusPing('room-on');
+  var pingMs = captured ? captured.ms : 0;
+  var timerSet = app._roomStatusTimer;
+  if (captured) captured.fn();
+  var afterEmpty = {
+    timer: app._roomStatusTimer,
+    rpcStatuses: fake.calls.filter(function (c) { return c.kind === 'rpc' && c.name === 'arcana_set_room_status'; })
+      .map(function (c) { return c.args.p_status; })
+  };
+  // 부른 내담자가 생기면 핑이 다시 '상담 중'을 보낸다.
+  fake.calls.length = 0;
+  app.speakerQueue = [queueRow('별빛', 'room-on', 'called')];
+  if (captured) captured.fn();
+  var afterCalled = {
+    rpcStatuses: fake.calls.filter(function (c) { return c.kind === 'rpc' && c.name === 'arcana_set_room_status'; })
+      .map(function (c) { return c.args.p_status; })
+  };
+  app.stopRoomStatusPing();
+  setInterval = origSetInterval;
+  globalThis.__res = {
+    ms: pingMs,
+    timerSet: timerSet,
+    afterEmpty: afterEmpty,
+    afterCalled: afterCalled
+  };
+  globalThis.__done = true;
+});
+""",
 }
 
 ctx = quickjs.Context()
@@ -1044,6 +1210,71 @@ checks.append(("실시간 신호를 놓친 내담자도 서버 기록으로 로�
                and p14.get("roomHidden") is True, p14))
 checks.append(("기록으로 나갈 때도 방 기억을 지운다", bool(p14) and p14.get("savedRoom") is None, p14))
 
+# ── 방 상태를 실제 상담 상태와 맞춤 (입장·상담하기·상담 완료·내보내기) ──────
+q1 = res["상담사 방 입장: 부른 내담자가 없으면 방은 대기중"]
+checks.append(("상담사가 방에 들어가면 방 상태가 'waiting'이 된다",
+               bool(q1) and q1.get("currentRoomId") == "room-on" and q1.get("roomStatus") == "waiting", q1))
+checks.append(("방 입장 시 서버에는 'counseling'이 아니라 'waiting'만 보낸다",
+               bool(q1) and q1.get("rpcStatuses") == ["waiting"], q1))
+checks.append(("부른 내담자가 없으면 60초 핑도 켜지 않는다",
+               bool(q1) and q1.get("pingActive") is False, q1))
+checks.append(("로비 배지가 바로 '대기중'으로 바뀐다",
+               bool(q1) and "● 상담 중" not in q1.get("html", "") and "대기중" in q1.get("html", ""),
+               (q1 or {}).get("html", "")[:600]))
+
+q2 = res["상담사가 [상담하기]를 누르면 방이 상담 중"]
+checks.append(("[상담하기] 전에는 방이 대기중이다",
+               bool(q2) and q2.get("before", {}).get("roomStatus") == "waiting"
+               and q2.get("before", {}).get("pingActive") is False, q2))
+checks.append(("[상담하기]를 누르면 방 상태가 'counseling'이 된다",
+               bool(q2) and q2.get("roomStatus") == "counseling"
+               and "counseling" in q2.get("rpcStatuses", []), q2))
+checks.append(("[상담하기]를 누르면 60초 핑이 켜진다", bool(q2) and q2.get("pingActive") is True, q2))
+checks.append(("로비 배지가 바로 '● 상담 중'으로 바뀐다",
+               bool(q2) and "● 상담 중" in q2.get("html", ""), (q2 or {}).get("html", "")[:600]))
+
+q3 = res["[상담 완료]를 누르면 방이 바로 대기중으로 돌아간다"]
+checks.append(("[상담 완료] 전에는 방이 상담 중이고 핑이 켜져 있다",
+               bool(q3) and q3.get("before", {}).get("roomStatus") == "counseling"
+               and q3.get("before", {}).get("pingActive") is True, q3))
+checks.append(("[상담 완료]를 누르면 방 상태가 즉시 'waiting'이 된다",
+               bool(q3) and q3.get("roomStatus") == "waiting"
+               and "waiting" in q3.get("rpcStatuses", []), q3))
+checks.append(("[상담 완료]를 누르면 60초 핑이 멈춘다", bool(q3) and q3.get("pingActive") is False, q3))
+checks.append(("로비 배지가 '대기중'으로 바뀐다",
+               bool(q3) and "● 상담 중" not in q3.get("html", "") and "대기중" in q3.get("html", ""),
+               (q3 or {}).get("html", "")[:600]))
+checks.append(("[상담 완료] 전 상태 알림은 '상담 중' 안내다",
+               bool(q3) and any("현재 상담 중이에요" in x for x in q3.get("logs", [])),
+               (q3 or {}).get("logs")))
+checks.append(("[상담 완료] 뒤 상태 알림도 '대기 중' 문구로 바뀐다",
+               bool(q3) and any("현재 대기 중이에요" in x for x in q3.get("logs", [])),
+               (q3 or {}).get("logs")))
+
+q4 = res["[내담자 내보내기]를 누르면 방이 바로 대기중으로 돌아간다"]
+checks.append(("[내담자 내보내기] 전에는 방이 상담 중이고 핑이 켜져 있다",
+               bool(q4) and q4.get("before", {}).get("roomStatus") == "counseling"
+               and q4.get("before", {}).get("pingActive") is True, q4))
+checks.append(("[내담자 내보내기]를 누르면 방 상태가 즉시 'waiting'이 된다",
+               bool(q4) and q4.get("roomStatus") == "waiting"
+               and "waiting" in q4.get("rpcStatuses", []), q4))
+checks.append(("[내담자 내보내기]를 누르면 60초 핑이 멈춘다", bool(q4) and q4.get("pingActive") is False, q4))
+checks.append(("로비 배지가 '대기중'으로 바뀐다",
+               bool(q4) and "● 상담 중" not in q4.get("html", "") and "대기중" in q4.get("html", ""),
+               (q4 or {}).get("html", "")[:600]))
+checks.append(("내보내기 안내 문구는 그대로 뜬다",
+               bool(q4) and any("내담자를 로비로 내보냈어요" in x for x in q4.get("logs", [])),
+               (q4 or {}).get("logs")))
+
+q5 = res["60초 핑은 부른 내담자가 없으면 상담 중으로 덮어쓰지 않는다"]
+checks.append(("핑 주기는 60초(60000ms)다", bool(q5) and q5.get("ms") == 60000, q5))
+checks.append(("핑이 켜지면 타이머가 등록된다", bool(q5) and q5.get("timerSet") is not None, q5))
+checks.append(("부른 내담자가 없을 때 핑은 'counseling'을 보내지 않고 멈춘다",
+               bool(q5) and q5.get("afterEmpty", {}).get("rpcStatuses") == []
+               and q5.get("afterEmpty", {}).get("timer") is None, q5))
+checks.append(("부른 내담자가 있으면 핑이 'counseling'을 보낸다",
+               bool(q5) and "counseling" in q5.get("afterCalled", {}).get("rpcStatuses", []), q5))
+
 # ── 코드 정적 점검 ────────────────────────────────────────────────
 checks.append(("notifyRoomStatus 함수가 앱에 있다", "notifyRoomStatus(roomId) {" in html))
 checks.append(("enterRoom 앞부분에 내담자 차단이 있다",
@@ -1067,6 +1298,19 @@ checks.append(("방 기록 동기화도 내보내기 신호를 본다",
                "m.msgType === 'room_kick'" in html))
 checks.append(("줄 동기화는 더 이상 내담자를 자동으로 내보내지 않는다",
                "exitRoomToLobby" not in html[html.find("async syncClientRoomByQueue() {"):html.find("async syncClientRoomByQueue() {") + 1400]))
+checks.append(("방 입장 때 무조건 'counseling'으로 켜지 않고 상담 상태에 맞춘다",
+               "await this.loadSpeakerQueue();" in html[html.find("if (staffInRoom) {"):html.find("if (staffInRoom) {") + 500]
+               and "syncRoomStatusWithQueue(room.id)" in html[html.find("if (staffInRoom) {"):html.find("if (staffInRoom) {") + 500]))
+checks.append(("핑 콜백은 called 내담자가 없으면 덮어쓰지 않는다",
+               "if (!this.roomHasCalledClient(roomId)) {" in html[html.find("startRoomStatusPing(roomId) {"):html.find("startRoomStatusPing(roomId) {") + 500]))
+checks.append(("방 상태를 바꾸면 로컬 방 목록과 로비 화면도 바로 갱신한다",
+               "applyLocalRoomStatus(roomId, status);" in html and "this.renderLobby();" in html[html.find("applyLocalRoomStatus(roomId, status) {"):html.find("applyLocalRoomStatus(roomId, status) {") + 400]))
+checks.append(("[상담하기]는 즉시 '상담 중'+핑으로 맞춘다",
+               "if (targetRoomId) await this.syncRoomStatusWithQueue(targetRoomId);" in html))
+checks.append(("[상담 완료]는 다른 called 내담자가 없으면 '대기중'+핑 정지로 맞춘다",
+               "if (targetRoomId) await this.syncRoomStatusWithQueue(targetRoomId, id);" in html))
+checks.append(("[내담자 내보내기]도 방 상태를 상담 상태에 맞춘다",
+               "await this.syncRoomStatusWithQueue(roomId);" in html[html.find("async kickClientFromRoom() {"):html.find("async kickClientFromRoom() {") + 2600]))
 
 fails = 0
 for name, ok, *rest in checks:
