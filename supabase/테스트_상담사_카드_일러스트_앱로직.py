@@ -908,7 +908,7 @@ globalThis.__res = {
   escapeAttr: escapeAttr('"<&\'>') === '&quot;&lt;&amp;&#39;&gt;'
 };
 """,
-    "영상 Storage 업로드가 실패하면 작은 영상은 data URL 로 폴백하고 큰 영상·15MB 초과는 한국어로 안내한다": r"""
+    "영상 Storage 업로드가 실패하면 작은 영상은 data URL 로 폴백하고 큰 영상·50MB 초과는 한국어로 안내한다": r"""
 reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage(); fakeStorageState.fail = true;
 var smallMp4 = 'data:video/mp4;base64,AAAA';
 var bigMp4 = 'data:video/mp4;base64,' + 'A'.repeat(180000);
@@ -925,11 +925,37 @@ app.handleCardArtUpload({ target: { files: [mediaFile('small.mp4', 'video/mp4', 
   out.bigStoredUnchanged = localStorage.getItem('arcana_counselor_card_art') === smallMp4;
   out.bigToast = logs.slice();
   logs.length = 0;
-  return app.handleCardArtUpload({ target: { files: [mediaFile('huge.mp4', 'video/mp4', smallMp4, 16000000)] } });
+  return app.handleCardArtUpload({ target: { files: [mediaFile('huge.mp4', 'video/mp4', smallMp4, 52428801)] } });
 }).then(function (ok3) {
   out.hugeOk = ok3;
   out.hugeToast = logs.slice();
   out.hugeUploadNotCalled = fakeStorageLog.uploads.length === 2;
+  globalThis.__res = out;
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "50MB 이하 영상(16MB·정확히 50MB)은 Storage 업로드로 받고 50MB를 넘으면 올리지 않는다": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+var mp4Data = 'data:video/mp4;base64,AAAA';
+var out = {};
+globalThis.__done = false;
+app.handleCardArtUpload({ target: { files: [mediaFile('mid.mp4', 'video/mp4', mp4Data, 16 * 1024 * 1024)] } }).then(function (ok1) {
+  out.midOk = ok1;
+  out.midUploadCount = fakeStorageLog.uploads.length;
+  out.midGotUrl = String(localStorage.getItem('arcana_counselor_card_art') || '').indexOf('card-art/lobby/') !== -1;
+  return app.handleCardArtUpload({ target: { files: [mediaFile('edge.mp4', 'video/mp4', mp4Data, 52428800)] } });
+}).then(function (ok2) {
+  out.edgeOk = ok2;
+  out.edgeUploadCount = fakeStorageLog.uploads.length;
+  logs.length = 0;
+  return app.handleCardArtUpload({ target: { files: [mediaFile('over.mp4', 'video/mp4', mp4Data, 52428801)] } });
+}).then(function (ok3) {
+  out.overOk = ok3;
+  out.overUploadCount = fakeStorageLog.uploads.length;
+  out.overToast = logs.slice();
   globalThis.__res = out;
   globalThis.__done = true;
 }).catch(function (e) {
@@ -1202,15 +1228,23 @@ add("다른 호스트·다른 버킷·http·따옴표·꺾쇠·공백·상위 �
     and r["badDotDot"] is True and r["badJavascript"] is True and r["badHtml"] is True
     and r["badTooLong"] is True and r["escapeAttr"] is True, r)
 
-s = res["영상 Storage 업로드가 실패하면 작은 영상은 data URL 로 폴백하고 큰 영상·15MB 초과는 한국어로 안내한다"]
+s = res["영상 Storage 업로드가 실패하면 작은 영상은 data URL 로 폴백하고 큰 영상·50MB 초과는 한국어로 안내한다"]
 add("Storage 업로드가 실패하면 작은 영상은 data URL 로 폴백해 저장한다",
     s and s["smallOk"] is True and s["smallStored"] is True and s["uploadTried"] == 1, s)
 add("큰 영상은 저장하지 않고 한국어로 용량을 안내한다",
     s and s["bigOk"] is False and s["bigStoredUnchanged"] is True
     and any("영상" in t and "120KB" in t for t in s["bigToast"]), s)
-add("15MB 가 넘는 파일은 올리지 않고 15MB 안내를 띄운다",
+add("50MB 가 넘는 파일은 올리지 않고 50MB 안내를 띄운다",
     s and s["hugeOk"] is False and s["hugeUploadNotCalled"] is True
-    and any("15MB" in t for t in s["hugeToast"]), s)
+    and any("50MB" in t for t in s["hugeToast"]), s)
+
+u = res["50MB 이하 영상(16MB·정확히 50MB)은 Storage 업로드로 받고 50MB를 넘으면 올리지 않는다"]
+add("16MB 영상과 정확히 50MB 영상은 Storage 업로드로 받는다",
+    u and u["midOk"] is True and u["midUploadCount"] == 1 and u["midGotUrl"] is True
+    and u["edgeOk"] is True and u["edgeUploadCount"] == 2, u)
+add("50MB 를 1바이트라도 넘으면 올리지 않고 50MB 안내를 띄운다",
+    u and u["overOk"] is False and u["overUploadCount"] == 2
+    and any("50MB" in t for t in u["overToast"]), u)
 
 t = res["localStorage 용량 초과가 나도 앱이 멈추지 않고 카드 등록을 마친다"]
 add("localStorage 저장이 실패해도 카드 등록·서버 반영을 마치고 멈추지 않는다",
@@ -1250,7 +1284,7 @@ add("카드 값 검사가 Storage URL·GIF·SVG·HEIC·영상 data URL 을 받�
 add("정지 그림만 canvas 로 압축하고 GIF·WebP·SVG·HEIC·영상은 원본 보존·Storage 업로드로 간다",
     "if (info.kind === 'static')" in html and "return await this.compressCardArtImage(file);" in html
     and "CARD_ART_PRESERVE_IMAGE_MIMES" in html and "supabaseClient.storage.from(CARD_ART_BUCKET)" in html
-    and "card-art" in html and "15728640" in html)
+    and "card-art" in html and "52428800" in html and "15728640" not in html)
 add("기본으로 되돌리기(지우기) 버튼이 app.clearCardArt 를 부른다",
     'id="cardArtClearBtn"' in sec_html and 'onclick="app.clearCardArt()"' in sec_html
     and "기본으로 되돌리기(지우기)" in sec_html)
@@ -1313,7 +1347,7 @@ add("arcana_create_room 이 card_art 를 함께 저장하도록 갱신됐다",
 
 mig7_path = os.path.join(ROOT, 'supabase', 'migrations', '20261218000007_상담사_카드_영상_확장.sql')
 mig7 = open(mig7_path, encoding='utf-8').read() if os.path.isfile(mig7_path) else ''
-add("영상 확장 마이그레이션 파일이 있고 공개 버킷 card-art(15MB·image/*·video/*)를 만든다",
+add("영상 확장 마이그레이션 파일이 있고 공개 버킷 card-art(당시 15MB·image/*·video/*)를 만든다",
     'insert into storage.buckets' in mig7 and "'card-art', 'card-art', true" in mig7
     and '15728640' in mig7 and "array['image/*', 'video/*']" in mig7)
 add("card-art 버킷 업로드 정책이 로그인한 기기만 안전한 경로로 허용한다",
@@ -1331,6 +1365,17 @@ add("arcana_create_room·arcana_set_room_card_art 가 새 검사 함수를 쓰�
     and 'public.arcana_is_admin()' in mig7 and 'public.arcana_hash_key(p_owner_key)' in mig7
     and 'grant execute on function public.arcana_set_room_card_art(text, text, text) to anon, authenticated;' in mig7
     and "'reason', 'forbidden'" in mig7)
+
+mig8_path = os.path.join(ROOT, 'supabase', 'migrations', '20261218000008_상담사_카드_영상_50MB_확대.sql')
+mig8 = open(mig8_path, encoding='utf-8').read() if os.path.isfile(mig8_path) else ''
+add("용량 확대 마이그레이션 파일이 card-art 버킷 file_size_limit 을 50MB(52428800)로 올린다",
+    'insert into storage.buckets' in mig8 and "'card-art', 'card-art', true" in mig8
+    and '52428800' in mig8 and "array['image/*', 'video/*']" in mig8
+    and 'on conflict (id) do update' in mig8
+    and 'file_size_limit = excluded.file_size_limit' in mig8)
+add("앱 안내 문구·용량 초과 에러 메시지가 50MB 이하로 바뀌었고 15MB 문구는 남아 있지 않다",
+    "영상은 50MB 이하까지 올릴 수 있고" in html and "50MB 이하의 그림·영상만 올릴 수 있습니다." in html
+    and "15MB 이하" not in html and "15MB" not in html)
 
 fails = 0
 for name, ok, *rest in checks:

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261219071019" />
+  <meta name="arcana-build" content="20261219085253" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -923,7 +923,7 @@
 
         <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" id="cardArtSection">
           <p class="text-xs font-bold text-[#2D2430] mb-1">🖼️ 상담사 카드 일러스트·영상 (로비 상담방 카드)</p>
-          <p class="text-[11px] text-[#6B5E70] mb-2 keep-all">상담 상태를 볼 수 있는 로비 상담방 카드에 상담사 얼굴·일러스트·GIF·영상(MP4·WebM·MOV)을 꽉 차게 넣습니다. 그림은 JPG·PNG·WebP·SVG·HEIC·AVIF 등 모두, 영상은 15MB 이하까지 올릴 수 있고 자동으로 반복 재생돼요. 올리면 열려 있는 내 상담방 카드에 바로 반영돼요.</p>
+          <p class="text-[11px] text-[#6B5E70] mb-2 keep-all">상담 상태를 볼 수 있는 로비 상담방 카드에 상담사 얼굴·일러스트·GIF·영상(MP4·WebM·MOV)을 꽉 차게 넣습니다. 그림은 JPG·PNG·WebP·SVG·HEIC·AVIF 등 모두, 영상은 50MB 이하까지 올릴 수 있고 자동으로 반복 재생돼요. 올리면 열려 있는 내 상담방 카드에 바로 반영돼요.</p>
           <input id="cardArtFileInput" type="file" accept="image/*,video/*,.gif,.webp,.avif,.bmp,.svg,.heic,.heif,.mp4,.webm,.mov,.m4v" onchange="app.handleCardArtUpload(event)" class="block w-full text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
           <div class="flex items-center justify-between gap-2 mt-2">
             <span id="cardArtStatus" class="text-[11px] font-semibold text-[#6B5E70] keep-all">아직 일러스트·영상이 없어요. 기본 카드로 보여요.</span>
@@ -1521,7 +1521,7 @@
     const COUNSELOR_CARD_ART_KEY = 'arcana_counselor_card_art';
     const CARD_ART_MAX_CHARS = 2500000;    // 서버 저장 상한(글자 수) — 작은 GIF·영상 data URL 폴백 포함
     const CARD_ART_TARGET_CHARS = 170000;  // 정지 그림 압축 목표·작은 파일 폴백 한도(약 120KB)
-    const CARD_ART_MAX_FILE_BYTES = 15728640; // Storage 버킷 업로드 상한(15MB)
+    const CARD_ART_MAX_FILE_BYTES = 52428800; // Storage 버킷 업로드 상한(50MB)
     const CARD_ART_FALLBACK_BYTES = 127000;   // Storage 실패 시 data URL 로 폴백할 최대 원본 크기
     const CARD_ART_BUCKET = 'card-art';
     const CARD_ART_DATA_URL_RE = /^data:(?:image\/(?:png|jpeg|jpg|webp|gif|avif|bmp|svg\+xml|heic|heif)|video\/(?:mp4|webm|quicktime|x-m4v|ogg));base64,[A-Za-z0-9+/=]+$/;
@@ -5146,7 +5146,7 @@
           throw new Error('그림 파일(사진·일러스트·GIF)이나 영상 파일(MP4·WebM·MOV)만 올릴 수 있습니다.');
         }
         if (Number(file && file.size) > CARD_ART_MAX_FILE_BYTES) {
-          throw new Error('파일이 너무 커요. 15MB 이하의 그림·영상만 올릴 수 있습니다.');
+          throw new Error('파일이 너무 커요. 50MB 이하의 그림·영상만 올릴 수 있습니다.');
         }
         if (info.kind === 'static') {
           return await this.compressCardArtImage(file);
