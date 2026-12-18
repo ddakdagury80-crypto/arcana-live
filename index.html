@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261218091013" />
+  <meta name="arcana-build" content="20261218095601" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1586,6 +1586,168 @@
     const FULL_78_DECK = buildFull78Deck();
     const DECK_MAP_BY_ID = new Map(FULL_78_DECK.map(c => [c.id, c]));
 
+    // ── 고정 질문 맞춤 리딩용 주제 사전 ───────────────────────────────────
+    // 질문 문장에서 한국어 키워드를 찾아 주제를 고르고, 그 주제의 눈으로
+    // 각 자리(위치)와 카드의 정·역방향 뜻을 이어 구체적인 리딩을 만든다.
+    // 외부 유료 API 없이 앱 안에서 바로 만들고, 화면 문구는 모두 한국어다.
+    const READING_POSITION_ADVICE = {
+      '핵심 메시지': '질문의 방향을 이 한 장이 대표합니다.',
+      '과거': '이미 지나온 자리이므로 바꿀 수 없는 것과 배울 점을 나눠 보세요.',
+      '현재': '지금 바로 확인할 수 있는 현재의 상태입니다.',
+      '미래': '아직 정해지지 않은 흐름이므로 지금의 선택에 따라 달라질 수 있습니다.',
+      '장애물': '이 걸림돌을 피하기보다 무엇이 두려운지 먼저 이름 붙여 보세요.',
+      '조언': '이 카드가 말하는 태도를 오늘 한 가지 행동으로 옮겨 보세요.',
+      '주변 환경': '내가 바꿀 수 없는 조건은 받아들이고, 맞출 수 있는 조건은 활용하세요.',
+      '결과': '결과는 이 흐름이 그대로 이어질 때를 전제로 한 참고입니다.'
+    };
+
+    const READING_TOPICS = [
+      {
+        key: 'love',
+        label: '연애·속마음·재회',
+        keywords: ['연애', '사랑', '속마음', '재회', '남자친구', '여자친구', '남친', '여친', '썸', '짝사랑', '고백', '이별', '헤어', '결혼', '애인', '좋아하', '바람', '다시 만나', '다시 만날', '설레', '질투', '밀당', '연인', '호감', '어떻게 생각', '그 사람'],
+        lens: {
+          '핵심 메시지': '두 사람의 관계를 한 장으로 압축한 핵심',
+          '과거': '두 사람이 쌓아 온 감정의 바탕',
+          '현재': '지금 상대의 속마음과 관계의 온도',
+          '미래': '앞으로 두 사람 사이에 흐를 감정의 방향',
+          '장애물': '두 사람 사이를 막는 오해와 타이밍의 걸림돌',
+          '조언': '마음을 전하고 관계를 풀어 갈 태도',
+          '주변 환경': '주변 사람과 만남·연락을 둘러싼 여건',
+          '결과': '이 흐름이 이어질 때 두 사람이 도착할 자리'
+        },
+        uprightAdvice: '지금은 감정을 숨기기보다 솔직하게 표현할수록 관계가 가까워집니다.',
+        reversedAdvice: '겉으로 보이는 태도와 속마음이 다를 수 있으니 서두르지 말고 한 번 더 확인해 주세요.',
+        overall: '상대의 말 한마디보다 반복되는 연락과 행동의 리듬을 보세요. 기다림이 필요한 국면이라면 기한을 정해 두고 스스로를 지키는 것이 좋습니다.'
+      },
+      {
+        key: 'work',
+        label: '직장·이직·취업',
+        keywords: ['직장', '이직', '취업', '회사', '상사', '동료', '면접', '퇴사', '승진', '커리어', '업무', '야근', '연봉', '진급', '부서', '프로젝트', '사장님', '알바', '구직', '지원할', '재취업', '사직'],
+        lens: {
+          '핵심 메시지': '지금 일과 커리어에서 짚어야 할 핵심',
+          '과거': '지금 자리까지 쌓아 온 경력과 지난 업무 흐름',
+          '현재': '현재 직장에서의 처지와 일의 분위기',
+          '미래': '앞으로 일과 커리어가 움직일 방향',
+          '장애물': '일을 가로막는 조건과 사람 사이의 걸림돌',
+          '조언': '커리어를 움직이기 위한 현실적인 선택과 태도',
+          '주변 환경': '조직·시장·동료를 둘러싼 외부 여건',
+          '결과': '이 선택이 이어질 때 도착할 직장·커리어의 자리'
+        },
+        uprightAdvice: '준비해 둔 실력과 자료가 곧 힘이 됩니다. 기회가 보이면 먼저 손을 들어 보세요.',
+        reversedAdvice: '조건을 꼼꼼히 따져 보지 않으면 타이밍을 놓칠 수 있으니 계약·조건·사람을 차분히 확인하세요.',
+        overall: '이직·취업은 감정보다 조건표를 먼저 그려 보세요. 지금 자리에 남을 이유와 옮길 이유를 각각 세 줄씩 적어 비교하면 답이 선명해집니다.'
+      },
+      {
+        key: 'money',
+        label: '금전·사업',
+        keywords: ['금전', '재물', '사업', '투자', '수입', '월급', '대출', '빚', '매출', '장사', '창업', '부업', '경제', '재정', '수익', '지출', '보증', '정산', '목돈', '돈'],
+        lens: {
+          '핵심 메시지': '돈과 사업에서 지금 가장 먼저 짚을 핵심',
+          '과거': '지금 재정 상태를 만든 지난 흐름',
+          '현재': '현재 수입·지출과 사업의 형편',
+          '미래': '앞으로 돈과 사업이 움직일 방향',
+          '장애물': '재정을 압박하는 지출과 위험 요소',
+          '조언': '돈을 지키고 불리기 위한 현실적인 판단',
+          '주변 환경': '시장·거래처·계약을 둘러싼 외부 여건',
+          '결과': '이 흐름이 이어질 때의 재정·사업 결과'
+        },
+        uprightAdvice: '숫자로 확인되는 부분이 힘이 됩니다. 들어오는 돈과 나가는 돈을 먼저 정리해 보세요.',
+        reversedAdvice: '욕심이나 서두른 계약이 새는 구멍이 될 수 있으니 큰 지출·투자는 한 번 더 점검하세요.',
+        overall: '기대 수익보다 감당할 수 있는 손실을 먼저 정해 두세요. 문서와 조건을 확인하고, 급하게 권하는 사람일수록 천천히 판단하는 것이 안전합니다.'
+      },
+      {
+        key: 'study',
+        label: '학업·시험',
+        keywords: ['시험', '공부', '학교', '합격', '유학', '성적', '대학', '학업', '과제', '논문', '자격증', '수능', '재수', '편입', '진학', '강의', '학원', '입시', '학점'],
+        lens: {
+          '핵심 메시지': '학업과 시험에서 지금 가장 먼저 볼 핵심',
+          '과거': '지금까지 쌓아 온 공부의 바탕',
+          '현재': '현재 집중력과 학습 상태',
+          '미래': '앞으로 시험·학업이 흘러갈 방향',
+          '장애물': '공부를 가로막는 습관과 걱정',
+          '조언': '합격·성과를 위해 지금 실천할 방법',
+          '주변 환경': '학교·학원·주변 분위기와 조건',
+          '결과': '이 흐름이 이어질 때의 시험·학업 결과'
+        },
+        uprightAdvice: '해 온 만큼 드러나는 때입니다. 반복 학습과 마무리 정리가 성적을 받쳐 줍니다.',
+        reversedAdvice: '집중이 흐트러지거나 시험을 앞두고 마음이 급해질 수 있으니 계획을 작게 쪼개 하나씩 끝내세요.',
+        overall: '다른 사람의 속도보다 내가 끝낼 수 있는 분량을 기준으로 시간표를 짜세요. 틀린 문제를 다시 보는 시간이 가장 큰 점수가 됩니다.'
+      },
+      {
+        key: 'relation',
+        label: '대인관계',
+        keywords: ['친구', '가족', '부모', '엄마', '아빠', '형제', '자매', '동생', '언니', '오빠', '시댁', '선배', '후배', '인간관계', '갈등', '소문', '동창', '모임', '이웃', '동기', '시누이', '처가'],
+        lens: {
+          '핵심 메시지': '사람 사이의 관계에서 짚어야 할 핵심',
+          '과거': '그 사람과 쌓아 온 관계의 바탕',
+          '현재': '지금 그 사람과의 관계 상태와 감정',
+          '미래': '앞으로 두 사람 사이가 흘러갈 방향',
+          '장애물': '관계를 어긋나게 하는 말과 오해',
+          '조언': '관계를 풀거나 거리를 둘 때 필요한 태도',
+          '주변 환경': '다른 사람들의 시선과 주변 분위기',
+          '결과': '이 흐름이 이어질 때 관계가 도착할 자리'
+        },
+        uprightAdvice: '솔직하되 부드럽게 말하는 방식이 통합니다. 먼저 손을 내밀어 보세요.',
+        reversedAdvice: '말의 온도가 차가워지기 쉬우니 감정이 가라앉은 뒤에 대화를 꺼내는 것이 좋습니다.',
+        overall: '누가 맞고 틀리기보다 내가 어디까지 선을 그을지 정하는 것이 중요합니다. 그 사람의 말보다 그 사람이 나를 대하는 반복된 태도를 보세요.'
+      },
+      {
+        key: 'choice',
+        label: '선택·결정',
+        keywords: ['선택', '결정', '어떤', '할까', '해도 될까', '고민', '갈림길', '고를', '계속할', '접어야', '둘 중', '고르', '결단', '방향'],
+        lens: {
+          '핵심 메시지': '두 가지 길 앞에서 지금의 선택을 압축한 핵심',
+          '과거': '이 선택의 갈림길까지 오게 만든 지난 이유',
+          '현재': '지금 선택지를 놓고 흔들리는 마음의 상태',
+          '미래': '앞으로 결정이 가져올 흐름',
+          '장애물': '결정을 미루게 하는 두려움과 조건',
+          '조언': '선택을 내릴 때 기준으로 삼을 태도',
+          '주변 환경': '주변 사람과 상황이 주는 조건',
+          '결과': '선택을 이어 갔을 때 도착할 자리'
+        },
+        uprightAdvice: '이미 마음이 기울어 있는 쪽이 있을 것입니다. 그쪽을 택했을 때의 첫걸음을 구체적으로 그려 보세요.',
+        reversedAdvice: '정보가 부족하거나 남의 기대에 흔들릴 수 있으니 결정을 서두르지 말고 하루 더 두고 보세요.',
+        overall: '두 선택지를 각각 적고, 1년 뒤의 내가 후회할 쪽이 어느 쪽인지 물어보세요. 완벽한 선택보다 결정한 뒤 책임질 수 있는 쪽을 고르는 것이 좋습니다.'
+      },
+      {
+        key: 'health',
+        label: '건강',
+        keywords: ['건강', '아프', '병원', '수술', '치료', '다이어트', '스트레스', '우울', '불면', '컨디션', '운동', '회복', '증상', '잠이', '공황'],
+        lens: {
+          '핵심 메시지': '몸과 마음의 건강에서 지금 가장 먼저 볼 핵심',
+          '과거': '지금 몸과 마음 상태를 만든 지난 습관',
+          '현재': '현재 몸과 마음이 보내는 신호',
+          '미래': '앞으로 건강이 회복될 방향',
+          '장애물': '회복을 늦추는 생활 습관과 긴장',
+          '조언': '지금 시작할 수 있는 현실적인 돌봄',
+          '주변 환경': '일정·환경·주변 사람이 주는 영향',
+          '결과': '이 흐름이 이어질 때의 건강 상태'
+        },
+        uprightAdvice: '규칙적인 수면과 식사가 회복의 바탕이 됩니다. 몸이 보내는 신호를 무시하지 마세요.',
+        reversedAdvice: '피로를 참거나 증상을 넘기기 쉬우니 전문가와 상담하고 쉬어 가는 시간을 꼭 잡으세요.',
+        overall: '리딩은 참고이고, 증상이 이어지면 반드시 진료를 먼저 받으세요. 잠들기 전 화면을 끄고 호흡을 고르는 작은 습관부터 챙기면 좋습니다.'
+      },
+      {
+        key: 'general',
+        label: '일반 흐름',
+        keywords: [],
+        lens: {
+          '핵심 메시지': '질문의 핵심을 한 장으로 압축한 자리',
+          '과거': '지금으로 이어 온 바탕과 지난 흐름',
+          '현재': '지금 이 순간의 상황과 마음',
+          '미래': '앞으로 흘러갈 방향',
+          '장애물': '가로막는 원인과 걸림돌',
+          '조언': '지금 내담자에게 필요한 태도와 해법',
+          '주변 환경': '나를 둘러싼 여건과 다른 사람의 영향',
+          '결과': '이 흐름이 이어질 때의 결과'
+        },
+        uprightAdvice: '지금 방향을 잡고 움직이면 흐름이 순하게 이어집니다.',
+        reversedAdvice: '한 군데에서 조정이 필요한 국면이니 서두르지 말고 되짚어 볼 부분을 먼저 점검하세요.',
+        overall: '카드가 가리키는 가장 큰 흐름을 붙잡고, 지금 내가 바꿀 수 있는 일에 집중해 보세요.'
+      }
+    ];
+
     const STORAGE_KEY = 'arcana_live_state_v2026_11';
     const CHAT_SYNC_PREFIX = 'arcana_room_chat_sync_v1_';
     const TABLE_CAST_PREFIX = 'arcana_room_table_cast_v1_';
@@ -1678,6 +1840,7 @@
       speakerQueue: [],
       liveSyncTimer: null,
       _lastTableTs: 0,
+      _readingQuestionKey: null,
       dbStatusSummary: '확인 전',
       _ptrStartY: 0,
       _ptrPulling: false,
@@ -3452,6 +3615,8 @@
           panel.classList.add('hidden');
           if (listEl) listEl.innerHTML = '';
           this._lastPinnedHtml = '';
+          // 질문이 모두 지워지면 카드 리딩도 질문 없는 상태로 바로 돌린다.
+          this.renderOverallReading();
           return;
         }
 
@@ -3481,6 +3646,8 @@
           listEl.innerHTML = html;
         }
         panel.classList.remove('hidden');
+        // 고정 질문이 추가·삭제·동기화되면 카드가 이미 다 뽑힌 상태에서도 리딩을 즉시 맞춘다.
+        this.renderOverallReading();
       },
 
       escapeChatText(value) {
@@ -4177,16 +4344,73 @@
         }
       },
 
+      // ── 고정 질문 맞춤 카드 리딩 ───────────────────────────────────────
+      // 그 방에 살아 있는 고정 질문(msgType: 'question', 지운 것 제외) 목록.
+      getPinnedQuestionsForReading() {
+        const roomId = this.currentRoomId;
+        const list = this.state.chats[roomId] || [];
+        return list.filter(m =>
+          m && m.msgType === 'question' && String(m.text || '').trim() && !this.isQuestionDeleted(roomId, m.id)
+        );
+      },
+
+      questionReadingKey(q, idx) {
+        return (q && q.id) ? String(q.id) : ('q' + idx);
+      },
+
+      // 질문 문장에서 주제 키워드를 찾아 점수가 가장 높은 주제를 고른다.
+      // 맞는 키워드가 없으면 '일반 흐름'을 쓴다.
+      detectReadingTopic(text) {
+        const src = String(text || '');
+        let best = READING_TOPICS[READING_TOPICS.length - 1];
+        let bestScore = 0;
+        for (let i = 0; i < READING_TOPICS.length; i++) {
+          const topic = READING_TOPICS[i];
+          if (!topic.keywords || !topic.keywords.length) continue;
+          let score = 0;
+          for (let k = 0; k < topic.keywords.length; k++) {
+            const kw = topic.keywords[k];
+            if (kw && src.indexOf(kw) !== -1) score += kw.length;
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            best = topic;
+          }
+        }
+        return best;
+      },
+
+      cardMeaningForReading(card) {
+        const raw = String((card.isReversed ? card.reversedMeaning : card.uprightMeaning) || '');
+        const cut = raw.indexOf(': ');
+        let meaning = cut >= 0 ? raw.slice(cut + 2) : raw;
+        meaning = meaning.trim().replace(/\.$/, '');
+        return meaning;
+      },
+
+      selectReadingQuestion(key) {
+        this._readingQuestionKey = String(key == null ? '' : key);
+        this.renderOverallReading();
+      },
+
       renderOverallReading() {
         const panel = document.getElementById('overallReadingPanel');
         const body = document.getElementById('overallReadingBody');
         if (!panel || !body) return;
 
+        const setBody = (html, visible) => {
+          if (body._lastReadingHtml !== html) {
+            body._lastReadingHtml = html;
+            body.innerHTML = html;
+          }
+          if (visible) panel.classList.remove('hidden');
+          else panel.classList.add('hidden');
+        };
+
         const isStaff = !this.isClientUser();
         const full = this.spreadCount > 0 && this.drawnCards.length >= this.spreadCount;
         if (!isStaff || !full) {
-          panel.classList.add('hidden');
-          body.innerHTML = '';
+          setBody('', false);
           return;
         }
 
@@ -4196,16 +4420,6 @@
           5: ['현재 상황', '장애물', '조언', '주변 환경', '결과']
         }[this.spreadCount] || [];
         const titles = { 1: '원 카드 리딩', 3: '과거·현재·미래 스프레드', 5: '오각 스프레드' };
-
-        const rows = this.drawnCards.map((card, i) => {
-          const pos = positions[i] || (i + 1) + '번째 카드';
-          const dir = card.isReversed ? '역방향' : '정방향';
-          const key = String(card.keywords || '').split(' · ')[0];
-          return '<div class="flex gap-2 items-start text-[12px] leading-relaxed">' +
-            '<span class="shrink-0 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>' +
-            '<span class="text-[#2D2430]"><b>' + card.nameKo + '</b> <span class="text-[10px] font-semibold text-[#6B5E70]">' + dir + '</span>' +
-            (key ? ' — ' + key : '') + '</span></div>';
-        });
 
         const revCount = this.drawnCards.filter(c => c.isReversed).length;
         let flow;
@@ -4217,11 +4431,80 @@
           flow = '정방향과 역방향이 섞였습니다. 나아가는 힘은 있으나 한 군데에서 조정이 필요한 흐름입니다.';
         }
 
-        body.innerHTML =
-          '<p class="text-[11px] font-bold text-[#2D2430] mb-1">' + (titles[this.spreadCount] || '') + '</p>' +
-          rows.join('') +
-          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 text-[12px] leading-relaxed text-[#2D2430]">' + flow + '</div>';
-        panel.classList.remove('hidden');
+        const questions = this.getPinnedQuestionsForReading();
+
+        // 고정 질문이 아직 없을 때: 기존처럼 카드 요약 + 전체 흐름 + 안내 한 줄.
+        if (!questions.length) {
+          this._readingQuestionKey = null;
+          const rows = this.drawnCards.map((card, i) => {
+            const pos = positions[i] || (i + 1) + '번째 카드';
+            const dir = card.isReversed ? '역방향' : '정방향';
+            const key = String(card.keywords || '').split(' · ')[0];
+            return '<div class="flex gap-2 items-start text-[12px] leading-relaxed">' +
+              '<span class="shrink-0 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>' +
+              '<span class="text-[#2D2430]"><b>' + card.nameKo + '</b> <span class="text-[10px] font-semibold text-[#6B5E70]">' + dir + '</span>' +
+              (key ? ' — ' + key : '') + '</span></div>';
+          });
+          const html =
+            '<p class="text-[11px] font-bold text-[#2D2430] mb-1">' + (titles[this.spreadCount] || '') + '</p>' +
+            rows.join('') +
+            '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 text-[12px] leading-relaxed text-[#2D2430]">' + flow + '</div>' +
+            '<p class="mt-1.5 text-[11px] text-[#6B5E70]">고정된 질문이 등록되면 질문에 맞춘 리딩이 함께 표시됩니다.</p>';
+          setBody(html, true);
+          return;
+        }
+
+        // 고정 질문이 있을 때: 선택된 질문(기본 맨 앞 1번)을 기준으로 맞춤 리딩.
+        const keys = questions.map((q, i) => this.questionReadingKey(q, i));
+        let selIdx = keys.indexOf(String(this._readingQuestionKey == null ? '' : this._readingQuestionKey));
+        if (selIdx === -1) selIdx = 0;
+        this._readingQuestionKey = keys[selIdx];
+        const question = questions[selIdx];
+        const topic = this.detectReadingTopic(question.text);
+
+        let tabs = '';
+        if (questions.length > 1) {
+          tabs = '<div id="overallReadingQuestionTabs" class="flex flex-wrap items-center gap-1.5 mb-2">' +
+            '<span class="text-[10px] font-bold text-[#6B5E70]">질문 선택</span>' +
+            questions.map((q, i) => {
+              const active = i === selIdx;
+              const cls = active
+                ? 'px-2 py-0.5 rounded-lg text-[11px] font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]'
+                : 'px-2 py-0.5 rounded-lg text-[11px] font-bold border border-[#B76E79]/25 bg-white text-[#6B5E70]';
+              return '<button type="button" onclick="app.selectReadingQuestion(\'' + this.escapeChatText(keys[i]) + '\')" data-reading-question="' + (i + 1) + '" aria-pressed="' + (active ? 'true' : 'false') + '" class="' + cls + '">' + (i + 1) + '번</button>';
+            }).join('') +
+          '</div>';
+        }
+
+        const rows = this.drawnCards.map((card, i) => {
+          const pos = positions[i] || (i + 1) + '번째 카드';
+          const dir = card.isReversed ? '역방향' : '정방향';
+          const kw = this.escapeChatText(String(card.keywords || '').trim());
+          const lens = (topic.lens && topic.lens[pos]) || ('질문과 맞닿은 ' + pos + ' 자리');
+          const meaning = this.escapeChatText(this.cardMeaningForReading(card));
+          const dirLine = card.isReversed
+            ? '「' + kw + '」의 기운이 역방향으로 어긋나 있습니다.'
+            : '「' + kw + '」의 기운이 정방향으로 곧게 흐릅니다.';
+          const advice = ((READING_POSITION_ADVICE[pos] || '') + ' ' + (card.isReversed ? topic.reversedAdvice : topic.uprightAdvice)).trim();
+          return '<div class="flex gap-2 items-start text-[12px] leading-relaxed">' +
+            '<span class="shrink-0 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>' +
+            '<span class="text-[#2D2430]"><b>' + card.nameKo + '</b> <span class="text-[10px] font-semibold text-[#6B5E70]">' + dir + '</span>' +
+            '<span class="block mt-0.5 text-[11px] leading-relaxed text-[#4A3F4F]">' + this.escapeChatText(lens) + ' — ' + dirLine + ' ' + meaning + '.</span>' +
+            '<span class="block mt-0.5 text-[11px] leading-relaxed text-[#6B5E70]">' + this.escapeChatText(advice) + '</span>' +
+            '</span></div>';
+        }).join('');
+
+        const html =
+          tabs +
+          '<p class="text-[13px] font-bold text-[#2D2430] mb-0.5 keep-all">「' + this.escapeChatText(question.text) + '」에 대한 리딩</p>' +
+          '<p class="text-[11px] font-semibold text-[#964F5B] mb-2">질문 주제: ' + topic.label + ' · ' + (titles[this.spreadCount] || '') + '</p>' +
+          rows +
+          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 text-[12px] leading-relaxed text-[#2D2430]">' +
+            '<p class="text-[11px] font-bold text-[#964F5B] mb-1">✦ 질문 맞춤 종합 조언</p>' +
+            '<p>' + topic.overall + '</p>' +
+            '<p class="mt-1 text-[11px] text-[#6B5E70]">' + flow + '</p>' +
+          '</div>';
+        setBody(html, true);
       },
 
       renderBoard() {
