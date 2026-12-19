@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261219123206" />
+  <meta name="arcana-build" content="20261219123837" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1124,6 +1124,34 @@
 
     /* 스크롤바도 어두운 금빛으로 */
     body { scrollbar-color: rgba(216, 180, 106, 0.45) #101228; }
+
+    /* ── 좁은 화면(360px·320px): 상담방 상단 제목·덱 선택 줄·카드 보드 머리말이 잘리지 않게 줄바꿈 허용 ── */
+    @media (max-width: 639px) {
+      #activeRoomSurface > .flex.flex-wrap.items-center.justify-between.pb-3 > .flex.items-center.gap-2.min-w-0 {
+        flex-wrap: wrap;
+        width: 100%;
+      }
+      #activeRoomSurface > .flex.flex-wrap.items-center.justify-between.pb-3 > .flex.items-center.gap-2.min-w-0 > .min-w-0 {
+        flex: 1 1 100%;
+      }
+      #roomDeckStyleBar .inline-flex {
+        flex-wrap: wrap;
+        row-gap: 4px;
+        flex-shrink: 1;
+        min-width: 0;
+        max-width: 100%;
+      }
+      #counselorRoomCreator > div:first-child > span {
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .spread-mat-bright > div.flex.items-center.justify-between:first-child {
+        flex-wrap: wrap;
+        row-gap: 4px;
+      }
+      .spread-mat-bright > div.flex.items-center.justify-between:first-child > div { flex-wrap: wrap; }
+      .spread-mat-bright > div.flex.items-center.justify-between:first-child > div > span { white-space: nowrap; }
+    }
   </style>
 </head>
 <body>
