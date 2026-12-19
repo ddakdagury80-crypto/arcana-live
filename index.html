@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261219092001" />
+  <meta name="arcana-build" content="20261219093507" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -821,16 +821,16 @@
         <div id="settingsCatBubble" class="cat-bubble"></div>
       </div>
 
-      <div class="opal-glass rounded-2xl py-2 flex items-center justify-center gap-2 relative z-10 text-center" style="padding-left: 10px; padding-right: 10px;" style="background: linear-gradient(135deg, rgba(255,253,251,0.97), rgba(253,244,247,0.97));">
-        <div class="flex items-center justify-center gap-1.5 min-w-0">
-          <span class="text-[13px]">⚙</span>
-          <span class="text-xs font-bold text-[#2D2430] whitespace-nowrap">상담사 설정</span>
-          <span id="counselorSettingsSummary" class="text-[10.5px] font-semibold text-[#6B5E70] truncate"></span>
+      <div class="opal-glass rounded-2xl py-2 flex items-center justify-center gap-2 relative z-10 text-center min-w-0 overflow-hidden" style="padding-left: 10px; padding-right: 10px;" style="background: linear-gradient(135deg, rgba(255,253,251,0.97), rgba(253,244,247,0.97));">
+        <div class="flex items-center justify-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+          <span class="text-[13px] shrink-0">⚙</span>
+          <span class="text-xs font-bold text-[#2D2430] whitespace-nowrap shrink-0">상담사 설정</span>
+          <span id="counselorSettingsSummary" class="text-[10.5px] font-semibold text-[#6B5E70] truncate min-w-0 flex-1"></span>
         </div>
         <button type="button" onclick="app.toggleCounselorSettings()" id="counselorSettingsToggle" class="rose-gold-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0 whitespace-nowrap">방 꾸미기</button>
       </div>
 
-      <div id="counselorSettingsBody" class="hidden space-y-4">
+      <div id="counselorSettingsBody" class="hidden space-y-4 min-w-0">
         <div id="counselorSettlementCard" class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 hidden">
           <p class="text-xs font-bold text-[#2D2430] mb-2">💰 받은 코인 · 정산 예정금</p>
           <div class="flex items-center justify-between gap-2 mb-1">
@@ -903,53 +903,60 @@
           </div>
         </div>
 
-        <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 flex items-center justify-between gap-3">
-          <div>
+        <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 flex items-center justify-between gap-3 min-w-0">
+          <div class="min-w-0">
             <p class="text-xs font-bold text-[#2D2430]">카드 방향</p>
-            <p id="roomUprightHint" class="text-[11px] text-[#6B5E70]">현재: 정·역방향 모두 사용</p>
+            <p id="roomUprightHint" class="text-[11px] text-[#6B5E70] keep-all">현재: 정·역방향 모두 사용</p>
           </div>
-          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none shrink-0">
             <input id="roomUprightOnlyToggle" type="checkbox" onchange="app.updateUprightToggleLabel(); app.saveCounselorSettings();" class="w-4 h-4 accent-[#B76E79]" />
             <span class="text-xs font-bold text-[#964F5B] whitespace-nowrap">정방향만 보기</span>
           </label>
         </div>
 
-        <div>
+        <div class="min-w-0">
           <p class="text-xs font-bold text-[#2D2430] mb-1">상담방 배경</p>
           <p class="text-[11px] text-[#6B5E70] mb-2 keep-all">상담방 안 배경입니다. 사진·일러스트·GIF·영상(MP4·WebM·MOV)을 50MB 이하까지 올릴 수 있고, 움직이는 그림·영상은 자동으로 반복 재생돼요. 올리면 열려 있는 내 상담방 배경에도 바로 반영돼요.</p>
-          <input id="roomBgFileInput" type="file" accept="image/*,video/*,.gif,.webp,.avif,.bmp,.svg,.heic,.heif,.mp4,.webm,.mov,.m4v" onchange="app.handleRoomBgUpload(event)" class="block w-full text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
+          <input id="roomBgFileInput" type="file" accept="image/*,video/*,.gif,.webp,.avif,.bmp,.svg,.heic,.heif,.mp4,.webm,.mov,.m4v" onchange="app.handleRoomBgUpload(event)" class="block w-full max-w-full min-w-0 text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
+          <label class="mt-2 flex items-start gap-2 px-2.5 py-2 rounded-xl bg-white border border-[#B76E79]/25 cursor-pointer select-none max-w-full min-w-0">
+            <input id="syncRoomBgToCardArt" type="checkbox" checked onchange="app.saveRoomBgSyncPreference()" class="mt-0.5 w-4 h-4 accent-[#B76E79] shrink-0" />
+            <span class="text-[11px] font-bold text-[#2D2430] keep-all leading-snug min-w-0 break-words">로비 상담방 카드에도 함께 적용
+              <span class="block text-[10.5px] font-semibold text-[#6B5E70] mt-0.5 leading-snug">체크하면 방 배경으로 올린 그림·영상을 로비 상담방 카드에도 같이 넣어요.</span>
+            </span>
+          </label>
           <div class="grid grid-cols-3 gap-2 mt-2">
-            <button type="button" onclick="app.setDefaultRoomBg('opal')" data-bgpreset="opal" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">오팔</button>
-            <button type="button" onclick="app.setDefaultRoomBg('lavender')" data-bgpreset="lavender" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #F7F3FC, #FDFBF7, #EDE7FA);">라벤더</button>
-            <button type="button" onclick="app.setDefaultRoomBg('rose')" data-bgpreset="rose" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #FDF4F7, #FFFDF9, #FCE8EE);">로즈</button>
+            <button type="button" onclick="app.setDefaultRoomBg('opal')" data-bgpreset="opal" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] min-w-0" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">오팔</button>
+            <button type="button" onclick="app.setDefaultRoomBg('lavender')" data-bgpreset="lavender" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] min-w-0" style="background: linear-gradient(135deg, #F7F3FC, #FDFBF7, #EDE7FA);">라벤더</button>
+            <button type="button" onclick="app.setDefaultRoomBg('rose')" data-bgpreset="rose" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] min-w-0" style="background: linear-gradient(135deg, #FDF4F7, #FFFDF9, #FCE8EE);">로즈</button>
           </div>
+          <p class="text-[10.5px] text-[#6B5E70] mt-1.5 keep-all leading-snug">프리셋을 누르면 올린 방 배경을 지우고 기본 배경으로 되돌려요. 로비 상담방 카드 그림은 지워지지 않아요.</p>
           <div id="roomBgPreviewBox" class="relative h-24 mt-2 rounded-2xl border border-[#B76E79]/25 overflow-hidden flex items-center justify-center text-xs font-semibold text-[#6B5E70] bg-cover bg-center" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">
             <video id="roomBgPreviewVideo" class="absolute inset-0 w-full h-full object-cover pointer-events-none hidden" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>
             <span id="roomBgPreviewLabel" class="relative z-10 px-2 text-center keep-all">방 배경 미리보기</span>
           </div>
         </div>
 
-        <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" id="cardArtSection">
-          <p class="text-xs font-bold text-[#2D2430] mb-1">🖼️ 상담사 카드 일러스트·영상 (로비 상담방 카드)</p>
+        <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 min-w-0" id="cardArtSection">
+          <p class="text-xs font-bold text-[#2D2430] mb-1 keep-all break-words">🖼️ 상담사 카드 일러스트·영상 (로비 상담방 카드)</p>
           <p class="text-[11px] text-[#6B5E70] mb-2 keep-all">상담 상태를 볼 수 있는 로비 상담방 카드에 상담사 얼굴·일러스트·GIF·영상(MP4·WebM·MOV)을 꽉 차게 넣습니다. 그림은 JPG·PNG·WebP·SVG·HEIC·AVIF 등 모두, 영상은 50MB 이하까지 올릴 수 있고 자동으로 반복 재생돼요. 올리면 열려 있는 내 상담방 카드에 바로 반영돼요.</p>
-          <input id="cardArtFileInput" type="file" accept="image/*,video/*,.gif,.webp,.avif,.bmp,.svg,.heic,.heif,.mp4,.webm,.mov,.m4v" onchange="app.handleCardArtUpload(event)" class="block w-full text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
-          <div class="flex items-center justify-between gap-2 mt-2">
-            <span id="cardArtStatus" class="text-[11px] font-semibold text-[#6B5E70] keep-all">아직 일러스트·영상이 없어요. 기본 카드로 보여요.</span>
+          <input id="cardArtFileInput" type="file" accept="image/*,video/*,.gif,.webp,.avif,.bmp,.svg,.heic,.heif,.mp4,.webm,.mov,.m4v" onchange="app.handleCardArtUpload(event)" class="block w-full max-w-full min-w-0 text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2 min-w-0">
+            <span id="cardArtStatus" class="text-[11px] font-semibold text-[#6B5E70] keep-all min-w-0 flex-1">아직 일러스트·영상이 없어요. 기본 카드로 보여요.</span>
             <button type="button" id="cardArtClearBtn" onclick="app.clearCardArt()" class="soft-pill-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-[#964F5B] whitespace-nowrap shrink-0">기본으로 되돌리기(지우기)</button>
           </div>
           <div id="cardArtPreview" class="relative mt-2 rounded-2xl overflow-hidden border border-[#B76E79]/25 bg-cover bg-center flex flex-col justify-between p-3" style="aspect-ratio: 16 / 9; max-height: 280px; background: linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%);">
             <video id="cardArtPreviewVideo" class="absolute inset-0 w-full h-full object-cover pointer-events-none hidden" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>
             <div id="cardArtPreviewShade" class="absolute inset-0 pointer-events-none hidden" aria-hidden="true" style="background: linear-gradient(180deg, rgba(18,12,22,0.34) 0%, rgba(18,12,22,0) 22%, rgba(18,12,22,0) 66%, rgba(18,12,22,0.62) 100%);"></div>
-            <div class="relative z-10 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-[#964F5B] border border-[#B76E79]/25">연애·재회</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-300">● 상담 중</span>
+            <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-[#964F5B] border border-[#B76E79]/25 whitespace-nowrap">연애·재회</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-300 whitespace-nowrap">● 상담 중</span>
               </div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFFDF7] text-[#2D2430] border border-[#D4AF37]/40">🪙 50 MC</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFFDF7] text-[#2D2430] border border-[#D4AF37]/40 whitespace-nowrap">🪙 50 MC</span>
             </div>
-            <div class="relative z-10">
+            <div class="relative z-10 min-w-0">
               <p id="cardArtPreviewLabel" class="text-[11px] text-[#6B5E70] mb-1">일러스트·영상 미리보기</p>
-              <p id="cardArtPreviewTitle" class="text-sm font-bold text-[#2D2430] keep-all">유진 대표의 오팔빛 연애·재회 1:1 리딩</p>
+              <p id="cardArtPreviewTitle" class="text-sm font-bold text-[#2D2430] keep-all break-words">유진 대표의 오팔빛 연애·재회 1:1 리딩</p>
               <p id="cardArtPreviewLeader" class="text-[11px] text-[#6B5E70] mb-1">리더: 유진</p>
               <div class="w-full py-1.5 rounded-lg text-center text-[11px] font-bold bg-[#B76E79] text-white">1:1 타로 상담방 입장하기</div>
             </div>
@@ -1544,6 +1551,8 @@
     // 방 안 배경 사진(arcana_default_bg_image)과 따로 보관한다.
     // 올린 그림은 로비의 상담방 카드에 꽉 차게 들어가고, 방 안 배경은 건드리지 않는다.
     const COUNSELOR_CARD_ART_KEY = 'arcana_counselor_card_art';
+    // 방 배경 사진을 올릴 때 로비 상담방 카드(card_art)에도 함께 넣을지 기억한다. (기본 ON)
+    const ROOM_BG_SYNC_TO_CARD_KEY = 'arcana_sync_room_bg_to_card_art';
     const CARD_ART_MAX_CHARS = 2500000;    // 서버 저장 상한(글자 수) — 작은 GIF·영상 data URL 폴백 포함
     const CARD_ART_TARGET_CHARS = 170000;  // 정지 그림 압축 목표·작은 파일 폴백 한도(약 120KB)
     const CARD_ART_MAX_FILE_BYTES = 52428800; // Storage 버킷 업로드 상한(50MB)
@@ -2999,7 +3008,11 @@
       _ptrReady: false,
 
       save() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        } catch (err) {
+          // 저장 공간이 꽉 차도 화면 동작이 멈추지 않게 넘긴다.
+        }
       },
 
       setDbStatus(msg) {
@@ -4743,9 +4756,24 @@
             } catch (err) { return ''; }
           })(),
           uprightOnly: localStorage.getItem('arcana_upright_only') === '1',
+          syncRoomBgToCardArt: (function () {
+            try { return localStorage.getItem(ROOM_BG_SYNC_TO_CARD_KEY) !== '0'; } catch (err) { return true; }
+          })(),
           deck: normalizeDeckStyle(localStorage.getItem('arcana_deck_style')),
           spreads
         };
+      },
+
+      // 방 배경 사진을 올릴 때 로비 상담방 카드에도 함께 적용할지 (기본 ON)
+      shouldSyncRoomBgToCardArt() {
+        try { return localStorage.getItem(ROOM_BG_SYNC_TO_CARD_KEY) !== '0'; } catch (err) { return true; }
+      },
+
+      saveRoomBgSyncPreference() {
+        const box = document.getElementById('syncRoomBgToCardArt');
+        try {
+          localStorage.setItem(ROOM_BG_SYNC_TO_CARD_KEY, box && box.checked === false ? '0' : '1');
+        } catch (err) {}
       },
 
       saveCounselorSettings() {
@@ -4840,13 +4868,27 @@
         }
       },
 
-      setDefaultRoomBg(preset) {
-        localStorage.setItem('arcana_default_bg', preset);
-        localStorage.removeItem('arcana_default_bg_image');
+      // 방 배경을 프리셋으로 되돌린다.
+      //  · 열려 있는 내 상담방의 bg_image 도 빈 값으로 되돌린다. (기본 배경 프리셋으로 보임)
+      //  · 로비 상담방 카드(card_art)는 함께 지우지 않는다. (따로 올린 그림이 남는다)
+      async setDefaultRoomBg(preset) {
+        try { localStorage.setItem('arcana_default_bg', preset); } catch (err) {}
+        try { localStorage.removeItem('arcana_default_bg_image'); } catch (err) {}
         this.selectedBgImage = '';
         this.selectRoomPreset(preset);
         this.applyCounselorSettings();
-        this.toast('상담방 기본 배경을 저장했습니다.');
+        let res = { updated: 0, failed: 0 };
+        if (!this.isClientUser()) {
+          res = await this.applyBgImageToOpenRooms('');
+        }
+        if (res.updated > 0 && res.failed === 0) {
+          this.toast('상담방 기본 배경을 저장했습니다. 열려 있는 내 상담방 ' + res.updated + '곳 배경도 기본으로 되돌렸어요. 로비 카드 그림은 그대로예요.');
+        } else if (res.updated > 0 && res.failed > 0) {
+          this.toast('상담방 기본 배경을 저장했습니다. 일부 방은 서버 반영이 늦어질 수 있어요.');
+        } else {
+          this.toast('상담방 기본 배경을 저장했습니다.');
+        }
+        return res;
       },
 
       applyCounselorSettings() {
@@ -4889,6 +4931,8 @@
         const upright = document.getElementById('roomUprightOnlyToggle');
         if (upright) upright.checked = cfg.uprightOnly;
         this.updateUprightToggleLabel();
+        const syncBox = document.getElementById('syncRoomBgToCardArt');
+        if (syncBox) syncBox.checked = cfg.syncRoomBgToCardArt;
 
         document.querySelectorAll('.bgpreset-opt').forEach((el) => {
           const on = !cfg.defaultBgImage && el.dataset.bgpreset === cfg.defaultBg;
@@ -5222,16 +5266,23 @@
           this._roomBgPreviewNote = '';
           try { localStorage.setItem('arcana_default_bg_image', bg); } catch (err) {}
           this.applyCounselorSettings();
+          this._lastLocalMediaWriteAt = Date.now();
           const res = await this.applyBgImageToOpenRooms(bg);
+          // ☑ 로비 상담방 카드에도 함께 적용 (기본 ON) — 같은 그림·영상 URL 을 카드 일러스트에도 넣는다.
+          const syncCard = this.shouldSyncRoomBgToCardArt() && isSafeCardArt(bg);
+          if (syncCard) {
+            await this.setCounselorCardArt(bg, 'bg-sync');
+          }
           const isVideo = isVideoCardArt(bg);
           const bgWord = isVideo ? '상담방 배경 영상을' : '상담방 배경을';
           const bgIcon = isVideo ? '🎬 ' : '🖼️ ';
+          const syncNote = syncCard ? ' 로비 상담방 카드에도 함께 적용했어요.' : '';
           if (res.updated > 0 && res.failed === 0) {
-            this.toast(bgIcon + bgWord + ' 저장했습니다. 열려 있는 내 상담방 ' + res.updated + '곳에 바로 반영됐어요.');
+            this.toast(bgIcon + bgWord + ' 저장했습니다. 열려 있는 내 상담방 ' + res.updated + '곳에 바로 반영됐어요.' + syncNote);
           } else if (res.updated > 0 && res.failed > 0) {
-            this.toast(bgIcon + bgWord + ' 저장했습니다. 일부 방은 서버 반영이 늦어질 수 있어요.');
+            this.toast(bgIcon + bgWord + ' 저장했습니다. 일부 방은 서버 반영이 늦어질 수 있어요.' + syncNote);
           } else {
-            this.toast(bgIcon + bgWord + ' 저장했습니다. 지금 열려 있는 내 상담방이 없어 설정만 저장됐고, 앞으로 내 상담방을 열면 적용됩니다.');
+            this.toast(bgIcon + bgWord + ' 저장했습니다. 지금 열려 있는 내 상담방이 없어 설정만 저장됐고, 앞으로 내 상담방을 열면 적용됩니다.' + syncNote);
           }
           return true;
         } catch (err) {
@@ -5425,6 +5476,9 @@
           if (value) localStorage.setItem(COUNSELOR_CARD_ART_KEY, value);
           else localStorage.removeItem(COUNSELOR_CARD_ART_KEY);
         } catch (err) {}
+        // 기본 카드 일러스트 값이 바뀌었으므로 상태도 확실히 저장한다.
+        // (다음에 방을 새로 열 때도 이 값이 새 방 cardArt 로 들어간다)
+        try { this.save(); } catch (err) {}
         this.applyCounselorSettings();
 
         const res = await this.applyCardArtToOpenRooms(value);
@@ -5471,6 +5525,7 @@
         const user = this.getCurrentUser();
         if (!user || this.isClientUser()) return { ok: false, updated: 0, failed: 0, rooms: [] };
         const value = isSafeCardArt(art) ? art : '';
+        this._lastLocalMediaWriteAt = Date.now();
         const targets = (this.state.rooms || []).filter((room) =>
           room && room.id && this.isMyOwnRoomForCardArt(room, user)
         );
@@ -5498,6 +5553,7 @@
           if (ok) done.push(room.id);
           else failed += 1;
         }
+        this._lastLocalMediaWriteAt = Date.now();
         try { this.save(); } catch (err) {}
         this.renderLobby();
         return { ok: failed === 0, updated: done.length, failed, rooms: done };
@@ -5523,7 +5579,8 @@
 
         if (!this.selectedBgStyle) this.selectRoomPreset(this.getCounselorSettings().defaultBg);
 
-        const savedCardArt = this.getCounselorSettings().cardArt || '';
+        const savedCardArt = this.getCounselorSettings().cardArt
+          || (isSafeCardArt(this.counselorCardArt) ? this.counselorCardArt : '');
         const newRoom = {
           id: 'room-' + Date.now(),
           title,
@@ -5601,6 +5658,7 @@
         const user = this.getCurrentUser();
         if (!user || this.isClientUser()) return { ok: false, updated: 0, failed: 0, rooms: [] };
         const value = isSafeBgImage(bg) ? bg : '';
+        this._lastLocalMediaWriteAt = Date.now();
         const targets = (this.state.rooms || []).filter((room) =>
           room && room.id && this.isMyOwnRoomForCardArt(room, user)
         );
@@ -5627,6 +5685,7 @@
           if (ok) done.push(room.id);
           else failed += 1;
         }
+        this._lastLocalMediaWriteAt = Date.now();
         try { this.save(); } catch (err) {}
         this.renderLobby();
         // 지금 이 상담방 안에 있다면 배경 영상·사진을 즉시 바꾼다.
@@ -6073,7 +6132,7 @@
         this._roomMediaChecking = true;
         let query = null;
         try {
-          query = supabaseClient.from('rooms').select('id, bg_image, bg_style, title').eq('id', rid);
+          query = supabaseClient.from('rooms').select('id, bg_image, bg_style, title, card_art').eq('id', rid);
           if (query && typeof query.maybeSingle === 'function') query = query.maybeSingle();
         } catch (err) {
           this._roomMediaChecking = false;
@@ -6086,9 +6145,11 @@
           const room = (this.state.rooms || []).find((r) => r.id === rid);
           if (!room) return;
           const row = res.data;
-          const newBg = isSafeBgImage(row.bg_image || '') ? (row.bg_image || '') : '';
+          // 방금 이 기기에서 배경·카드를 바꿨으면 서버 반영이 끝나기 전의 조회값으로 덮어쓰지 않는다.
+          const localWriteFresh = this._lastLocalMediaWriteAt && (Date.now() - this._lastLocalMediaWriteAt < 10000);
           let changed = false;
           let titleChanged = false;
+          let bgChanged = false;
           // 상담사가 방 이름을 바꾸면 방 안에 있는 내담자·다른 기기의 제목도 자동으로 바뀐다.
           const newTitle = String(row.title || '').trim();
           if (newTitle && newTitle.length <= 80 && room.title !== newTitle) {
@@ -6096,14 +6157,22 @@
             changed = true;
             titleChanged = true;
           }
-          if ((room.bgImage || '') !== newBg) { room.bgImage = newBg; changed = true; }
-          if (row.bg_style && room.bgStyle !== row.bg_style) { room.bgStyle = row.bg_style; changed = true; }
+          if (!localWriteFresh && Object.prototype.hasOwnProperty.call(row, 'bg_image')) {
+            const newBg = isSafeBgImage(row.bg_image || '') ? (row.bg_image || '') : '';
+            if ((room.bgImage || '') !== newBg) { room.bgImage = newBg; changed = true; bgChanged = true; }
+          }
+          if (!localWriteFresh && Object.prototype.hasOwnProperty.call(row, 'card_art')) {
+            const rawArt = row.card_art || '';
+            const newArt = isSafeCardArt(rawArt) ? rawArt : '';
+            if ((room.cardArt || '') !== newArt) { room.cardArt = newArt; changed = true; }
+          }
+          if (row.bg_style && room.bgStyle !== row.bg_style) { room.bgStyle = row.bg_style; changed = true; bgChanged = true; }
           if (!changed) return;
           if (titleChanged) {
             const titleEl = document.getElementById('currentRoomTitle');
             if (titleEl) titleEl.textContent = room.title;
           }
-          this.applyRoomViewBackground(room);
+          if (bgChanged) this.applyRoomViewBackground(room);
           try { this.save(); } catch (err) {}
         }).catch(() => { this._roomMediaChecking = false; });
       },

@@ -644,7 +644,7 @@ add("방에 들어갈 때(openRoom) 이름 바꾸기 폼을 닫는다",
         html.find("this.closeRoomRenameForm();", html.find("document.getElementById('currentRoomTitle').textContent = room.title;")),
         html.find("this.applyRoomSpreads(room);", html.find("document.getElementById('currentRoomTitle').textContent = room.title;"))))
 add("4초 주기 현재 방 조회가 title 도 골라 와 #currentRoomTitle 과 로컬을 갱신한다",
-    "supabaseClient.from('rooms').select('id, bg_image, bg_style, title').eq('id', rid)" in html
+    "supabaseClient.from('rooms').select('id, bg_image, bg_style, title, card_art').eq('id', rid)" in html
     and "const newTitle = String(row.title || '').trim();" in html
     and "room.title = newTitle;" in html
     and "if (titleEl) titleEl.textContent = room.title;" in html)
