@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261219095246" />
+  <meta name="arcana-build" content="20261219121431" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -546,6 +546,322 @@
       position: relative;
       z-index: 10;
     }
+
+    /* ─────────────────────────────────────────────────────────────
+       로그인 화면(#authScreen): 다크 밤하늘 + 금박(골드) 스타일
+       - authScreen 안쪽과, 로그인 화면이 떠 있을 때의 body 배경에만 적용한다.
+       - 로비·상담방 등 나머지 화면의 밝은 테마는 그대로 둔다.
+       ───────────────────────────────────────────────────────────── */
+    body:has(#authScreen:not(.hidden)) {
+      background:
+        radial-gradient(ellipse 70% 46% at 10% -4%, rgba(112, 84, 198, 0.42), transparent 62%),
+        radial-gradient(ellipse 56% 40% at 94% 8%, rgba(216, 180, 106, 0.17), transparent 60%),
+        radial-gradient(ellipse 76% 50% at 50% 108%, rgba(78, 60, 150, 0.46), transparent 64%),
+        linear-gradient(168deg, #0b0c1f 0%, #0f1024 34%, #161836 68%, #0d0f24 100%);
+      background-color: #0f1024;
+    }
+
+    #authScreen {
+      position: relative;
+      isolation: isolate;
+      color: #f3ead8;
+    }
+
+    /* 은은한 밤하늘 별빛 */
+    #authScreen::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        radial-gradient(1.6px 1.6px at 8% 14%, rgba(243, 234, 216, 0.85) 50%, transparent 51%),
+        radial-gradient(1.2px 1.2px at 22% 5%, rgba(231, 199, 122, 0.8) 50%, transparent 51%),
+        radial-gradient(1px 1px at 34% 23%, rgba(243, 234, 216, 0.55) 50%, transparent 51%),
+        radial-gradient(1.7px 1.7px at 61% 11%, rgba(216, 180, 106, 0.8) 50%, transparent 51%),
+        radial-gradient(1px 1px at 78% 4%, rgba(243, 234, 216, 0.65) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 92% 19%, rgba(231, 199, 122, 0.8) 50%, transparent 51%),
+        radial-gradient(1px 1px at 14% 42%, rgba(243, 234, 216, 0.4) 50%, transparent 51%),
+        radial-gradient(1.2px 1.2px at 88% 47%, rgba(243, 234, 216, 0.45) 50%, transparent 51%),
+        radial-gradient(1px 1px at 5% 68%, rgba(231, 199, 122, 0.45) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 96% 76%, rgba(243, 234, 216, 0.5) 50%, transparent 51%),
+        radial-gradient(1px 1px at 30% 88%, rgba(243, 234, 216, 0.35) 50%, transparent 51%),
+        radial-gradient(1.3px 1.3px at 68% 92%, rgba(231, 199, 122, 0.55) 50%, transparent 51%),
+        radial-gradient(2px 2px at 50% 3%, rgba(231, 199, 122, 0.85) 50%, transparent 51%),
+        radial-gradient(1px 1px at 44% 56%, rgba(243, 234, 216, 0.3) 50%, transparent 51%),
+        radial-gradient(1px 1px at 72% 64%, rgba(243, 234, 216, 0.35) 50%, transparent 51%);
+      background-repeat: no-repeat;
+      animation: authStarTwinkle 7s ease-in-out infinite alternate;
+    }
+
+    @keyframes authStarTwinkle {
+      0% { opacity: 0.55; }
+      100% { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #authScreen::before { animation: none; }
+    }
+
+    /* 다크 배경 위 기본 글자색 (authScreen 안의 Tailwind 색 유틸만 덮어쓴다) */
+    #authScreen [class*="text-[#2D2430]"] { color: #f3ead8; }
+    #authScreen [class*="text-[#6B5E70]"] { color: #a9a6c4; }
+    #authScreen [class*="text-[#964F5B]"] { color: #e7c77a; }
+    #authScreen [class*="text-[#B76E79]"] { color: #d8b46a; }
+    #authScreen [class*="border-[#B76E79]"] { border-color: rgba(216, 180, 106, 0.26); }
+
+    /* 카드: 짙은 남색 유리 + 가는 금박 테두리 */
+    #authScreen .opal-glass {
+      background: linear-gradient(160deg, rgba(24, 26, 58, 0.9) 0%, rgba(15, 16, 36, 0.88) 55%, rgba(18, 19, 46, 0.92) 100%);
+      border: 1px solid rgba(216, 180, 106, 0.35);
+      box-shadow: 0 18px 44px rgba(2, 3, 14, 0.55), inset 0 1px 0 rgba(231, 199, 122, 0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    #authScreen #authCard {
+      border-color: rgba(216, 180, 106, 0.42);
+      box-shadow: 0 22px 54px rgba(2, 3, 14, 0.6), 0 0 42px rgba(108, 82, 190, 0.16), inset 0 1px 0 rgba(231, 199, 122, 0.14);
+    }
+
+    /* 주요(금색) 버튼 */
+    #authScreen .rose-gold-btn {
+      background: linear-gradient(135deg, #f0d492 0%, #d8b46a 48%, #c49a45 100%);
+      color: #14152c;
+      box-shadow: 0 10px 26px rgba(196, 154, 69, 0.34), inset 0 1px 0 rgba(255, 246, 220, 0.6);
+      text-shadow: none;
+      font-weight: 700;
+    }
+
+    #authScreen .rose-gold-btn:hover {
+      filter: brightness(1.05);
+      box-shadow: 0 12px 30px rgba(216, 180, 106, 0.44), inset 0 1px 0 rgba(255, 246, 220, 0.7);
+    }
+
+    #authScreen .rose-gold-btn:active { transform: scale(0.98); }
+
+    /* 보조 버튼: 어두운 남색 반투명 + 금박 테두리 */
+    #authScreen button.soft-pill-btn {
+      background: rgba(22, 24, 54, 0.62);
+      color: #f3ead8;
+      border: 1px solid rgba(216, 180, 106, 0.35);
+      box-shadow: 0 6px 16px rgba(2, 3, 14, 0.35), inset 0 1px 0 rgba(231, 199, 122, 0.08);
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    #authScreen button.soft-pill-btn:hover {
+      border-color: rgba(231, 199, 122, 0.6);
+      color: #f0d492;
+    }
+
+    /* 헤더 로고·엠블럼 */
+    #authScreen header span.rose-gold-btn {
+      background: radial-gradient(circle at 35% 30%, #fff3cf 0%, #e7c77a 45%, #c49a45 100%);
+      color: #1b1730;
+      box-shadow: 0 0 0 1px rgba(255, 244, 214, 0.4), 0 0 22px rgba(216, 180, 106, 0.55);
+    }
+
+    #authScreen header .font-display {
+      color: #e7c77a;
+      letter-spacing: 0.14em;
+      text-shadow: 0 0 16px rgba(216, 180, 106, 0.35);
+    }
+
+    /* 히어로 카드: 고양이 마스코트 메달(금빛 후광) */
+    #authScreen .auth-mascot {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 12px;
+      padding: 2px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #f6e2ab 0%, #c49a45 58%, #8a6a2a 100%);
+      box-shadow: 0 0 0 1px rgba(216, 180, 106, 0.35), 0 0 30px rgba(216, 180, 106, 0.42), 0 10px 22px rgba(2, 3, 14, 0.5);
+    }
+
+    #authScreen .auth-mascot::after {
+      content: '✦';
+      position: absolute;
+      top: -7px;
+      right: -6px;
+      font-size: 12px;
+      color: #f6e2ab;
+      text-shadow: 0 0 10px rgba(231, 199, 122, 0.9);
+      pointer-events: none;
+    }
+
+    #authScreen .auth-mascot img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: 50% 12%;
+      background: radial-gradient(circle at 50% 32%, #2c2958 0%, #141530 72%);
+    }
+
+    #authScreen h1.heading-kr {
+      color: #e7c77a;
+      background: linear-gradient(135deg, #f7e4b0 0%, #e7c77a 46%, #c9a352 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 16px rgba(216, 180, 106, 0.22));
+    }
+
+    #authScreen .opal-glass p.font-display {
+      color: #d8b46a;
+      letter-spacing: 0.22em;
+      text-shadow: 0 0 14px rgba(216, 180, 106, 0.3);
+    }
+
+    /* 상단 배지 · 활성 역할 버튼 (금박 틴트) */
+    #authScreen [class*="bg-[#FDF4F7]"] {
+      background: linear-gradient(135deg, rgba(231, 199, 122, 0.18), rgba(196, 154, 69, 0.08));
+      border-color: rgba(216, 180, 106, 0.5);
+      color: #f0d492;
+      box-shadow: 0 0 18px rgba(216, 180, 106, 0.12), inset 0 1px 0 rgba(255, 244, 214, 0.1);
+    }
+
+    /* 로그인 / 회원가입 탭 */
+    #authScreen [class*="bg-[#F7F3FC]"] {
+      background: rgba(9, 10, 26, 0.72);
+      border: 1px solid rgba(216, 180, 106, 0.2);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    #authScreen #tabLoginBtn,
+    #authScreen #tabRegisterBtn {
+      background: transparent;
+      color: #a9a6c4;
+      border: 1px solid transparent;
+    }
+
+    #authScreen #tabLoginBtn[class*="bg-white"],
+    #authScreen #tabRegisterBtn[class*="bg-white"] {
+      background: linear-gradient(135deg, rgba(231, 199, 122, 0.26), rgba(196, 154, 69, 0.14));
+      color: #f3d996;
+      border: 1px solid rgba(216, 180, 106, 0.55);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 244, 214, 0.15);
+    }
+
+    /* 상담사 추가 입력 영역 */
+    #authScreen [class*="bg-[#FDFBF7]"] {
+      background: rgba(9, 10, 26, 0.55);
+      border-color: rgba(216, 180, 106, 0.25);
+    }
+
+    /* 입력칸: 어두운 남색 + 포커스 시 금색 테두리 */
+    #authScreen input:not([type="checkbox"]) {
+      background: rgba(11, 12, 32, 0.78);
+      border: 1px solid rgba(216, 180, 106, 0.32);
+      color: #f3ead8;
+      caret-color: #e7c77a;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+
+    #authScreen input:not([type="checkbox"])::placeholder {
+      color: rgba(190, 186, 214, 0.72);
+      opacity: 1;
+    }
+
+    #authScreen input:not([type="checkbox"]):focus {
+      background: rgba(16, 17, 44, 0.92);
+      border-color: #e7c77a;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(216, 180, 106, 0.18), inset 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    #authScreen input:-webkit-autofill,
+    #authScreen input:-webkit-autofill:hover,
+    #authScreen input:-webkit-autofill:focus {
+      -webkit-text-fill-color: #f3ead8;
+      caret-color: #e7c77a;
+      -webkit-box-shadow: 0 0 0 1000px #121433 inset;
+      transition: background-color 9999s ease-out 0s;
+    }
+
+    /* 보조 버튼(체험 모드·구글 원터치·비활성 역할 버튼 등): 남색 반투명 + 금박 테두리 */
+    #authScreen button[class*="bg-white"] {
+      background: rgba(22, 24, 54, 0.62);
+      border: 1px solid rgba(216, 180, 106, 0.35);
+      color: #f3ead8;
+      box-shadow: 0 6px 16px rgba(2, 3, 14, 0.32), inset 0 1px 0 rgba(231, 199, 122, 0.08);
+    }
+
+    #authScreen button[class*="bg-white"]:active { transform: scale(0.98); }
+
+    /* 카카오 원터치: 브랜드 노랑은 유지 */
+    #authScreen button[class*="bg-[#FEE500]"] {
+      background: linear-gradient(135deg, #fee500 0%, #f5d400 100%);
+      color: #2a2200;
+      border: 1px solid rgba(254, 229, 0, 0.65);
+      box-shadow: 0 6px 18px rgba(254, 229, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    /* 대표 관리자 접속 */
+    #authScreen footer button[class] {
+      color: #a9a6c4;
+      background: rgba(15, 16, 36, 0.55);
+      border: 1px solid rgba(216, 180, 106, 0.24);
+      box-shadow: 0 4px 14px rgba(2, 3, 14, 0.3);
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    #authScreen footer button[class]:hover {
+      color: #e7c77a;
+      border-color: rgba(231, 199, 122, 0.55);
+      background: rgba(22, 24, 54, 0.7);
+    }
+
+    /* 타로문식 1:1 익명 안심 문구 */
+    #authScreen .auth-reassure-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin: 0 0 12px;
+      padding: 7px 10px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(231, 199, 122, 0.14), rgba(196, 154, 69, 0.06));
+      border: 1px solid rgba(216, 180, 106, 0.32);
+      color: #e7c77a;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+      text-align: center;
+      word-break: keep-all;
+    }
+
+    #authScreen .auth-reassure-top .auth-reassure-star {
+      font-size: 10px;
+      color: #d8b46a;
+      opacity: 0.9;
+      flex: 0 0 auto;
+    }
+
+    #authScreen .auth-reassure-note {
+      margin: 2px 0 0;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: #a9a6c4;
+      word-break: keep-all;
+    }
+
+    /* 320px·360px 좁은 화면: 헤더가 넘치지 않도록 살짝 조인다 */
+    @media (max-width: 380px) {
+      #authScreen { padding-left: 12px; padding-right: 12px; }
+      #authScreen header { padding-left: 10px; padding-right: 10px; gap: 6px; }
+      #authScreen header .font-display { font-size: 12.5px; letter-spacing: 0.05em; }
+      #authScreen header span.rose-gold-btn { width: 26px; height: 26px; font-size: 11px; }
+      #authScreen header button.soft-pill-btn,
+      #authScreen header button.rose-gold-btn { padding-left: 8px; padding-right: 8px; font-size: 11px; }
+      #authScreen .auth-mascot { width: 58px; height: 58px; margin-bottom: 10px; }
+      #authScreen .auth-reassure-top { font-size: 11px; padding: 6px 8px; gap: 4px; }
+    }
   </style>
 </head>
 <body>
@@ -580,6 +896,9 @@
       </header>
 
       <div class="opal-glass rounded-3xl p-5 text-center mb-4">
+        <div class="auth-mascot" aria-hidden="true">
+          <img src="assets/hero-idle-300.webp" alt="" />
+        </div>
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF4F7] border border-[#B76E79]/25 text-[11px] font-semibold text-[#964F5B] mb-3 keep-all">
           <span>✦</span>
           <span>1:1 프라이빗 비주얼 타로 살롱</span>
@@ -612,6 +931,11 @@
       </div>
 
       <div id="authCard" class="opal-glass rounded-3xl p-5">
+        <p class="auth-reassure-top">
+          <span class="auth-reassure-star" aria-hidden="true">✦</span>
+          <span>닉네임만으로 비밀이 보장되는 1:1 타로 상담</span>
+          <span class="auth-reassure-star" aria-hidden="true">✦</span>
+        </p>
         <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#F7F3FC] mb-4">
           <button id="tabLoginBtn" type="button" onclick="app.switchAuthMode('login')" class="py-2 rounded-xl text-xs font-bold bg-white text-[#964F5B] shadow-sm transition">
             이메일 로그인
@@ -633,6 +957,7 @@
           <button type="submit" class="w-full rose-gold-btn py-3 rounded-xl text-sm font-bold">
             로그인하고 입장하기
           </button>
+          <p class="auth-reassure-note">🔒 상담 기록은 나만 볼 수 있어요</p>
         </form>
 
         <!-- 체험 모드: 실제 회원 계정과 분리된 '화면 둘러보기'입니다. -->
