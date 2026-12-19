@@ -276,8 +276,8 @@ document.createElement = function (tag) {
 };
 
 // ── Supabase Storage(card-art 버킷) 흉내내기 ──────────────────────────
-var fakeStorageLog = { uploads: [] };
-var fakeStorageState = { fail: false, base: 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/' };
+var fakeStorageLog = { uploads: [], removes: [] };
+var fakeStorageState = { fail: false, removeFail: false, base: 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/' };
 function installFakeStorage() {
   fake.storage = {
     from: function (bucket) {
@@ -286,6 +286,11 @@ function installFakeStorage() {
           fakeStorageLog.uploads.push({ bucket: bucket, path: path, file: file, opts: opts || {} });
           if (fakeStorageState.fail) return Promise.resolve({ data: null, error: { message: 'storage fail' } });
           return Promise.resolve({ data: { path: path }, error: null });
+        },
+        remove: function (paths) {
+          fakeStorageLog.removes.push({ bucket: bucket, paths: (paths || []).slice() });
+          if (fakeStorageState.removeFail) return Promise.resolve({ data: null, error: { message: 'remove fail' } });
+          return Promise.resolve({ data: (paths || []).map(function (p) { return { name: p }; }), error: null });
         },
         getPublicUrl: function (path) {
           return { data: { publicUrl: fakeStorageState.base + bucket + '/' + path } };
@@ -297,10 +302,29 @@ function installFakeStorage() {
 function resetFakeStorage() {
   try { delete fake.storage; } catch (e) { fake.storage = undefined; }
   fakeStorageLog.uploads.length = 0;
+  fakeStorageLog.removes.length = 0;
   fakeStorageState.fail = false;
+  fakeStorageState.removeFail = false;
 }
 function mediaFile(name, type, dataUrl, size) {
   return { name: name, type: type, size: size === undefined ? 1234 : size, __dataUrl: dataUrl };
+}
+
+// 옛 파일 삭제 확인 RPC(arcana_delete_unused_card_art) 흉내내기
+var OLD_BG_URL = 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/old-bg-001.mp4';
+var OLD_ART_URL = 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/old-art-002.png';
+function installDeleteRpc(mode) {
+  fake.rpcResult = function (name, args) {
+    if (name === 'arcana_delete_unused_card_art') {
+      var p = String((args && args.p_url) || '');
+      var fileName = p.split('/').pop();
+      if (mode === 'in_use') return { data: { ok: false, reason: 'in_use' }, error: null };
+      if (mode === 'error') return { data: null, error: { message: 'rpc fail' } };
+      if (mode === 'missing') return { data: { ok: true, path: 'lobby/' + fileName, exists: false }, error: null };
+      return { data: { ok: true, path: 'lobby/' + fileName, exists: true }, error: null };
+    }
+    return { data: { ok: true }, error: null };
+  };
 }
 
 var SMALL_ART = 'data:image/png;base64,' + 'A'.repeat(200);
@@ -1407,6 +1431,262 @@ app.refreshRoomsFromCloud(false).then(function () {
   globalThis.__done = true;
 });
 """,
+    "방 배경을 새 영상으로 바꾸면 옛 배경 파일을 서버 확인 뒤 Storage 에서 지운다 (체크 꺼짐)": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+localStorage.setItem('arcana_sync_room_bg_to_card_art', '0');
+localStorage.setItem('arcana_counselor_card_art', OLD_ART_URL);
+installDeleteRpc('ok');
+app.selectedBgImage = OLD_BG_URL;
+app.counselorCardArt = OLD_ART_URL;
+app.state.rooms[0].bgImage = OLD_BG_URL;
+app.state.rooms[0].cardArt = OLD_ART_URL;
+globalThis.__done = false;
+app.handleRoomBgUpload({ target: { files: [mediaFile('new-bg.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 8 * 1024 * 1024)] } }).then(function (ok) {
+  var bg = localStorage.getItem('arcana_default_bg_image') || '';
+  var delRpcs = findRpcs('arcana_delete_unused_card_art');
+  var bgRpcs = findRpcs('arcana_set_room_bg_image');
+  var lastBgIdx = bgRpcs.length ? fake.calls.indexOf(bgRpcs[bgRpcs.length - 1]) : -1;
+  var delIdx = delRpcs.length ? fake.calls.indexOf(delRpcs[0]) : -1;
+  var delUrls = delRpcs.map(function (c) { return c.args.p_url; });
+  globalThis.__res = {
+    ok: ok,
+    newBgIsStorageUrl: bg.indexOf('card-art/lobby/') !== -1 && bg.indexOf('.mp4') !== -1 && bg !== OLD_BG_URL,
+    delCount: delRpcs.length,
+    delUrlOldBg: delUrls.indexOf(OLD_BG_URL) !== -1,
+    delUrlOldArt: delUrls.indexOf(OLD_ART_URL) !== -1,
+    delAfterSave: lastBgIdx >= 0 && delIdx > lastBgIdx,
+    removes: fakeStorageLog.removes.length,
+    removeBucket: fakeStorageLog.removes[0] ? fakeStorageLog.removes[0].bucket : '',
+    removePath: fakeStorageLog.removes[0] ? fakeStorageLog.removes[0].paths.join(',') : '',
+    artKept: app.state.rooms[0].cardArt === OLD_ART_URL && app.counselorCardArt === OLD_ART_URL,
+    bgUpdated: app.state.rooms[0].bgImage === bg,
+    otherBgUntouched: app.state.rooms[1].bgImage === ''
+  };
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "방 배경을 바꾸면 옛 카드 일러스트도 그 안에서 확인 후 지운다 (체크 켬)": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+localStorage.setItem('arcana_counselor_card_art', OLD_ART_URL);
+installDeleteRpc('ok');
+app.selectedBgImage = OLD_BG_URL;
+app.counselorCardArt = OLD_ART_URL;
+app.state.rooms[0].bgImage = OLD_BG_URL;
+app.state.rooms[0].cardArt = OLD_ART_URL;
+globalThis.__done = false;
+app.handleRoomBgUpload({ target: { files: [mediaFile('new-bg.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 8 * 1024 * 1024)] } }).then(function (ok) {
+  var bg = localStorage.getItem('arcana_default_bg_image') || '';
+  var delRpcs = findRpcs('arcana_delete_unused_card_art');
+  var delUrls = delRpcs.map(function (c) { return c.args.p_url; });
+  var cardRpcs = findRpcs('arcana_set_room_card_art');
+  var bgRpcs = findRpcs('arcana_set_room_bg_image');
+  var lastBgIdx = bgRpcs.length ? fake.calls.indexOf(bgRpcs[bgRpcs.length - 1]) : -1;
+  var lastCardIdx = cardRpcs.length ? fake.calls.indexOf(cardRpcs[cardRpcs.length - 1]) : -1;
+  var bgPos = delUrls.indexOf(OLD_BG_URL);
+  var artPos = delUrls.indexOf(OLD_ART_URL);
+  var bgDelIdx = bgPos >= 0 ? fake.calls.indexOf(delRpcs[bgPos]) : -1;
+  var artDelIdx = artPos >= 0 ? fake.calls.indexOf(delRpcs[artPos]) : -1;
+  globalThis.__res = {
+    ok: ok,
+    delCount: delRpcs.length,
+    delOldBg: bgPos !== -1,
+    delOldArt: artPos !== -1,
+    bgDelAfterBgSave: bgDelIdx > lastBgIdx,
+    artDelAfterCardSave: artDelIdx > lastCardIdx,
+    removePathCount: fakeStorageLog.removes.length,
+    removedPaths: fakeStorageLog.removes.map(function (r) { return r.paths.join('|'); }).join(','),
+    newCardArt: app.state.rooms[0].cardArt === bg && app.counselorCardArt === bg && app.state.rooms[0].cardArt !== OLD_ART_URL
+  };
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "체크 켜짐 + 옛 배경과 옛 카드가 같은 파일이면 삭제 확인을 한 번만 한다": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+localStorage.setItem('arcana_counselor_card_art', OLD_BG_URL);
+installDeleteRpc('ok');
+app.selectedBgImage = OLD_BG_URL;
+app.counselorCardArt = OLD_BG_URL;
+app.state.rooms[0].bgImage = OLD_BG_URL;
+app.state.rooms[0].cardArt = OLD_BG_URL;
+globalThis.__done = false;
+app.handleRoomBgUpload({ target: { files: [mediaFile('new-bg.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 8 * 1024 * 1024)] } }).then(function (ok) {
+  var delRpcs = findRpcs('arcana_delete_unused_card_art');
+  globalThis.__res = {
+    ok: ok,
+    delCount: delRpcs.length,
+    delUrlOld: delRpcs.length ? delRpcs[0].args.p_url === OLD_BG_URL : false,
+    removes: fakeStorageLog.removes.length,
+    removePath: fakeStorageLog.removes[0] ? fakeStorageLog.removes[0].paths.join(',') : ''
+  };
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "기본 배경으로 되돌리면 옛 배경 파일을 서버 확인 뒤 지우고 카드 그림은 그대로 둔다": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+localStorage.setItem('arcana_default_bg_image', OLD_BG_URL);
+localStorage.setItem('arcana_counselor_card_art', OLD_ART_URL);
+installDeleteRpc('ok');
+app.selectedBgImage = OLD_BG_URL;
+app.counselorCardArt = OLD_ART_URL;
+app.state.rooms[0].bgImage = OLD_BG_URL;
+app.state.rooms[0].cardArt = OLD_ART_URL;
+globalThis.__done = false;
+app.setDefaultRoomBg('opal').then(function (res) {
+  var delRpcs = findRpcs('arcana_delete_unused_card_art');
+  var bgRpcs = findRpcs('arcana_set_room_bg_image');
+  var lastBgIdx = bgRpcs.length ? fake.calls.indexOf(bgRpcs[bgRpcs.length - 1]) : -1;
+  var delIdx = delRpcs.length ? fake.calls.indexOf(delRpcs[0]) : -1;
+  globalThis.__res = {
+    delCount: delRpcs.length,
+    delUrlOldBg: delRpcs.length ? delRpcs[0].args.p_url === OLD_BG_URL : false,
+    delAfterSave: lastBgIdx >= 0 && delIdx > lastBgIdx,
+    bgRpcEmpty: bgRpcs.length ? bgRpcs[0].args.p_bg_image === '' : false,
+    removes: fakeStorageLog.removes.length,
+    removePath: fakeStorageLog.removes[0] ? fakeStorageLog.removes[0].paths.join(',') : '',
+    cardRpcCount: findRpcs('arcana_set_room_card_art').length,
+    artKept: app.state.rooms[0].cardArt === OLD_ART_URL && app.counselorCardArt === OLD_ART_URL,
+    bgCleared: app.state.rooms[0].bgImage === ''
+  };
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "상담사 카드 일러스트를 새 파일로 바꾸면 옛 카드 파일을 서버 확인 뒤 지운다": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+localStorage.setItem('arcana_counselor_card_art', OLD_ART_URL);
+installDeleteRpc('ok');
+app.counselorCardArt = OLD_ART_URL;
+app.state.rooms[0].cardArt = OLD_ART_URL;
+globalThis.__done = false;
+app.handleCardArtUpload({ target: { files: [mediaFile('new-art.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 6 * 1024 * 1024)] } }).then(function (ok) {
+  var delRpcs = findRpcs('arcana_delete_unused_card_art');
+  var cardRpcs = findRpcs('arcana_set_room_card_art');
+  var lastCardIdx = cardRpcs.length ? fake.calls.indexOf(cardRpcs[cardRpcs.length - 1]) : -1;
+  var delIdx = delRpcs.length ? fake.calls.indexOf(delRpcs[0]) : -1;
+  var art = localStorage.getItem('arcana_counselor_card_art') || '';
+  globalThis.__res = {
+    ok: ok,
+    delCount: delRpcs.length,
+    delUrlOldArt: delRpcs.length ? delRpcs[0].args.p_url === OLD_ART_URL : false,
+    delAfterSave: lastCardIdx >= 0 && delIdx > lastCardIdx,
+    removes: fakeStorageLog.removes.length,
+    removePath: fakeStorageLog.removes[0] ? fakeStorageLog.removes[0].paths.join(',') : '',
+    newArtIsStorageUrl: art.indexOf('card-art/lobby/') !== -1 && art !== OLD_ART_URL,
+    stateUpdated: app.state.rooms[0].cardArt === art
+  };
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "기본으로 되돌리기(지우기)를 누르면 옛 카드 파일을 서버 확인 뒤 지운다": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+localStorage.setItem('arcana_counselor_card_art', OLD_ART_URL);
+installDeleteRpc('ok');
+app.counselorCardArt = OLD_ART_URL;
+app.state.rooms[0].cardArt = OLD_ART_URL;
+globalThis.__done = false;
+app.clearCardArt().then(function (ok) {
+  var delRpcs = findRpcs('arcana_delete_unused_card_art');
+  var cardRpcs = findRpcs('arcana_set_room_card_art');
+  var lastCardIdx = cardRpcs.length ? fake.calls.indexOf(cardRpcs[cardRpcs.length - 1]) : -1;
+  var delIdx = delRpcs.length ? fake.calls.indexOf(delRpcs[0]) : -1;
+  globalThis.__res = {
+    ok: ok,
+    delCount: delRpcs.length,
+    delUrlOldArt: delRpcs.length ? delRpcs[0].args.p_url === OLD_ART_URL : false,
+    delAfterSave: lastCardIdx >= 0 && delIdx > lastCardIdx,
+    cardRpcEmpty: cardRpcs.length ? cardRpcs[0].args.p_card_art === '' : false,
+    removes: fakeStorageLog.removes.length,
+    removePath: fakeStorageLog.removes[0] ? fakeStorageLog.removes[0].paths.join(',') : '',
+    artCleared: app.counselorCardArt === '' && app.state.rooms[0].cardArt === ''
+  };
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "아직 쓰는 파일(in_use)이나 서버 거절·Storage 실패여도 지우지 않고 업로드는 계속된다": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+localStorage.setItem('arcana_sync_room_bg_to_card_art', '0');
+installDeleteRpc('in_use');
+app.selectedBgImage = OLD_BG_URL;
+app.state.rooms[0].bgImage = OLD_BG_URL;
+globalThis.__done = false;
+app.handleRoomBgUpload({ target: { files: [mediaFile('a.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 8 * 1024 * 1024)] } }).then(function (okInUse) {
+  var out = {
+    okInUse: okInUse,
+    rpcCountInUse: findRpcs('arcana_delete_unused_card_art').length,
+    removesInUse: fakeStorageLog.removes.length
+  };
+  reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+  localStorage.setItem('arcana_sync_room_bg_to_card_art', '0');
+  installDeleteRpc('error');
+  app.selectedBgImage = OLD_BG_URL;
+  app.state.rooms[0].bgImage = OLD_BG_URL;
+  return app.handleRoomBgUpload({ target: { files: [mediaFile('b.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 8 * 1024 * 1024)] } }).then(function (okRpcErr) {
+    out.okRpcErr = okRpcErr;
+    out.removesRpcErr = fakeStorageLog.removes.length;
+    reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+    localStorage.setItem('arcana_sync_room_bg_to_card_art', '0');
+    installDeleteRpc('ok');
+    fakeStorageState.removeFail = true;
+    app.selectedBgImage = OLD_BG_URL;
+    app.state.rooms[0].bgImage = OLD_BG_URL;
+    return app.handleRoomBgUpload({ target: { files: [mediaFile('c.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 8 * 1024 * 1024)] } }).then(function (okRmErr) {
+      out.okRmErr = okRmErr;
+      out.removeAttempted = fakeStorageLog.removes.length;
+      out.bgStillSet = (localStorage.getItem('arcana_default_bg_image') || '').indexOf('.mp4') !== -1;
+      reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+      localStorage.setItem('arcana_sync_room_bg_to_card_art', '0');
+      installDeleteRpc('missing');
+      app.selectedBgImage = OLD_BG_URL;
+      app.state.rooms[0].bgImage = OLD_BG_URL;
+      return app.handleRoomBgUpload({ target: { files: [mediaFile('d.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 8 * 1024 * 1024)] } }).then(function (okMissing) {
+        out.okMissing = okMissing;
+        out.removesMissing = fakeStorageLog.removes.length;
+        globalThis.__res = out;
+        globalThis.__done = true;
+      });
+    });
+  });
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "옛 값이 data URL 이면 삭제 확인 RPC 를 부르지 않는다": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+localStorage.setItem('arcana_sync_room_bg_to_card_art', '0');
+installDeleteRpc('ok');
+app.selectedBgImage = 'data:image/png;base64,' + 'A'.repeat(200);
+app.state.rooms[0].bgImage = app.selectedBgImage;
+globalThis.__done = false;
+app.handleRoomBgUpload({ target: { files: [mediaFile('e.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 8 * 1024 * 1024)] } }).then(function (ok) {
+  globalThis.__res = {
+    ok: ok,
+    delCount: findRpcs('arcana_delete_unused_card_art').length,
+    removes: fakeStorageLog.removes.length
+  };
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
 }
 
 
@@ -2008,6 +2288,99 @@ add("좁은 모바일 화면에서도 방 꾸미기 글자·미리보기·입력
     and 'flex flex-wrap items-center justify-between gap-2 min-w-0' in sec_html
     and 'flex flex-wrap items-center gap-1.5 min-w-0' in sec_html
     and 'keep-all break-words' in sec_html)
+
+# ── 이전 파일 자동 삭제 (2026-12-19) ──────────────────────────────────────
+d1 = res["방 배경을 새 영상으로 바꾸면 옛 배경 파일을 서버 확인 뒤 Storage 에서 지운다 (체크 꺼짐)"]
+add("방 배경 교체(체크 꺼짐) 시 옛 배경 URL 을 RPC 로 확인한 뒤 Storage API 로 지운다",
+    d1 and d1["ok"] is True and d1["newBgIsStorageUrl"] is True
+    and d1["delCount"] == 1 and d1["delUrlOldBg"] is True and d1["delUrlOldArt"] is False
+    and d1["delAfterSave"] is True and d1["removes"] == 1
+    and d1["removeBucket"] == "card-art" and d1["removePath"] == "lobby/old-bg-001.mp4", d1)
+add("방 배경 교체 시 옛 카드 일러스트(체크 꺼짐)와 남의 방 배경은 건드리지 않는다",
+    d1 and d1["artKept"] is True and d1["bgUpdated"] is True and d1["otherBgUntouched"] is True, d1)
+
+d2 = res["방 배경을 바꾸면 옛 카드 일러스트도 그 안에서 확인 후 지운다 (체크 켬)"]
+add("방 배경 교체(체크 켬) 시 옛 배경·옛 카드 일러스트를 각각 저장 뒤 확인해 지운다",
+    d2 and d2["ok"] is True and d2["delCount"] == 2 and d2["delOldBg"] is True
+    and d2["delOldArt"] is True and d2["bgDelAfterBgSave"] is True
+    and d2["artDelAfterCardSave"] is True and d2["removePathCount"] == 2
+    and "lobby/old-bg-001.mp4" in d2["removedPaths"] and "lobby/old-art-002.png" in d2["removedPaths"]
+    and d2["newCardArt"] is True, d2)
+
+d3 = res["체크 켜짐 + 옛 배경과 옛 카드가 같은 파일이면 삭제 확인을 한 번만 한다"]
+add("옛 배경과 옛 카드가 같은 파일이면 삭제 확인·Storage 삭제를 한 번만 한다",
+    d3 and d3["ok"] is True and d3["delCount"] == 1 and d3["delUrlOld"] is True
+    and d3["removes"] == 1 and d3["removePath"] == "lobby/old-bg-001.mp4", d3)
+
+d4 = res["기본 배경으로 되돌리면 옛 배경 파일을 서버 확인 뒤 지우고 카드 그림은 그대로 둔다"]
+add("기본 배경으로 되돌리면 옛 배경 파일만 확인 후 지우고 카드 그림은 그대로 둔다",
+    d4 and d4["delCount"] == 1 and d4["delUrlOldBg"] is True and d4["delAfterSave"] is True
+    and d4["bgRpcEmpty"] is True and d4["removes"] == 1
+    and d4["removePath"] == "lobby/old-bg-001.mp4" and d4["cardRpcCount"] == 0
+    and d4["artKept"] is True and d4["bgCleared"] is True, d4)
+
+d5 = res["상담사 카드 일러스트를 새 파일로 바꾸면 옛 카드 파일을 서버 확인 뒤 지운다"]
+add("카드 일러스트·영상 교체 시 옛 파일을 저장 뒤 확인해 Storage 에서 지운다",
+    d5 and d5["ok"] is True and d5["delCount"] == 1 and d5["delUrlOldArt"] is True
+    and d5["delAfterSave"] is True and d5["removes"] == 1
+    and d5["removePath"] == "lobby/old-art-002.png" and d5["newArtIsStorageUrl"] is True
+    and d5["stateUpdated"] is True, d5)
+
+d6 = res["기본으로 되돌리기(지우기)를 누르면 옛 카드 파일을 서버 확인 뒤 지운다"]
+add("기본으로 되돌리기(지우기) 시 옛 카드 파일을 저장 뒤 확인해 Storage 에서 지운다",
+    d6 and d6["ok"] is True and d6["delCount"] == 1 and d6["delUrlOldArt"] is True
+    and d6["delAfterSave"] is True and d6["cardRpcEmpty"] is True and d6["removes"] == 1
+    and d6["removePath"] == "lobby/old-art-002.png" and d6["artCleared"] is True, d6)
+
+d7 = res["아직 쓰는 파일(in_use)이나 서버 거절·Storage 실패여도 지우지 않고 업로드는 계속된다"]
+add("서버가 in_use·오류·없는 파일로 답하면 Storage 삭제를 부르지 않고 업로드도 계속된다",
+    d7 and d7["okInUse"] is True and d7["rpcCountInUse"] == 1 and d7["removesInUse"] == 0
+    and d7["okRpcErr"] is True and d7["removesRpcErr"] == 0
+    and d7["okRmErr"] is True and d7["removeAttempted"] == 1 and d7["bgStillSet"] is True
+    and d7["okMissing"] is True and d7["removesMissing"] == 0, d7)
+
+d8 = res["옛 값이 data URL 이면 삭제 확인 RPC 를 부르지 않는다"]
+add("옛 값이 Storage URL 이 아니면(data URL) 삭제 확인 RPC 를 부르지 않는다",
+    d8 and d8["ok"] is True and d8["delCount"] == 0 and d8["removes"] == 0, d8)
+
+mig11_path = os.path.join(ROOT, 'supabase', 'migrations', '20261219000011_이전_카드아트_파일_삭제.sql')
+mig11 = open(mig11_path, encoding='utf-8').read() if os.path.isfile(mig11_path) else ''
+add("이전 파일 삭제 마이그레이션 파일이 안전한 경로·미사용 확인 함수와 Storage 지우기 정책을 만든다",
+    'arcana_delete_unused_card_art' in mig11
+    and 'create or replace function public.arcana_card_art_path_from_url(p_url text)' in mig11
+    and 'create or replace function public.arcana_card_art_is_used(p_name text)' in mig11
+    and 'create or replace function public.arcana_delete_unused_card_art(p_url text)' in mig11
+    and 'create policy arcana_card_art_delete_unused on storage.objects' in mig11
+    and 'for delete to authenticated' in mig11
+    and "bucket_id = 'card-art'" in mig11
+    and "lobby/" in mig11
+    and "'reason', 'in_use'" in mig11
+    and "'reason', 'bad_url'" in mig11
+    and 'grant execute on function public.arcana_delete_unused_card_art(text) to anon, authenticated;' in mig11
+    and 'r.bg_image =' in mig11 and 'r.card_art =' in mig11)
+add("마이그레이션은 storage.objects 를 SQL 로 직접 지우지 않고(서버 트리거가 막음) 안내 함수로 확인만 하게 했다",
+    'delete from storage.objects' not in mig11
+    and 'storage.allow_delete_query' not in mig11
+    and 'Storage API' in mig11)
+add("앱에 deleteUnusedStorageMedia 헬퍼가 있고 card-art URL 만 RPC 확인 뒤 Storage remove 로 지운다",
+    "async function deleteUnusedStorageMedia(oldUrl) {" in html
+    and "function cardArtStoragePath(url) {" in html
+    and "supabaseClient.rpc('arcana_delete_unused_card_art', { p_url: oldUrl })" in html
+    and "bucket.remove([targetPath])" in html
+    and "supabaseClient.storage.from(CARD_ART_BUCKET)" in html)
+add("deleteUnusedStorageMedia 는 try-catch 로 실패해도 흐름을 멈추지 않는다",
+    (helper_start := html.find('async function deleteUnusedStorageMedia(oldUrl) {')) > 0
+    and '      try {' in html[helper_start:helper_start + 2000]
+    and '      } catch (err) {' in html[helper_start:helper_start + 2000])
+add("setDefaultRoomBg·handleRoomBgUpload·setCounselorCardArt 가 바꾸기 전 값을 기억했다가 저장 뒤 deleteUnusedStorageMedia 를 부른다",
+    "const prevBg = this.selectedBgImage;" in sdb_body
+    and "await deleteUnusedStorageMedia(prevBg);" in sdb_body
+    and "const prevBg = this.selectedBgImage;" in fn_body
+    and "const prevArt = this.counselorCardArt;" in fn_body
+    and "await deleteUnusedStorageMedia(prevBg);" in fn_body
+    and "const prevArt = this.counselorCardArt;" in sc_body
+    and "if (prevArt && prevArt !== value) {" in sc_body
+    and "await deleteUnusedStorageMedia(prevArt);" in sc_body)
 
 fails = 0
 for name, ok, *rest in checks:

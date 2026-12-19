@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261219093507" />
+  <meta name="arcana-build" content="20261219094751" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1600,6 +1600,47 @@
       if (s.indexOf('data:') === 0) return s.indexOf('data:video/') === 0;
       const path = s.split(/[?#]/)[0];
       return /\.(mp4|webm|mov|m4v|ogg)$/.test(path);
+    }
+
+    // card-art 버킷 공개 URL 에서 lobby/... 파일 경로만 뽑는다. (아니면 '')
+    function cardArtStoragePath(url) {
+      if (typeof url !== 'string' || !CARD_ART_STORAGE_URL_RE.test(url)) return '';
+      const prefix = SUPABASE_URL + '/storage/v1/object/public/' + CARD_ART_BUCKET + '/';
+      if (url.indexOf(prefix) !== 0) return '';
+      const path = url.slice(prefix.length);
+      if (!/^lobby\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/.test(path)) return '';
+      if (path.indexOf('..') !== -1) return '';
+      return path;
+    }
+
+    // 바꾸기 전 옛 파일이 card-art 저장소 파일이면, 어떤 방에서도 안 쓰는지 서버에 확인한 뒤 지운다.
+    //  · 서버 함수 arcana_delete_unused_card_art(p_url) 로 먼저 확인하고(쓰는 중이면 in_use 로 거절),
+    //    안 쓴다고 확인된 파일만 Storage API 로 지운다.
+    //    (storage.objects 를 SQL 로 직접 지우면 서버가 막고, 저장소의 실제 파일이 남아 용량이 줄지 않는다)
+    //  · 실패해도 올리기·지우기 흐름은 멈추지 않는다. (try-catch)
+    async function deleteUnusedStorageMedia(oldUrl) {
+      try {
+        const path = cardArtStoragePath(oldUrl);
+        if (!path) return false;
+        if (!supabaseClient || typeof supabaseClient.rpc !== 'function') return false;
+        await ensureArcanaSession();
+        const check = await supabaseClient.rpc('arcana_delete_unused_card_art', { p_url: oldUrl });
+        if (!check || check.error) return false;
+        const info = check.data || {};
+        if (info.ok !== true) return false;
+        if (info.exists === false) return true;
+        const rpcPath = typeof info.path === 'string' ? info.path : '';
+        const targetPath = (rpcPath && /^lobby\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/.test(rpcPath) && rpcPath.indexOf('..') === -1)
+          ? rpcPath : path;
+        if (!supabaseClient.storage || typeof supabaseClient.storage.from !== 'function') return false;
+        const bucket = supabaseClient.storage.from(CARD_ART_BUCKET);
+        if (!bucket || typeof bucket.remove !== 'function') return false;
+        const res = await bucket.remove([targetPath]);
+        if (res && res.error) return false;
+        return true;
+      } catch (err) {
+        return false;
+      }
     }
 
     // 상담방 안 배경(bg_image)으로 쓸 수 있는 값인지 검사한다.
@@ -4872,6 +4913,7 @@
       //  · 열려 있는 내 상담방의 bg_image 도 빈 값으로 되돌린다. (기본 배경 프리셋으로 보임)
       //  · 로비 상담방 카드(card_art)는 함께 지우지 않는다. (따로 올린 그림이 남는다)
       async setDefaultRoomBg(preset) {
+        const prevBg = this.selectedBgImage;
         try { localStorage.setItem('arcana_default_bg', preset); } catch (err) {}
         try { localStorage.removeItem('arcana_default_bg_image'); } catch (err) {}
         this.selectedBgImage = '';
@@ -4887,6 +4929,10 @@
           this.toast('상담방 기본 배경을 저장했습니다. 일부 방은 서버 반영이 늦어질 수 있어요.');
         } else {
           this.toast('상담방 기본 배경을 저장했습니다.');
+        }
+        // 기본 배경으로 되돌렸으니, 바꾸기 전 배경 파일이 어떤 방에서도 안 쓰면 서버에서 지운다.
+        if (!this.isClientUser() && prevBg) {
+          await deleteUnusedStorageMedia(prevBg);
         }
         return res;
       },
@@ -5258,6 +5304,8 @@
           return false;
         }
         try {
+          const prevBg = this.selectedBgImage;
+          const prevArt = this.counselorCardArt;
           const bg = await this.prepareCardArtFile(file);
           if (!isSafeBgImage(bg)) {
             throw new Error('배경으로 쓸 수 없는 파일이에요. 다른 그림·영상으로 올려 주세요.');
@@ -5272,6 +5320,12 @@
           const syncCard = this.shouldSyncRoomBgToCardArt() && isSafeCardArt(bg);
           if (syncCard) {
             await this.setCounselorCardArt(bg, 'bg-sync');
+          }
+          // 바꾸기 전 옛 배경 파일이 있으면 어떤 방에서도 안 쓰는지 확인한 뒤 서버에서 지운다.
+          //  · 옛 카드 일러스트(prevArt)는 setCounselorCardArt 안에서 지운다.
+          //    (체크로 card_art 까지 바꿨고 prevBg === prevArt 이면 거기서 이미 지우므로 두 번 지우지 않는다)
+          if (prevBg && prevBg !== bg && !(syncCard && prevBg === prevArt)) {
+            await deleteUnusedStorageMedia(prevBg);
           }
           const isVideo = isVideoCardArt(bg);
           const bgWord = isVideo ? '상담방 배경 영상을' : '상담방 배경을';
@@ -5468,6 +5522,7 @@
           this.toast('상담사 카드 일러스트 변경은 상담사·관리자만 할 수 있습니다.');
           return false;
         }
+        const prevArt = this.counselorCardArt;
         const value = isSafeCardArt(art) ? art : '';
         const isVideo = !!value && isVideoCardArt(value);
         this.counselorCardArt = value;
@@ -5500,6 +5555,10 @@
           } else {
             this.toast('상담사 카드 일러스트·영상을 지우고 기본 카드로 되돌렸습니다.');
           }
+        }
+        // 옛 카드 일러스트·영상이 있으면 어떤 방에서도 안 쓰는지 확인한 뒤 서버에서 지운다.
+        if (prevArt && prevArt !== value) {
+          await deleteUnusedStorageMedia(prevArt);
         }
         return true;
       },
