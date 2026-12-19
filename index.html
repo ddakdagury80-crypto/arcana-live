@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261219121431" />
+  <meta name="arcana-build" content="20261219121615" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -555,7 +555,7 @@
     body:has(#authScreen:not(.hidden)) {
       background:
         radial-gradient(ellipse 70% 46% at 10% -4%, rgba(112, 84, 198, 0.42), transparent 62%),
-        radial-gradient(ellipse 56% 40% at 94% 8%, rgba(216, 180, 106, 0.17), transparent 60%),
+        radial-gradient(circle 340px at 92% 6%, rgba(231, 199, 122, 0.14), transparent 72%),
         radial-gradient(ellipse 76% 50% at 50% 108%, rgba(78, 60, 150, 0.46), transparent 64%),
         linear-gradient(168deg, #0b0c1f 0%, #0f1024 34%, #161836 68%, #0d0f24 100%);
       background-color: #0f1024;
@@ -707,6 +707,7 @@
       background-clip: text;
       -webkit-text-fill-color: transparent;
       filter: drop-shadow(0 0 16px rgba(216, 180, 106, 0.22));
+      text-wrap: balance;
     }
 
     #authScreen .opal-glass p.font-display {
@@ -840,6 +841,10 @@
       color: #d8b46a;
       opacity: 0.9;
       flex: 0 0 auto;
+    }
+
+    #authScreen .auth-reassure-top > span:not(.auth-reassure-star) {
+      text-wrap: balance;
     }
 
     #authScreen .auth-reassure-note {
