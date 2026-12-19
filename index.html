@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261219090114" />
+  <meta name="arcana-build" content="20261219090540" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -939,7 +939,7 @@
           </div>
           <div id="cardArtPreview" class="relative mt-2 rounded-2xl overflow-hidden border border-[#B76E79]/25 bg-cover bg-center flex flex-col justify-between p-3" style="aspect-ratio: 16 / 9; max-height: 280px; background: linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%);">
             <video id="cardArtPreviewVideo" class="absolute inset-0 w-full h-full object-cover pointer-events-none hidden" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>
-            <div id="cardArtPreviewShade" class="absolute inset-0 pointer-events-none hidden" aria-hidden="true" style="background: linear-gradient(180deg, rgba(18,12,22,0.42) 0%, rgba(18,12,22,0.10) 36%, rgba(18,12,22,0.16) 58%, rgba(18,12,22,0.68) 100%);"></div>
+            <div id="cardArtPreviewShade" class="absolute inset-0 pointer-events-none hidden" aria-hidden="true" style="background: linear-gradient(180deg, rgba(18,12,22,0.34) 0%, rgba(18,12,22,0) 22%, rgba(18,12,22,0) 66%, rgba(18,12,22,0.62) 100%);"></div>
             <div class="relative z-10 flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5">
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-[#964F5B] border border-[#B76E79]/25">연애·재회</span>
@@ -4895,11 +4895,12 @@
         if (title) {
           title.classList.toggle('text-white', !!art);
           title.classList.toggle('text-[#2D2430]', !art);
-          title.style.textShadow = art ? '0 1px 4px rgba(0,0,0,0.75)' : 'none';
+          title.style.textShadow = art ? '0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75)' : 'none';
         }
         if (leader) {
           leader.classList.toggle('text-white/90', !!art);
           leader.classList.toggle('text-[#6B5E70]', !art);
+          leader.style.textShadow = art ? '0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75)' : 'none';
         }
         if (status) {
           if (!art) status.textContent = '아직 일러스트·영상이 없어요. 기본 카드로 보여요.';
@@ -4947,8 +4948,8 @@
 
         grid.innerHTML = this.state.rooms.map(room => {
           // 상담사 카드 일러스트가 있으면 로비 상담방 카드에 꽉 차게(cover) 넣는다.
-          // 기존 방 배경 사진처럼 흰 안개로 덮지 않고, 위·아래 어둠 그라데이션과
-          // 반투명 정보 패널로 글씨가 또렷하게 읽히도록 한다.
+          // 기존 방 배경 사진처럼 흰 안개로 덮지 않고, 가운데(얼굴·일러스트)는 맑게 두며
+          // 위·아래 어둠 그라데이션과 글자 그림자로 글씨가 또렷하게 읽히도록 한다.
           const hasCardArt = isSafeCardArt(room.cardArt);
           const isVideoArt = hasCardArt && isVideoCardArt(room.cardArt);
           const safeBgImage = isSafeBgImage(room.bgImage) ? room.bgImage : '';
@@ -4983,7 +4984,7 @@
             : '<button type="button" onclick="app.enterRoom(\'' + room.id + '\')" class="w-full rose-gold-btn py-2.5 rounded-xl text-xs font-bold">1:1 타로 상담방 입장하기</button>';
 
           const artShade = hasCardArt
-            ? '<div class="absolute inset-0 pointer-events-none" aria-hidden="true" style="background: linear-gradient(180deg, rgba(16,10,22,0.44) 0%, rgba(16,10,22,0.08) 34%, rgba(16,10,22,0.12) 54%, rgba(16,10,22,0.72) 100%);"></div>'
+            ? '<div class="absolute inset-0 pointer-events-none" aria-hidden="true" style="background: linear-gradient(180deg, rgba(16,10,22,0.34) 0%, rgba(16,10,22,0) 22%, rgba(16,10,22,0) 66%, rgba(16,10,22,0.62) 100%);"></div>'
             : '';
           // 영상은 카드 맨 뒤 레이어에 자동 반복 재생(autoplay loop muted playsinline)으로 깔고,
           // 그 위에 어둠 그라데이션·배지·제목·리더·버튼이 또렷하게 올라오게 한다.
@@ -5011,10 +5012,12 @@
               '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFDF7] text-[#2D2430] border border-[#D4AF37]/40">🪙 ' + room.price + ' MC</span>' +
             '</div>';
           const leaderLine = '리더: <strong class="' + (hasCardArt ? 'text-white' : 'text-[#2D2430]') + '">' + room.hostName + '</strong> · ' + (room.uprightOnly ? '정방향 전용 모드' : '정·역방향 모드');
+          // 일러스트·영상 위 글자는 가로 박스나 블러 없이 글자 그림자만으로 또렷하게 읽힌다.
+          const artTextShadow = 'text-shadow: 0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75);';
           const titleHtml = hasCardArt
-            ? '<div class="rounded-2xl px-3 py-2 mt-1" style="background: rgba(18,12,24,0.36); backdrop-filter: blur(3px);">' +
-                '<h3 class="text-sm sm:text-base font-bold text-white mb-1 keep-all" style="text-shadow: 0 1px 4px rgba(0,0,0,0.8);">' + room.title + '</h3>' +
-                '<p class="text-xs text-white/90">' + leaderLine + '</p>' +
+            ? '<div class="mt-1">' +
+                '<h3 class="text-sm sm:text-base font-bold text-white mb-1 keep-all" style="' + artTextShadow + '">' + room.title + '</h3>' +
+                '<p class="text-xs text-white/90" style="' + artTextShadow + '">' + leaderLine + '</p>' +
               '</div>'
             : '<h3 class="text-sm sm:text-base font-bold text-[#2D2430] mb-1 keep-all">' + room.title + '</h3>' +
               '<p class="text-xs text-[#6B5E70] mb-3">' + leaderLine + '</p>';

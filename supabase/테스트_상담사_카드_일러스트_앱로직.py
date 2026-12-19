@@ -402,7 +402,9 @@ app.handleCardArtUpload({ target: { files: [artFile(SMALL_ART)] } }).then(functi
     lobbyHasEnterBtn: html.indexOf('1:1 타로 상담방 입장하기') !== -1,
     lobbyHasBadge: html.indexOf('대기중') !== -1,
     lobbyCover: html.indexOf('background-size: cover; background-position: center;') !== -1,
-    lobbyShade: html.indexOf('rgba(16,10,22,0.44)') !== -1,
+    lobbyShade: html.indexOf('rgba(16,10,22,0.34)') !== -1,
+    lobbyNoBlur: html.indexOf('backdrop-filter') === -1 && html.indexOf('rgba(18,12,24,0.36)') === -1,
+    lobbyTitleShadow: html.indexOf('text-shadow: 0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75)') !== -1,
     toasts: logs.slice()
   };
   globalThis.__done = true;
@@ -486,7 +488,10 @@ globalThis.__res = {
   artCover: html.indexOf('background-size: cover; background-position: center;') !== -1,
   artTitleWhite: html.indexOf('font-bold text-white mb-1 keep-all') !== -1,
   artLeaderWhite: html.indexOf('<strong class="text-white">유진</strong>') !== -1,
-  artShade: html.indexOf('rgba(16,10,22,0.72)') !== -1,
+  artShade: html.indexOf('rgba(16,10,22,0.62)') !== -1,
+  artMiddleClear: html.indexOf('rgba(16,10,22,0) 22%') !== -1 && html.indexOf('rgba(16,10,22,0) 66%') !== -1,
+  artNoBlur: html.indexOf('backdrop-filter') === -1,
+  artTitleShadow: html.indexOf('text-shadow: 0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75)') !== -1,
   statusBadgeOn: html.indexOf('● 상담 중') !== -1,
   statusBadgeOff: html.indexOf('대기중') !== -1,
   clientNotifyOnBtn: html.indexOf('● 현재 상담 중 (상태 알림)') !== -1 && html.indexOf("app.notifyRoomStatus('room-art-on')") !== -1,
@@ -816,8 +821,8 @@ app.handleCardArtUpload({ target: { files: [mediaFile('intro.mp4', 'video/mp4', 
     lobbyVideoTag: html.indexOf('<video src="' + art + '" autoplay loop muted playsinline') !== -1 && html.indexOf('object-cover pointer-events-none') !== -1,
     lobbyBgDark: html.indexOf('background: #120c18;') !== -1,
     lobbyNoBgUrl: html.indexOf('background-image: url') === -1,
-    lobbyShade: html.indexOf('rgba(16,10,22,0.44)') !== -1,
-    lobbyShadeAfterVideo: html.indexOf('rgba(16,10,22,0.44)') > html.indexOf('</video>'),
+    lobbyShade: html.indexOf('rgba(16,10,22,0.34)') !== -1,
+    lobbyShadeAfterVideo: html.indexOf('rgba(16,10,22,0.34)') > html.indexOf('</video>'),
     lobbyTitle: html.indexOf('내 상담방') !== -1,
     lobbyBadge: html.indexOf('대기중') !== -1,
     lobbyEnterBtn: html.indexOf('1:1 타로 상담방 입장하기') !== -1,
@@ -860,7 +865,7 @@ app.renderLobby();
 var html = el('roomListGrid').innerHTML;
 var videoTag = html.indexOf('<video src="' + videoUrl + '" autoplay loop muted playsinline') !== -1;
 var videoClass = html.indexOf('absolute inset-0 w-full h-full object-cover pointer-events-none') !== -1;
-var shadeAfter = html.indexOf('rgba(16,10,22,0.44)') > html.indexOf('</video>');
+var shadeAfter = html.indexOf('rgba(16,10,22,0.34)') > html.indexOf('</video>');
 app.state.rooms[0].cardArt = 'https://evil.example.com/x.mp4';
 app.renderLobby();
 var html2 = el('roomListGrid').innerHTML;
@@ -1219,6 +1224,8 @@ add("로비 카드에 일러스트가 꽉 차게(cover) 들어가고 흰 안개�
     b and b["lobbyHasArtUrl"] is True and b["lobbyHasClass"] is True and b["lobbyFogPresent"] is False
     and b["lobbyCover"] is True, b)
 add("로비 카드에 가독성용 어둠 그라데이션이 깔린다", b and b["lobbyShade"] is True, b)
+add("로비 카드 제목·리더 박스에서 블러·어두운 가로 박스가 사라지고 글자 그림자로 또렷하다",
+    b and b["lobbyNoBlur"] is True and b["lobbyTitleShadow"] is True, b)
 add("로비 카드의 방 제목·리더·상태 배지·입장 버튼이 그대로 보인다",
     b and b["lobbyHasTitle"] is True and b["lobbyHasLeader"] is True and b["lobbyHasBadge"] is True
     and b["lobbyHasEnterBtn"] is True, b)
@@ -1249,6 +1256,8 @@ add("내담자 로비 카드에도 일러스트가 꽉 차게(cover) 보인다",
 add("일러스트 카드 위 글씨는 흰색·그림자로 또렷하게 읽힌다",
     e and e["artTitleWhite"] is True and e["artLeaderWhite"] is True, e)
 add("일러스트 카드 위·아래 가독성 어둠 그라데이션이 깔린다", e and e["artShade"] is True, e)
+add("일러스트 카드 가운데(얼굴·일러스트)는 투명하고 블러 없이 글자 그림자로 또렷하다",
+    e and e["artMiddleClear"] is True and e["artNoBlur"] is True and e["artTitleShadow"] is True, e)
 add("상태 배지(● 상담 중 / 대기중)가 그대로 나온다",
     e and e["statusBadgeOn"] is True and e["statusBadgeOff"] is True, e)
 add("내담자 카드에는 직접 입장 버튼 대신 상태 알림 버튼이 놓인다",
@@ -1531,11 +1540,17 @@ add("열린 방 즉시 반영은 수파베이스 arcana_set_room_card_art 로 �
 add("방 만들기 payload 와 서버 저장에 card_art 가 들어간다",
     "card_art: isSafeCardArt(room.cardArt) ? room.cardArt : ''" in html
     and "cardArt: savedCardArt" in html)
-add("로비 카드가 cardArt 를 꽉 차게(cover) 넣고 흰 안개 대신 어둠 그라데이션·정보 패널을 쓴다",
+add("로비 카드가 cardArt 를 꽉 차게(cover) 넣고 흰 안개 대신 위·아래 어둠 그라데이션을 쓴다",
     "const hasCardArt = isSafeCardArt(room.cardArt)" in html
     and "background-image: url(\\'' + room.cardArt + '\\'); background-size: cover; background-position: center;" in html
-    and "rgba(16,10,22,0.44)" in html and "card-art-card" in html
-    and "rgba(18,12,24,0.36)" in html)
+    and "rgba(16,10,22,0.34)" in html and "rgba(16,10,22,0.62)" in html and "card-art-card" in html)
+add("로비 카드·미리보기에서 가로 블러 박스를 없애고 가운데는 투명, 글자는 강한 그림자로 읽힌다",
+    "backdrop-filter: blur(3px)" not in html and "rgba(18,12,24,0.36)" not in html
+    and "rgba(16,10,22,0) 22%" in html and "rgba(16,10,22,0) 66%" in html
+    and "rgba(18,12,22,0) 22%" in html and "rgba(18,12,22,0) 66%" in html
+    and "text-shadow: 0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75)" in html
+    and "title.style.textShadow = art ? '0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75)'" in html
+    and "leader.style.textShadow = art ? '0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75)'" in html)
 add("일러스트가 없는 방은 예전 bgImage/bgStyle 그대로 그린다",
     "linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88))" in html
     and ": 'background: ' + room.bgStyle + ';'" in html)
