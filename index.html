@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261219090540" />
+  <meta name="arcana-build" content="20261219092001" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1033,6 +1033,8 @@
           <div class="min-w-0">
             <h2 id="currentRoomTitle" class="text-sm sm:text-base font-bold text-[#2D2430] truncate"></h2>
             <p id="currentRoomMeta" class="text-[11px] text-[#6B5E70]"></p>
+            <!-- ✏️ 방 이름 바꾸기: 상담사·관리자에게만 보인다 (내담자 화면에서는 applyRoomRoleLayout 이 숨긴다) -->
+            <button id="roomRenameBtn" type="button" onclick="app.openRoomRenameForm()" class="hidden mt-1 px-2.5 py-1 rounded-lg text-[11px] font-bold soft-pill-btn whitespace-nowrap">✏️ 방 이름 바꾸기</button>
           </div>
         </div>
 
@@ -1051,6 +1053,16 @@
           </button>
         </div>
       </div>
+
+      <!-- ✏️ 방 이름 바꾸기 인라인 폼 (상담사·관리자 전용 · 모바일에서도 쓰기 편하게 한 줄 전체 사용) -->
+      <form id="roomRenameForm" class="hidden mb-3 opal-glass rounded-2xl p-2.5 sm:p-3" onsubmit="app.saveRoomTitle(event)">
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
+          <span class="text-xs font-bold text-[#964F5B] whitespace-nowrap">✏️ 방 이름 바꾸기</span>
+          <input id="roomRenameInput" type="text" maxlength="80" autocomplete="off" placeholder="새 방 이름 (80자 이하)" class="flex-1 min-w-[10rem] px-3 py-2 rounded-xl bg-white border border-[#B76E79]/25 text-xs sm:text-sm text-[#2D2430] outline-none" />
+          <button type="submit" class="rose-gold-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap">저장</button>
+          <button type="button" onclick="app.closeRoomRenameForm()" class="soft-pill-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap">취소</button>
+        </div>
+      </form>
 
       <div id="roomDeckStyleBar" class="hidden mb-3">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
@@ -3841,6 +3853,11 @@
         // [내담자 내보내기]는 상담사·관리자만 쓴다. 내담자 화면에서는 보이지 않는다.
         const kickBtn = document.getElementById('roomKickClientBtn');
         if (kickBtn) kickBtn.classList.toggle('hidden', isClient);
+        // ✏️ 방 이름 바꾸기 버튼·인라인 폼은 상담사·관리자 전용이다. 내담자에게는 반드시 숨긴다.
+        const renameBtn = document.getElementById('roomRenameBtn');
+        const renameForm = document.getElementById('roomRenameForm');
+        if (renameBtn) renameBtn.classList.toggle('hidden', isClient);
+        if (renameForm && isClient) renameForm.classList.add('hidden');
         // 스프레드 초기화 버튼은 내담자·상담사·관리자 모두에게 보인다.
         if (clearBtn) clearBtn.classList.remove('hidden');
         if (spreadCtrl) spreadCtrl.classList.toggle('hidden', isClient);
@@ -3854,6 +3871,94 @@
             ? (this.drawnCards.length ? '카드를 ' + this.drawnCards.length + '장 뽑았습니다.' : '카드를 한 장씩 뽑아 주세요.')
             : (this.spreadCount + '장 스프레드 · 내담자가 뽑은 카드가 실시간으로 표시됩니다.');
         }
+      },
+
+      // ✏️ 방 이름 바꾸기 — 상담사·관리자만. 방 제목 아래 인라인 폼을 연다.
+      openRoomRenameForm() {
+        if (this.isClientUser()) {
+          this.toast('방 이름은 상담사·관리자만 바꿀 수 있어요.');
+          return false;
+        }
+        const room = (this.state.rooms || []).find(r => r.id === this.currentRoomId);
+        if (!room) return false;
+        const form = document.getElementById('roomRenameForm');
+        const input = document.getElementById('roomRenameInput');
+        const btn = document.getElementById('roomRenameBtn');
+        if (input) input.value = room.title || '';
+        if (form) form.classList.remove('hidden');
+        if (btn) btn.classList.add('hidden');
+        try { if (input && typeof input.focus === 'function') input.focus(); } catch (err) {}
+        return true;
+      },
+
+      closeRoomRenameForm() {
+        const form = document.getElementById('roomRenameForm');
+        const btn = document.getElementById('roomRenameBtn');
+        if (form) form.classList.add('hidden');
+        // 내담자에게는 버튼을 다시 보여 주지 않는다.
+        if (btn) btn.classList.toggle('hidden', this.isClientUser());
+      },
+
+      // 방 이름 저장 — 빈 이름·80자 초과를 먼저 막고, 서버 arcana_set_room_title 로 동기화한다.
+      async saveRoomTitle(e) {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        if (this.isClientUser()) {
+          this.toast('방 이름은 상담사·관리자만 바꿀 수 있어요.');
+          return { ok: false, reason: 'forbidden' };
+        }
+        const room = (this.state.rooms || []).find(r => r.id === this.currentRoomId);
+        if (!room) return { ok: false, reason: 'not_found' };
+        const input = document.getElementById('roomRenameInput');
+        let nextTitle = String((input && input.value) || '').trim();
+        if (!nextTitle) {
+          this.toast('방 이름을 입력해 주세요.');
+          return { ok: false, reason: 'empty_title' };
+        }
+        if (nextTitle.length > 80) {
+          this.toast('방 이름은 80자 이하로 입력해 주세요.');
+          return { ok: false, reason: 'too_long' };
+        }
+
+        let reason = '';
+        let rpcOk = true;
+        if (supabaseClient && typeof supabaseClient.rpc === 'function') {
+          try {
+            const out = await supabaseClient.rpc('arcana_set_room_title', {
+              p_room_id: room.id,
+              p_owner_key: getRoomOwnerKey(room.id) || '',
+              p_title: nextTitle
+            });
+            if (out && out.error) {
+              rpcOk = false;
+            } else if (out && out.data && out.data.ok === false) {
+              rpcOk = false;
+              reason = String(out.data.reason || '');
+            } else if (out && out.data && out.data.ok === true && out.data.title) {
+              nextTitle = String(out.data.title);
+            }
+          } catch (err) {
+            rpcOk = false;
+          }
+        }
+        if (!rpcOk) {
+          if (reason === 'forbidden') this.toast('이 방의 이름은 방 주인 상담사(또는 대표 관리자)만 바꿀 수 있어요.');
+          else if (reason === 'empty_title') this.toast('방 이름을 입력해 주세요.');
+          else if (reason === 'too_long') this.toast('방 이름은 80자 이하로 입력해 주세요.');
+          else if (reason === 'not_found') this.toast('방을 찾을 수 없어요. 로비에서 방을 다시 확인해 주세요.');
+          else if (reason === 'bad_id') this.toast('방 정보가 올바르지 않아 이름을 바꾸지 못했어요.');
+          else this.toast('방 이름을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.');
+          return { ok: false, reason: reason || 'db_error' };
+        }
+
+        // 성공: 화면·로컬 상태·로비에 즉시 반영한다.
+        room.title = nextTitle;
+        const titleEl = document.getElementById('currentRoomTitle');
+        if (titleEl) titleEl.textContent = nextTitle;
+        try { this.save(); } catch (err) {}
+        this.renderLobby();
+        this.closeRoomRenameForm();
+        this.toast('✏️ 방 이름을 「' + nextTitle + '」로 바꿨습니다.');
+        return { ok: true, title: nextTitle };
       },
 
       // 로컬 방 목록의 상태를 바로 바꾸고 로비 배지·상태 알림 버튼에 즉시 반영한다.
@@ -5014,12 +5119,13 @@
           const leaderLine = '리더: <strong class="' + (hasCardArt ? 'text-white' : 'text-[#2D2430]') + '">' + room.hostName + '</strong> · ' + (room.uprightOnly ? '정방향 전용 모드' : '정·역방향 모드');
           // 일러스트·영상 위 글자는 가로 박스나 블러 없이 글자 그림자만으로 또렷하게 읽힌다.
           const artTextShadow = 'text-shadow: 0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75);';
+          const safeTitle = escapeAttr(room.title);
           const titleHtml = hasCardArt
             ? '<div class="mt-1">' +
-                '<h3 class="text-sm sm:text-base font-bold text-white mb-1 keep-all" style="' + artTextShadow + '">' + room.title + '</h3>' +
+                '<h3 class="text-sm sm:text-base font-bold text-white mb-1 keep-all" style="' + artTextShadow + '">' + safeTitle + '</h3>' +
                 '<p class="text-xs text-white/90" style="' + artTextShadow + '">' + leaderLine + '</p>' +
               '</div>'
-            : '<h3 class="text-sm sm:text-base font-bold text-[#2D2430] mb-1 keep-all">' + room.title + '</h3>' +
+            : '<h3 class="text-sm sm:text-base font-bold text-[#2D2430] mb-1 keep-all">' + safeTitle + '</h3>' +
               '<p class="text-xs text-[#6B5E70] mb-3">' + leaderLine + '</p>';
           const buttonHtml = hasMedia ? '<div class="relative z-10 mt-3">' + cardButton + '</div>' : cardButton;
 
@@ -5608,6 +5714,7 @@
 
         document.getElementById('currentRoomTitle').textContent = room.title;
         document.getElementById('currentRoomMeta').textContent = '리더: ' + room.hostName + ' · ' + room.category + ' · ' + room.price + ' MC';
+        this.closeRoomRenameForm();
         document.getElementById('roomCoinBalance').textContent = user.coins;
         document.getElementById('roomLiveUprightOnly').checked = !!room.uprightOnly;
         this.applyRoomSpreads(room);
@@ -5966,7 +6073,7 @@
         this._roomMediaChecking = true;
         let query = null;
         try {
-          query = supabaseClient.from('rooms').select('id, bg_image, bg_style').eq('id', rid);
+          query = supabaseClient.from('rooms').select('id, bg_image, bg_style, title').eq('id', rid);
           if (query && typeof query.maybeSingle === 'function') query = query.maybeSingle();
         } catch (err) {
           this._roomMediaChecking = false;
@@ -5981,9 +6088,21 @@
           const row = res.data;
           const newBg = isSafeBgImage(row.bg_image || '') ? (row.bg_image || '') : '';
           let changed = false;
+          let titleChanged = false;
+          // 상담사가 방 이름을 바꾸면 방 안에 있는 내담자·다른 기기의 제목도 자동으로 바뀐다.
+          const newTitle = String(row.title || '').trim();
+          if (newTitle && newTitle.length <= 80 && room.title !== newTitle) {
+            room.title = newTitle;
+            changed = true;
+            titleChanged = true;
+          }
           if ((room.bgImage || '') !== newBg) { room.bgImage = newBg; changed = true; }
           if (row.bg_style && room.bgStyle !== row.bg_style) { room.bgStyle = row.bg_style; changed = true; }
           if (!changed) return;
+          if (titleChanged) {
+            const titleEl = document.getElementById('currentRoomTitle');
+            if (titleEl) titleEl.textContent = room.title;
+          }
           this.applyRoomViewBackground(room);
           try { this.save(); } catch (err) {}
         }).catch(() => { this._roomMediaChecking = false; });
