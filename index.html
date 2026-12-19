@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261220062340" />
+  <meta name="arcana-build" content="20261220065614" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -901,6 +901,199 @@
     }
 
     /* ─────────────────────────────────────────────────────────────
+       데스크탑(900px 이상): 로그인 화면을 넓고 시원한 2단 구성으로
+       - 왼쪽 열: 활동 중인 상담사 갤러리 + 주요 시작 버튼
+       - 오른쪽 열: 로그인·회원가입 카드 + 대표 관리자 접속
+       - 899px 이하(모바일) 레이아웃은 위 규칙 그대로 둔다.
+       ───────────────────────────────────────────────────────────── */
+    @media (min-width: 900px) {
+      #authScreen {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        grid-template-areas:
+          "header header"
+          "showcase card"
+          "showcase footer";
+        grid-template-rows: auto auto auto;
+        column-gap: 32px;
+        align-content: center;
+        align-items: start;
+        width: 100%;
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 14px 32px 12px;
+      }
+
+      /* 모바일용 묶음 div 를 데스크탑에서는 그리드 항목으로 펼친다 */
+      #authScreen .auth-main { display: contents; }
+
+      #authScreen > .auth-main > header {
+        grid-area: header;
+        margin-bottom: 12px;
+        padding: 10px 20px;
+        border-radius: 20px;
+      }
+
+      #authScreen header span.rose-gold-btn {
+        width: 38px;
+        height: 38px;
+        font-size: 15px;
+      }
+
+      #authScreen header .font-display {
+        font-size: 19px;
+        letter-spacing: 0.13em;
+      }
+
+      #authScreen header button.soft-pill-btn,
+      #authScreen header button.rose-gold-btn {
+        padding: 9px 16px;
+        border-radius: 14px;
+        font-size: 14px;
+      }
+
+      /* 왼쪽 열: 상담사 갤러리 + 주요 버튼 */
+      #authScreen #authShowcaseCard {
+        grid-area: showcase;
+        align-self: center;
+        margin-bottom: 0;
+        padding: 24px;
+      }
+
+      #authScreen .auth-counselor-gallery {
+        --auth-card-w: clamp(160px, 16.5vw, 224px);
+        --auth-card-gap: 26px;
+        --auth-single-w: clamp(200px, 20vw, 250px);
+        padding: 0;
+      }
+
+      #authScreen .auth-counselor-card { border-radius: 18px; }
+
+      #authScreen .auth-counselor-info {
+        padding: 24px 8px 10px;
+        gap: 6px;
+      }
+
+      #authScreen .auth-counselor-name { font-size: 15px; }
+
+      #authScreen #authShowcaseCard > div:last-child { margin-top: 22px; }
+
+      #authScreen #authShowcaseCard > div:last-child > button {
+        padding-top: 15px;
+        padding-bottom: 15px;
+        border-radius: 18px;
+        font-size: 16px;
+      }
+
+      #authScreen #authShowcaseCard > div:last-child > div { gap: 12px; }
+
+      #authScreen #authShowcaseCard > div:last-child > div button {
+        padding-top: 13px;
+        padding-bottom: 13px;
+        font-size: 14.5px;
+      }
+
+      /* 오른쪽 열: 로그인·회원가입 카드 */
+      #authScreen #authCard {
+        grid-area: card;
+        padding: 18px 26px;
+      }
+
+      #authScreen #authCard .auth-reassure-top {
+        margin-bottom: 12px;
+        padding: 9px 12px;
+        gap: 8px;
+        font-size: 13px;
+      }
+
+      #authScreen #authCard .auth-reassure-top .auth-reassure-star { font-size: 11px; }
+
+      #authScreen #authCard .auth-reassure-note {
+        margin-top: 4px;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: #b8b5d2;
+      }
+
+      #authScreen #tabLoginBtn,
+      #authScreen #tabRegisterBtn {
+        padding-top: 10px;
+        padding-bottom: 10px;
+        font-size: 14px;
+      }
+
+      /* 작은 안내 글씨를 데스크탑에서는 한 단계 키우고 밝기·줄간격을 올린다 */
+      #authScreen #authCard [class*="text-[#6B5E70]"] { color: #b8b5d2; }
+
+      #authScreen #authCard form label {
+        margin-bottom: 6px;
+        font-size: 13px;
+        letter-spacing: -0.01em;
+      }
+
+      #authScreen #authCard input:not([type="checkbox"]) {
+        padding: 11px 14px;
+        border-radius: 14px;
+        font-size: 15px;
+      }
+
+      #authScreen #authCard form button[type="submit"] {
+        padding-top: 12px;
+        padding-bottom: 12px;
+        border-radius: 14px;
+        font-size: 15px;
+      }
+
+      #authScreen #authCard > .auth-demo {
+        margin-top: 12px;
+        padding-top: 12px;
+      }
+
+      #authScreen #authCard > .auth-demo > p:first-child {
+        margin-bottom: 10px;
+        font-size: 13px;
+        color: #b8b5d2;
+      }
+
+      #authScreen #authCard > .auth-demo button,
+      #authScreen #authCard > .auth-social button {
+        padding: 11px 10px;
+        border-radius: 12px;
+        font-size: 13.5px;
+      }
+
+      #authScreen #authCard > .auth-demo > p:last-child {
+        margin-top: 10px;
+        font-size: 12.5px;
+        line-height: 1.6;
+        color: #b8b5d2;
+      }
+
+      #authScreen #authCard > .auth-social {
+        margin-top: 12px;
+        padding-top: 12px;
+      }
+
+      #authScreen #authCard > .auth-social > p {
+        margin-bottom: 10px;
+        font-size: 13px;
+        color: #b8b5d2;
+      }
+
+      /* 대표 관리자 접속: 오른쪽 열 카드 아래에 나란히 */
+      #authScreen > footer {
+        grid-area: footer;
+        margin-top: 8px;
+        padding-top: 0;
+      }
+
+      #authScreen > footer button {
+        padding: 9px 18px;
+        font-size: 13px;
+      }
+    }
+
+    /* ─────────────────────────────────────────────────────────────
        앱 전체(로비·상담방·모달·관리자 콘솔) 다크 밤하늘 + 금박 테마
        - 로그인 화면과 같은 색 토큰을 앱 기본값으로 쓴다.
        - 기존 HTML 구조·Tailwind 클래스·DOM ID·JS 는 그대로 두고 CSS 로 덧입힌다.
@@ -1208,7 +1401,7 @@
 
   <!-- 1. 로그인 전 첫 화면 -->
   <section id="authScreen" class="min-h-dvh flex flex-col justify-between max-w-md mx-auto px-4 py-5">
-    <div>
+    <div class="auth-main">
       <header class="opal-glass rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 mb-6">
         <div class="flex items-center gap-2 min-w-0">
           <span class="w-8 h-8 rounded-full rose-gold-btn flex items-center justify-center text-xs font-bold shrink-0">✦</span>
@@ -1277,7 +1470,7 @@
         </form>
 
         <!-- 체험 모드: 실제 회원 계정과 분리된 '화면 둘러보기'입니다. -->
-        <div class="mt-3 pt-3 border-t border-[#B76E79]/15">
+        <div class="auth-demo mt-3 pt-3 border-t border-[#B76E79]/15">
           <p class="text-[11px] text-center text-[#6B5E70] mb-2">가입 없이 화면만 둘러보는 <strong class="text-[#964F5B]">체험 모드</strong></p>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="app.enterDemoMode('counselor')" class="py-2.5 px-3 rounded-xl bg-white border border-[#B76E79]/25 text-[#2D2430] text-xs font-bold shadow-sm active:scale-[0.98] transition">
@@ -1337,7 +1530,7 @@
           </button>
         </form>
 
-        <div class="mt-4 pt-4 border-t border-[#B76E79]/15">
+        <div class="auth-social mt-4 pt-4 border-t border-[#B76E79]/15">
           <p class="text-[11px] text-center text-[#6B5E70] mb-2.5">원탭 소셜 동의 로그인</p>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="app.openSocialModal('kakao')" class="py-2.5 px-3 rounded-xl bg-[#FEE500] text-[#2D2430] text-xs font-bold shadow-sm active:scale-[0.98] transition">
