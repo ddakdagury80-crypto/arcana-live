@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261219121615" />
+  <meta name="theme-color" content="#0f1024" />
+  <meta name="arcana-build" content="20261219123206" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -30,14 +30,14 @@
       --cardback-url: url('assets/card-back.jpg');
     }
     :root {
-      --bg-ivory: #FDFBF7;
-      --bg-lavender: #F7F3FC;
-      --bg-rose: #FDF4F7;
-      --rose-gold: #B76E79;
-      --rose-gold-deep: #964F5B;
-      --champagne-gold: #D4AF37;
-      --ink-main: #2D2430;
-      --ink-sub: #6B5E70;
+      --bg-ivory: #0f1024;
+      --bg-lavender: #12142e;
+      --bg-rose: #15132f;
+      --rose-gold: #d8b46a;
+      --rose-gold-deep: #e7c77a;
+      --champagne-gold: #e7c77a;
+      --ink-main: #f3ead8;
+      --ink-sub: #a9a6c4;
     }
 
     * {
@@ -185,10 +185,13 @@
       -webkit-font-smoothing: antialiased;
       color: var(--ink-main);
       background:
-        radial-gradient(circle at 12% 10%, rgba(255, 228, 236, 0.72), transparent 45%),
-        radial-gradient(circle at 88% 18%, rgba(226, 214, 248, 0.72), transparent 48%),
-        radial-gradient(circle at 50% 92%, rgba(255, 243, 214, 0.78), transparent 55%),
-        linear-gradient(160deg, var(--bg-ivory) 0%, var(--bg-lavender) 52%, var(--bg-rose) 100%);
+        radial-gradient(ellipse 70% 46% at 10% -4%, rgba(112, 84, 198, 0.42), transparent 62%),
+        radial-gradient(circle 340px at 92% 6%, rgba(231, 199, 122, 0.14), transparent 72%),
+        radial-gradient(ellipse 76% 50% at 50% 108%, rgba(78, 60, 150, 0.46), transparent 64%),
+        linear-gradient(168deg, #0b0c1f 0%, #0f1024 34%, #161836 68%, #0d0f24 100%);
+      background-color: #0f1024;
+      background-attachment: fixed;
+      isolation: isolate;
       min-height: 100dvh;
       overflow-x: hidden;
     }
@@ -549,18 +552,8 @@
 
     /* ─────────────────────────────────────────────────────────────
        로그인 화면(#authScreen): 다크 밤하늘 + 금박(골드) 스타일
-       - authScreen 안쪽과, 로그인 화면이 떠 있을 때의 body 배경에만 적용한다.
-       - 로비·상담방 등 나머지 화면의 밝은 테마는 그대로 둔다.
+       - body 배경 자체가 앱 전체의 다크 밤하늘이다(아래 '앱 전체' 구역 참고).
        ───────────────────────────────────────────────────────────── */
-    body:has(#authScreen:not(.hidden)) {
-      background:
-        radial-gradient(ellipse 70% 46% at 10% -4%, rgba(112, 84, 198, 0.42), transparent 62%),
-        radial-gradient(circle 340px at 92% 6%, rgba(231, 199, 122, 0.14), transparent 72%),
-        radial-gradient(ellipse 76% 50% at 50% 108%, rgba(78, 60, 150, 0.46), transparent 64%),
-        linear-gradient(168deg, #0b0c1f 0%, #0f1024 34%, #161836 68%, #0d0f24 100%);
-      background-color: #0f1024;
-    }
-
     #authScreen {
       position: relative;
       isolation: isolate;
@@ -867,6 +860,270 @@
       #authScreen .auth-mascot { width: 58px; height: 58px; margin-bottom: 10px; }
       #authScreen .auth-reassure-top { font-size: 11px; padding: 6px 8px; gap: 4px; }
     }
+
+    /* ─────────────────────────────────────────────────────────────
+       앱 전체(로비·상담방·모달·관리자 콘솔) 다크 밤하늘 + 금박 테마
+       - 로그인 화면과 같은 색 토큰을 앱 기본값으로 쓴다.
+       - 기존 HTML 구조·Tailwind 클래스·DOM ID·JS 는 그대로 두고 CSS 로 덧입힌다.
+       ───────────────────────────────────────────────────────────── */
+    /* 로비·상담방 화면에도 로그인 화면과 같은 은은한 별빛 */
+    body:has(#authScreen.hidden)::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        radial-gradient(1.6px 1.6px at 8% 14%, rgba(243, 234, 216, 0.85) 50%, transparent 51%),
+        radial-gradient(1.2px 1.2px at 22% 5%, rgba(231, 199, 122, 0.8) 50%, transparent 51%),
+        radial-gradient(1px 1px at 34% 23%, rgba(243, 234, 216, 0.55) 50%, transparent 51%),
+        radial-gradient(1.7px 1.7px at 61% 11%, rgba(216, 180, 106, 0.8) 50%, transparent 51%),
+        radial-gradient(1px 1px at 78% 4%, rgba(243, 234, 216, 0.65) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 92% 19%, rgba(231, 199, 122, 0.8) 50%, transparent 51%),
+        radial-gradient(1px 1px at 14% 42%, rgba(243, 234, 216, 0.4) 50%, transparent 51%),
+        radial-gradient(1.2px 1.2px at 88% 47%, rgba(243, 234, 216, 0.45) 50%, transparent 51%),
+        radial-gradient(1px 1px at 5% 68%, rgba(231, 199, 122, 0.45) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 96% 76%, rgba(243, 234, 216, 0.5) 50%, transparent 51%),
+        radial-gradient(1px 1px at 30% 88%, rgba(243, 234, 216, 0.35) 50%, transparent 51%),
+        radial-gradient(1.3px 1.3px at 68% 92%, rgba(231, 199, 122, 0.55) 50%, transparent 51%),
+        radial-gradient(2px 2px at 50% 3%, rgba(231, 199, 122, 0.85) 50%, transparent 51%),
+        radial-gradient(1px 1px at 44% 56%, rgba(243, 234, 216, 0.3) 50%, transparent 51%),
+        radial-gradient(1px 1px at 72% 64%, rgba(243, 234, 216, 0.35) 50%, transparent 51%);
+      background-repeat: no-repeat;
+      animation: authStarTwinkle 7s ease-in-out infinite alternate;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body:has(#authScreen.hidden)::before { animation: none; }
+    }
+
+    /* 기본 글래스 카드·버튼: 로그인 화면과 같은 남색 유리 + 금박 */
+    body .opal-glass {
+      background: linear-gradient(160deg, rgba(24, 26, 58, 0.9) 0%, rgba(15, 16, 36, 0.88) 55%, rgba(18, 19, 46, 0.92) 100%);
+      border: 1px solid rgba(216, 180, 106, 0.35);
+      box-shadow: 0 18px 44px rgba(2, 3, 14, 0.55), inset 0 1px 0 rgba(231, 199, 122, 0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    body .rose-gold-btn {
+      background: linear-gradient(135deg, #f0d492 0%, #d8b46a 48%, #c49a45 100%);
+      color: #14152c;
+      box-shadow: 0 10px 26px rgba(196, 154, 69, 0.34), inset 0 1px 0 rgba(255, 246, 220, 0.6);
+      text-shadow: none;
+      font-weight: 700;
+    }
+
+    body .rose-gold-btn:hover {
+      filter: brightness(1.05);
+      box-shadow: 0 12px 30px rgba(216, 180, 106, 0.44), inset 0 1px 0 rgba(255, 246, 220, 0.7);
+    }
+
+    body .rose-gold-btn:active { transform: scale(0.98); }
+
+    body span.rose-gold-btn {
+      background: radial-gradient(circle at 35% 30%, #fff3cf 0%, #e7c77a 45%, #c49a45 100%);
+      color: #1b1730;
+      box-shadow: 0 0 0 1px rgba(255, 244, 214, 0.4), 0 0 22px rgba(216, 180, 106, 0.55);
+    }
+
+    body .soft-pill-btn {
+      background: rgba(22, 24, 54, 0.62);
+      color: #f3ead8;
+      border: 1px solid rgba(216, 180, 106, 0.35);
+      box-shadow: 0 6px 16px rgba(2, 3, 14, 0.35), inset 0 1px 0 rgba(231, 199, 122, 0.08);
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    body .soft-pill-btn:hover {
+      border-color: rgba(231, 199, 122, 0.6);
+      color: #f0d492;
+    }
+
+    /* 로비 헤더 로고도 금빛으로 */
+    body #lobbyView header .font-display {
+      color: #e7c77a;
+      letter-spacing: 0.12em;
+      text-shadow: 0 0 16px rgba(216, 180, 106, 0.35);
+    }
+
+    /* 글자색: 어두운 배경 위 상아색·연보라·금색으로 통일 */
+    body [class~="text-[#2D2430]"] { color: #f3ead8; }
+    body [class~="text-[#6B5E70]"] { color: #a9a6c4; }
+    body [class~="text-[#964F5B]"] { color: #e7c77a; }
+    body [class~="text-[#B76E79]"] { color: #d8b46a; }
+    body [class~="hover:text-[#964F5B]"]:hover { color: #f0d492; }
+    body [class~="text-slate-500"] { color: #b6b9d4; }
+    body [class~="text-amber-700"],
+    body [class~="text-amber-800"] { color: #f3d996; }
+    body [class~="text-emerald-700"] { color: #7fe0b4; }
+    body [class~="text-red-600"] { color: #ff9aa8; }
+
+    /* 테두리: 분홍빛 대신 금박 라인 */
+    body [class~="border-[#B76E79]"] { border-color: rgba(231, 199, 122, 0.85); }
+    body [class*="border-[#B76E79]/"] { border-color: rgba(216, 180, 106, 0.24); }
+    body [class~="border-[#D4AF37]"] { border-color: #e7c77a; }
+    body [class*="border-[#D4AF37]/"] { border-color: rgba(216, 180, 106, 0.5); }
+    body [class~="border-amber-300"] { border-color: rgba(231, 199, 122, 0.45); }
+    body [class~="border-amber-400"] { border-color: rgba(231, 199, 122, 0.65); }
+    body [class~="border-slate-300"] { border-color: rgba(150, 155, 190, 0.35); }
+    body [class~="border-emerald-200"] { border-color: rgba(90, 200, 150, 0.4); }
+    body [class~="border-red-200"] { border-color: rgba(230, 100, 120, 0.4); }
+
+    /* 배경: 흰 카드·버튼은 남색 유리로, 선택 상태는 금박 틴트로 */
+    body [class~="bg-white"] {
+      background: linear-gradient(160deg, rgba(24, 26, 58, 0.88) 0%, rgba(15, 16, 36, 0.86) 60%, rgba(18, 19, 46, 0.9) 100%);
+      border-color: rgba(216, 180, 106, 0.24);
+    }
+    body [class*="bg-white/"] {
+      background-color: rgba(18, 20, 46, 0.82);
+    }
+    body [class*="hover:bg-white"]:hover { background-color: rgba(32, 34, 70, 0.9); }
+
+    body [class~="bg-[#FDF4F7]"],
+    body [class*="bg-[#FDF4F7]/"],
+    body [class~="bg-rose-50"] {
+      background: linear-gradient(135deg, rgba(231, 199, 122, 0.18), rgba(196, 154, 69, 0.08));
+      border-color: rgba(216, 180, 106, 0.5);
+    }
+    body [class~="bg-[#FDFBF7]"],
+    body [class~="bg-[#FFFDF7]"],
+    body [class~="bg-[#FFFDF8]"],
+    body [class~="bg-[#FFFDF9]"] {
+      background: rgba(9, 10, 26, 0.55);
+      border-color: rgba(216, 180, 106, 0.22);
+    }
+    body [class~="bg-[#F7F3FC]"] { background: rgba(9, 10, 26, 0.72); }
+
+    body [class~="bg-[#B76E79]"] {
+      background: linear-gradient(135deg, #f0d492 0%, #d8b46a 48%, #c49a45 100%);
+      color: #14152c;
+    }
+
+    body [class~="bg-[#2D2430]"] {
+      background: linear-gradient(135deg, rgba(120, 58, 74, 0.92), rgba(74, 36, 52, 0.92));
+      color: #f3ead8;
+      box-shadow: inset 0 0 0 1px rgba(216, 180, 106, 0.4), 0 6px 16px rgba(2, 3, 14, 0.35);
+    }
+
+    body [class~="bg-amber-50"] {
+      background: linear-gradient(135deg, rgba(231, 199, 122, 0.22), rgba(196, 154, 69, 0.1));
+    }
+    body [class*="hover:bg-amber-100"]:hover { background: rgba(231, 199, 122, 0.3); }
+    body [class~="bg-slate-100"] { background: rgba(84, 90, 126, 0.34); }
+    body [class*="hover:bg-slate-200"]:hover { background: rgba(100, 106, 144, 0.45); }
+    body [class~="bg-emerald-50"] { background: rgba(40, 122, 92, 0.28); }
+    body [class~="bg-red-50"] { background: rgba(140, 42, 62, 0.35); }
+
+    body [class~="accent-[#B76E79]"] { accent-color: #d8b46a; }
+    body input[type="checkbox"], body input[type="radio"] { accent-color: #d8b46a; }
+
+    /* 입력칸·선택 칸: 어두운 남색 + 포커스 시 금색 테두리 */
+    body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    body select,
+    body textarea {
+      background: rgba(11, 12, 32, 0.78);
+      border: 1px solid rgba(216, 180, 106, 0.32);
+      color: #f3ead8;
+      caret-color: #e7c77a;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    body input:not([type="checkbox"]):not([type="radio"]):not([type="file"])::placeholder,
+    body textarea::placeholder { color: rgba(190, 186, 214, 0.72); opacity: 1; }
+    body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+    body select:focus,
+    body textarea:focus {
+      background: rgba(16, 17, 44, 0.92);
+      border-color: #e7c77a;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(216, 180, 106, 0.18), inset 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+    body [class~="focus:border-[#B76E79]"]:focus { border-color: #e7c77a; }
+    body select option { background: #141632; color: #f3ead8; }
+    body input[type="file"] { color: #a9a6c4; }
+    body input:-webkit-autofill,
+    body input:-webkit-autofill:hover,
+    body input:-webkit-autofill:focus {
+      -webkit-text-fill-color: #f3ead8;
+      caret-color: #e7c77a;
+      -webkit-box-shadow: 0 0 0 1000px #121433 inset;
+      transition: background-color 9999s ease-out 0s;
+    }
+    body [class*="file:bg-[#FDF4F7]"]::file-selector-button {
+      background: linear-gradient(135deg, rgba(231, 199, 122, 0.22), rgba(196, 154, 69, 0.12));
+      color: #f0d492;
+      border: 1px solid rgba(216, 180, 106, 0.4);
+      box-shadow: none;
+    }
+    body [class*="file:text-[#964F5B]"]::file-selector-button { color: #f0d492; }
+    body [class*="hover:file:bg-[#fae6ee]"]:hover::file-selector-button { background: rgba(231, 199, 122, 0.3); }
+
+    /* 내담자 줄·고양이 말풍선 */
+    .queue-empty { color: #a9a6c4; }
+    .queue-chip__no { color: #a9a6c4; }
+    .queue-chip__name { color: #edc9a0; }
+    .queue-pill--busy {
+      background: linear-gradient(135deg, #f0d492 0%, #d8b46a 55%, #c49a45 100%);
+      color: #14152c;
+      box-shadow: 0 2px 8px rgba(196, 154, 69, 0.35);
+    }
+    .queue-act {
+      background: linear-gradient(135deg, #f0d492, #c49a45);
+      color: #14152c;
+    }
+    .queue-act--soft {
+      background: rgba(22, 24, 54, 0.62);
+      color: #e7c77a;
+      border: 1px solid rgba(216, 180, 106, 0.35);
+    }
+    .cat-scene-img {
+      border-color: rgba(216, 180, 106, 0.35);
+      box-shadow: 0 8px 22px rgba(2, 3, 14, 0.45);
+    }
+    .cat-bubble,
+    .queue-bot-bubble {
+      background: rgba(18, 20, 46, 0.94);
+      border-color: rgba(216, 180, 106, 0.4);
+      color: #f0d492;
+      box-shadow: 0 10px 22px rgba(2, 3, 14, 0.45);
+    }
+    .cat-bubble::after,
+    .queue-bot-bubble::after {
+      background: rgba(18, 20, 46, 0.94);
+      border-right-color: rgba(216, 180, 106, 0.4);
+      border-bottom-color: rgba(216, 180, 106, 0.4);
+    }
+
+    /* 타로 테이블 매트·카드 (카드 앞면·그림 색감은 그대로 둔다) */
+    .spread-mat-bright {
+      background:
+        radial-gradient(circle at 50% 18%, rgba(231, 199, 122, 0.1), transparent 58%),
+        linear-gradient(135deg, rgba(20, 23, 52, 0.86), rgba(12, 13, 32, 0.9), rgba(24, 18, 46, 0.88));
+      border: 1px solid rgba(216, 180, 106, 0.28);
+    }
+    .fan-scroll-track { scrollbar-color: rgba(216, 180, 106, 0.45) transparent; }
+    .tarot-card-face { box-shadow: 0 12px 26px rgba(2, 3, 14, 0.55); }
+    .tarot-card-back { box-shadow: 0 8px 20px rgba(2, 3, 14, 0.55); }
+    .tarot-art-box { background: #FFFDF8; }
+    /* 카드 앞면(상아색 카드) 안의 글자는 기존 먹색·로즈색 그대로 둔다 */
+    body .tarot-card-face [class~="text-[#2D2430]"] { color: #2D2430; }
+    body .tarot-card-face [class~="text-[#6B5E70]"] { color: #6B5E70; }
+    body .tarot-card-face [class~="text-[#964F5B]"] { color: #964F5B; }
+    body .tarot-card-face [class~="text-[#B76E79]"] { color: #B76E79; }
+    /* 카드 확대 모달의 카드 그림 틀도 상아색 카드로 유지 */
+    body #detailCardArtFrame { background: #FFFDF8; }
+    body #detailCardArtFrame [class~="text-[#2D2430]"] { color: #2D2430; }
+    body #detailCardArtFrame [class~="text-[#6B5E70]"] { color: #6B5E70; }
+    body #detailCardArtFrame [class~="text-[#964F5B]"] { color: #964F5B; }
+
+    /* 로비 상담방 카드: 배경 영상 위 흰 안개를 밤하늘 안개로 바꿔 글자가 묻히지 않게 */
+    #roomListGrid div[aria-hidden="true"][style*="rgba(255,255,255,0.78)"] {
+      background: linear-gradient(rgba(11, 12, 31, 0.66), rgba(11, 12, 31, 0.84)) !important;
+    }
+
+    /* 스크롤바도 어두운 금빛으로 */
+    body { scrollbar-color: rgba(216, 180, 106, 0.45) #101228; }
   </style>
 </head>
 <body>
@@ -1098,7 +1355,7 @@
         </div>
         <span id="speakerQueueCount" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FDF4F7] text-[#964F5B] shrink-0">0명</span>
       </div>
-      <div class="rounded-2xl border border-[#B76E79]/25 px-3.5 py-3 mb-3 flex items-center gap-3" style="background: linear-gradient(135deg, rgba(255,251,252,0.96) 0%, rgba(253,242,247,0.96) 55%, rgba(249,245,255,0.96) 100%);">
+      <div class="rounded-2xl border border-[#B76E79]/25 px-3.5 py-3 mb-3 flex items-center gap-3" style="background: radial-gradient(circle at 12% 0%, rgba(231,199,122,0.14), transparent 55%), linear-gradient(135deg, rgba(24,26,58,0.9) 0%, rgba(15,16,36,0.88) 55%, rgba(22,18,46,0.9) 100%);">
         <div class="min-w-0 flex-1 text-left">
           <p class="text-[11px] font-bold tracking-wide text-[#B76E79] mb-1">✦ 오늘의 상담 안내 ✦</p>
           <p class="font-display text-[15px] font-bold text-[#2D2430] keep-all leading-snug">방송에서 신청하시면</p>
@@ -1255,12 +1512,12 @@
             </span>
           </label>
           <div class="grid grid-cols-3 gap-2 mt-2">
-            <button type="button" onclick="app.setDefaultRoomBg('opal')" data-bgpreset="opal" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] min-w-0" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">오팔</button>
-            <button type="button" onclick="app.setDefaultRoomBg('lavender')" data-bgpreset="lavender" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] min-w-0" style="background: linear-gradient(135deg, #F7F3FC, #FDFBF7, #EDE7FA);">라벤더</button>
-            <button type="button" onclick="app.setDefaultRoomBg('rose')" data-bgpreset="rose" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] min-w-0" style="background: linear-gradient(135deg, #FDF4F7, #FFFDF9, #FCE8EE);">로즈</button>
+            <button type="button" onclick="app.setDefaultRoomBg('opal')" data-bgpreset="opal" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] min-w-0" style="background: radial-gradient(circle at 50% 0%, rgba(231,199,122,0.10), transparent 55%), linear-gradient(135deg, #171a3d, #101228, #1c1738);">오팔</button>
+            <button type="button" onclick="app.setDefaultRoomBg('lavender')" data-bgpreset="lavender" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] min-w-0" style="background: radial-gradient(circle at 50% 0%, rgba(160,140,230,0.14), transparent 55%), linear-gradient(135deg, #171437, #101228, #241c48);">라벤더</button>
+            <button type="button" onclick="app.setDefaultRoomBg('rose')" data-bgpreset="rose" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430] min-w-0" style="background: radial-gradient(circle at 50% 0%, rgba(231,170,150,0.12), transparent 55%), linear-gradient(135deg, #261530, #150f28, #2c1424);">로즈</button>
           </div>
           <p class="text-[10.5px] text-[#6B5E70] mt-1.5 keep-all leading-snug">프리셋을 누르면 올린 방 배경을 지우고 기본 배경으로 되돌려요. 로비 상담방 카드 그림은 지워지지 않아요.</p>
-          <div id="roomBgPreviewBox" class="relative h-24 mt-2 rounded-2xl border border-[#B76E79]/25 overflow-hidden flex items-center justify-center text-xs font-semibold text-[#6B5E70] bg-cover bg-center" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">
+          <div id="roomBgPreviewBox" class="relative h-24 mt-2 rounded-2xl border border-[#B76E79]/25 overflow-hidden flex items-center justify-center text-xs font-semibold text-[#6B5E70] bg-cover bg-center" style="background: radial-gradient(circle at 50% 0%, rgba(231,199,122,0.10), transparent 55%), linear-gradient(135deg, #171a3d, #101228, #1c1738);">
             <video id="roomBgPreviewVideo" class="absolute inset-0 w-full h-full object-cover pointer-events-none hidden" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>
             <span id="roomBgPreviewLabel" class="relative z-10 px-2 text-center keep-all">방 배경 미리보기</span>
           </div>
@@ -1274,7 +1531,7 @@
             <span id="cardArtStatus" class="text-[11px] font-semibold text-[#6B5E70] keep-all min-w-0 flex-1">아직 일러스트·영상이 없어요. 기본 카드로 보여요.</span>
             <button type="button" id="cardArtClearBtn" onclick="app.clearCardArt()" class="soft-pill-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-[#964F5B] whitespace-nowrap shrink-0">기본으로 되돌리기(지우기)</button>
           </div>
-          <div id="cardArtPreview" class="relative mt-2 rounded-2xl overflow-hidden border border-[#B76E79]/25 bg-cover bg-center flex flex-col justify-between p-3" style="aspect-ratio: 16 / 9; max-height: 280px; background: linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%);">
+          <div id="cardArtPreview" class="relative mt-2 rounded-2xl overflow-hidden border border-[#B76E79]/25 bg-cover bg-center flex flex-col justify-between p-3" style="aspect-ratio: 16 / 9; max-height: 280px; background: radial-gradient(circle at 50% 0%, rgba(231,199,122,0.10), transparent 55%), linear-gradient(135deg, #171a3d 0%, #101228 55%, #1c1738 100%);">
             <video id="cardArtPreviewVideo" class="absolute inset-0 w-full h-full object-cover pointer-events-none hidden" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>
             <div id="cardArtPreviewShade" class="absolute inset-0 pointer-events-none hidden" aria-hidden="true" style="background: linear-gradient(180deg, rgba(18,12,22,0.34) 0%, rgba(18,12,22,0) 22%, rgba(18,12,22,0) 66%, rgba(18,12,22,0.62) 100%);"></div>
             <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 min-w-0">
@@ -1350,11 +1607,11 @@
 
   <!-- 3. 1:1 비주얼 타로 리딩룸 화면 -->
   <section id="roomView" class="hidden min-h-dvh max-w-5xl mx-auto px-3 sm:px-5 py-4 pb-16">
-    <div id="activeRoomSurface" class="relative overflow-hidden rounded-3xl p-4 sm:p-6 opal-glass transition-all" style="background: linear-gradient(155deg, rgba(253,251,247,0.95), rgba(247,243,252,0.92), rgba(253,244,247,0.95));">
+    <div id="activeRoomSurface" class="relative overflow-hidden rounded-3xl p-4 sm:p-6 opal-glass transition-all" style="background: radial-gradient(circle at 50% 0%, rgba(231,199,122,0.10), transparent 55%), linear-gradient(155deg, #171a3d 0%, #101228 55%, #1c1738 100%);">
       <!-- 상담방 안 배경 영상 레이어: 맨 밑바닥(z-0)에서 자동 반복 재생되고 나머지 내용은 그 위에 그려진다 -->
       <div id="roomBgVideoLayer" class="hidden absolute inset-0 z-0 pointer-events-none" aria-hidden="true">
         <video id="roomBgVideo" class="w-full h-full object-cover" autoplay loop muted playsinline preload="metadata"></video>
-        <div class="absolute inset-0" style="background: linear-gradient(155deg, rgba(253,251,247,0.86), rgba(247,243,252,0.84), rgba(253,244,247,0.86));"></div>
+        <div class="absolute inset-0" style="background: linear-gradient(155deg, rgba(11,12,31,0.82), rgba(15,16,36,0.78), rgba(19,17,42,0.84));"></div>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#B76E79]/20">
         <div class="flex items-center gap-2 min-w-0">
@@ -3298,6 +3555,7 @@
         const parsed = JSON.parse(raw);
         const cleanRooms = Array.isArray(parsed.rooms)
           ? parsed.rooms.filter(r => r && r.id !== 'room-1' && r.id !== 'room-2')
+              .map(r => Object.assign({}, r, { bgStyle: darkRoomBgStyle(r.bgStyle) }))
           : [];
         const cleanChats = { ...(parsed.chats || {}) };
         delete cleanChats['room-1'];
@@ -3313,6 +3571,22 @@
       } catch (err) {
         return structuredClone(DEFAULT_STATE);
       }
+    }
+
+    // 앱 전체 다크 테마: 방 배경 기본 프리셋(오팔·라벤더·로즈)도 밤하늘 톤으로 맞춘다.
+    const DARK_ROOM_BG_PRESETS = {
+      opal: 'radial-gradient(circle at 50% 0%, rgba(231,199,122,0.10), transparent 55%), linear-gradient(135deg, #171a3d 0%, #101228 55%, #1c1738 100%)',
+      lavender: 'radial-gradient(circle at 50% 0%, rgba(160,140,230,0.14), transparent 55%), linear-gradient(135deg, #171437 0%, #101228 60%, #241c48 100%)',
+      rose: 'radial-gradient(circle at 50% 0%, rgba(231,170,150,0.12), transparent 55%), linear-gradient(135deg, #261530 0%, #150f28 55%, #2c1424 100%)'
+    };
+    // 예전(밝은 테마) 프리셋 그라데이션이 저장된 방·설정도 다크 프리셋으로 그린다.
+    function darkRoomBgStyle(style) {
+      const raw = String(style || '');
+      if (!raw) return DARK_ROOM_BG_PRESETS.opal;
+      if (raw.indexOf('#EDE7FA') !== -1) return DARK_ROOM_BG_PRESETS.lavender;
+      if (raw.indexOf('#FCE8EE') !== -1) return DARK_ROOM_BG_PRESETS.rose;
+      if (raw.indexOf('#FDFBF7') !== -1 || raw.indexOf('#F7F3FC') !== -1 || raw.indexOf('#FDF4F7') !== -1) return DARK_ROOM_BG_PRESETS.opal;
+      return raw;
     }
 
     function normalizeRoomRow(row) {
@@ -3332,7 +3606,7 @@
             .sort((a, b2) => a - b2);
           return parsed.length ? parsed : [3];
         })(),
-        bgStyle: row.bg_style || row.bgStyle || 'linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%)',
+        bgStyle: darkRoomBgStyle(row.bg_style || row.bgStyle || ''),
         bgImage: (function () {
           const bg = row.bg_image || row.bgImage || '';
           return isSafeBgImage(bg) ? bg : '';
@@ -3357,7 +3631,7 @@
       registerRole: 'client',
       socialProvider: 'kakao',
       selectedChargeAmount: 100,
-      selectedBgStyle: 'linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%)',
+      selectedBgStyle: DARK_ROOM_BG_PRESETS.opal,
       selectedBgImage: '',
       currentRoomId: null,
       spreadCount: 3,
@@ -5215,7 +5489,7 @@
           const on = normalizeDeckStyle(el.dataset.deck) === style;
           el.classList.toggle('border-[#B76E79]', on);
           el.classList.toggle('border-[#B76E79]/25', !on);
-          el.style.boxShadow = on ? '0 0 0 2px rgba(183,110,121,0.35)' : 'none';
+          el.style.boxShadow = on ? '0 0 0 2px rgba(216,180,106,0.35)' : 'none';
         });
         this.renderDeckStyleButtons();
         if (this.drawnCards.length) this.renderBoard();
@@ -5311,7 +5585,7 @@
           const on = normalizeDeckStyle(el.dataset.deck) === cfg.deck;
           el.classList.toggle('border-[#B76E79]', on);
           el.classList.toggle('border-[#B76E79]/25', !on);
-          el.style.boxShadow = on ? '0 0 0 2px rgba(183,110,121,0.35)' : 'none';
+          el.style.boxShadow = on ? '0 0 0 2px rgba(216,180,106,0.35)' : 'none';
         });
         this.renderDeckStyleButtons();
 
@@ -5321,7 +5595,7 @@
           const on = el.dataset.cardback === cfg.cardBack;
           el.classList.toggle('border-[#B76E79]', on);
           el.classList.toggle('border-[#B76E79]/25', !on);
-          el.style.boxShadow = on ? '0 0 0 2px rgba(183,110,121,0.35)' : 'none';
+          el.style.boxShadow = on ? '0 0 0 2px rgba(216,180,106,0.35)' : 'none';
         });
         const hint = document.getElementById('cardBackHint');
         if (hint) {
@@ -5372,7 +5646,7 @@
             box.style.backgroundPosition = 'center';
           } else {
             box.style.backgroundImage = 'none';
-            box.style.background = this.selectedBgStyle || 'linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7)';
+            box.style.background = this.selectedBgStyle || DARK_ROOM_BG_PRESETS.opal;
           }
         }
         if (video) {
@@ -5421,7 +5695,7 @@
             }
           } else {
             box.style.backgroundImage = 'none';
-            box.style.background = 'linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%)';
+            box.style.background = DARK_ROOM_BG_PRESETS.opal;
           }
         }
         if (video) {
@@ -5643,13 +5917,13 @@
       selectRoomPreset(preset) {
         this.selectedBgImage = '';
         if (preset === 'opal') {
-          this.selectedBgStyle = 'linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%)';
+          this.selectedBgStyle = DARK_ROOM_BG_PRESETS.opal;
         } else if (preset === 'lavender') {
-          this.selectedBgStyle = 'linear-gradient(135deg, #F7F3FC 0%, #FDFBF7 60%, #EDE7FA 100%)';
+          this.selectedBgStyle = DARK_ROOM_BG_PRESETS.lavender;
         } else {
-          this.selectedBgStyle = 'linear-gradient(135deg, #FDF4F7 0%, #FFFDF9 55%, #FCE8EE 100%)';
+          this.selectedBgStyle = DARK_ROOM_BG_PRESETS.rose;
         }
-        this._roomBgPreviewNote = '선택된 밝은 배경 프리셋 적용됨';
+        this._roomBgPreviewNote = '선택된 밤하늘 배경 프리셋 적용됨';
         this.updateRoomBgPreview();
       },
 
@@ -6152,9 +6426,9 @@
           if (layer) layer.classList.add('hidden');
           if (video && video.src !== '') video.src = '';
           if (bg) {
-            surface.style.background = 'linear-gradient(155deg, rgba(253,251,247,0.88), rgba(247,243,252,0.86), rgba(253,244,247,0.88)), url(\'' + bg + '\') center/cover no-repeat';
+            surface.style.background = 'linear-gradient(155deg, rgba(11,12,31,0.78), rgba(15,16,36,0.72), rgba(19,17,42,0.8)), url(\'' + bg + '\') center/cover no-repeat';
           } else {
-            surface.style.background = (room && room.bgStyle) || 'linear-gradient(155deg, rgba(253,251,247,0.95), rgba(247,243,252,0.92), rgba(253,244,247,0.95))';
+            surface.style.background = darkRoomBgStyle(room && room.bgStyle);
           }
         }
       },
