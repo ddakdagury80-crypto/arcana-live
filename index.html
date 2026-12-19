@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261219085253" />
+  <meta name="arcana-build" content="20261219090114" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -540,6 +540,12 @@
       display: none !important;
       pointer-events: none !important;
     }
+
+    /* 상담방 안 배경 영상 레이어(#roomBgVideoLayer)는 맨 밑바닥(z-0)에 깔고, 나머지 내용은 그 위에 올린다 */
+    #activeRoomSurface > *:not(#roomBgVideoLayer) {
+      position: relative;
+      z-index: 10;
+    }
   </style>
 </head>
 <body>
@@ -910,14 +916,16 @@
 
         <div>
           <p class="text-xs font-bold text-[#2D2430] mb-1">상담방 배경</p>
-          <input id="roomBgFileInput" type="file" accept="image/*" onchange="app.handleRoomBgUpload(event)" class="block w-full text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
+          <p class="text-[11px] text-[#6B5E70] mb-2 keep-all">상담방 안 배경입니다. 사진·일러스트·GIF·영상(MP4·WebM·MOV)을 50MB 이하까지 올릴 수 있고, 움직이는 그림·영상은 자동으로 반복 재생돼요. 올리면 열려 있는 내 상담방 배경에도 바로 반영돼요.</p>
+          <input id="roomBgFileInput" type="file" accept="image/*,video/*,.gif,.webp,.avif,.bmp,.svg,.heic,.heif,.mp4,.webm,.mov,.m4v" onchange="app.handleRoomBgUpload(event)" class="block w-full text-xs text-[#6B5E70] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#FDF4F7] file:text-[#964F5B] hover:file:bg-[#fae6ee]" />
           <div class="grid grid-cols-3 gap-2 mt-2">
             <button type="button" onclick="app.setDefaultRoomBg('opal')" data-bgpreset="opal" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">오팔</button>
             <button type="button" onclick="app.setDefaultRoomBg('lavender')" data-bgpreset="lavender" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #F7F3FC, #FDFBF7, #EDE7FA);">라벤더</button>
             <button type="button" onclick="app.setDefaultRoomBg('rose')" data-bgpreset="rose" class="bgpreset-opt py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]" style="background: linear-gradient(135deg, #FDF4F7, #FFFDF9, #FCE8EE);">로즈</button>
           </div>
-          <div id="roomBgPreviewBox" class="h-24 mt-2 rounded-2xl border border-[#B76E79]/25 flex items-center justify-center text-xs font-semibold text-[#6B5E70] bg-cover bg-center" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">
-            방 배경 미리보기
+          <div id="roomBgPreviewBox" class="relative h-24 mt-2 rounded-2xl border border-[#B76E79]/25 overflow-hidden flex items-center justify-center text-xs font-semibold text-[#6B5E70] bg-cover bg-center" style="background: linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7);">
+            <video id="roomBgPreviewVideo" class="absolute inset-0 w-full h-full object-cover pointer-events-none hidden" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video>
+            <span id="roomBgPreviewLabel" class="relative z-10 px-2 text-center keep-all">방 배경 미리보기</span>
           </div>
         </div>
 
@@ -1005,7 +1013,12 @@
 
   <!-- 3. 1:1 비주얼 타로 리딩룸 화면 -->
   <section id="roomView" class="hidden min-h-dvh max-w-5xl mx-auto px-3 sm:px-5 py-4 pb-16">
-    <div id="activeRoomSurface" class="rounded-3xl p-4 sm:p-6 opal-glass transition-all" style="background: linear-gradient(155deg, rgba(253,251,247,0.95), rgba(247,243,252,0.92), rgba(253,244,247,0.95));">
+    <div id="activeRoomSurface" class="relative overflow-hidden rounded-3xl p-4 sm:p-6 opal-glass transition-all" style="background: linear-gradient(155deg, rgba(253,251,247,0.95), rgba(247,243,252,0.92), rgba(253,244,247,0.95));">
+      <!-- 상담방 안 배경 영상 레이어: 맨 밑바닥(z-0)에서 자동 반복 재생되고 나머지 내용은 그 위에 그려진다 -->
+      <div id="roomBgVideoLayer" class="hidden absolute inset-0 z-0 pointer-events-none" aria-hidden="true">
+        <video id="roomBgVideo" class="w-full h-full object-cover" autoplay loop muted playsinline preload="metadata"></video>
+        <div class="absolute inset-0" style="background: linear-gradient(155deg, rgba(253,251,247,0.86), rgba(247,243,252,0.84), rgba(253,244,247,0.86));"></div>
+      </div>
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#B76E79]/20">
         <div class="flex items-center gap-2 min-w-0">
           <button type="button" onclick="app.exitRoomToLobby()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap">
@@ -1566,6 +1579,19 @@
       if (s.indexOf('data:') === 0) return s.indexOf('data:video/') === 0;
       const path = s.split(/[?#]/)[0];
       return /\.(mp4|webm|mov|m4v|ogg)$/.test(path);
+    }
+
+    // 상담방 안 배경(bg_image)으로 쓸 수 있는 값인지 검사한다.
+    //  · 새 방식: 카드 일러스트·영상과 같은 안전한 값(isSafeCardArt — app Storage 공개 URL·이미지/영상 data URL, 2,500,000자 이하)
+    //  · 예전 방식: 250,000자 미만의 안전한 그림 data URL
+    //  로비 카드·방 배경 style·video src 에 들어가므로 따옴표·꺾쇠·공백·상위 경로를 막는다.
+    function isSafeBgImage(value) {
+      if (typeof value !== 'string' || value.length === 0) return false;
+      if (isSafeCardArt(value)) return true;
+      if (value.length >= 250000) return false;
+      if (/[<>"'\s]/.test(value)) return false;
+      if (value.indexOf('..') !== -1) return false;
+      return value.indexOf('data:image/') === 0;
     }
 
     // HTML 속성값 안전 이스케이프
@@ -2915,7 +2941,10 @@
           return parsed.length ? parsed : [3];
         })(),
         bgStyle: row.bg_style || row.bgStyle || 'linear-gradient(135deg, #FDFBF7 0%, #F7F3FC 55%, #FDF4F7 100%)',
-        bgImage: row.bg_image || row.bgImage || '',
+        bgImage: (function () {
+          const bg = row.bg_image || row.bgImage || '';
+          return isSafeBgImage(bg) ? bg : '';
+        })(),
         cardArt: (function () {
           const art = row.card_art || row.cardArt || '';
           return isSafeCardArt(art) ? art : '';
@@ -4460,7 +4489,7 @@
           return { ok: false };
         }
         try {
-          const safeBgImage = (room.bgImage && room.bgImage.length < 250000) ? room.bgImage : '';
+          const safeBgImage = isSafeBgImage(room.bgImage) ? room.bgImage : '';
           const payload = {
             id: room.id,
             title: room.title,
@@ -4596,7 +4625,12 @@
         return {
           cardBack: localStorage.getItem('arcana_card_back') || 'b',
           defaultBg: localStorage.getItem('arcana_default_bg') || 'opal',
-          defaultBgImage: localStorage.getItem('arcana_default_bg_image') || '',
+          defaultBgImage: (function () {
+            try {
+              const bg = localStorage.getItem('arcana_default_bg_image') || '';
+              return isSafeBgImage(bg) ? bg : '';
+            } catch (err) { return ''; }
+          })(),
           cardArt: (function () {
             try {
               const art = localStorage.getItem(COUNSELOR_CARD_ART_KEY) || '';
@@ -4716,7 +4750,7 @@
         const summary = document.getElementById('counselorSettingsSummary');
         if (summary) {
           const cb = { a: '검정 카드', b: '아이보리 카드', c: '보라 카드' }[cfg.cardBack] || '';
-          const bg = cfg.defaultBgImage ? '사진 배경' : ({ opal: '오팔 배경', lavender: '라벤더 배경', rose: '로즈 배경' }[cfg.defaultBg] || '');
+          const bg = cfg.defaultBgImage ? (isVideoCardArt(cfg.defaultBgImage) ? '영상 배경' : '사진 배경') : ({ opal: '오팔 배경', lavender: '라벤더 배경', rose: '로즈 배경' }[cfg.defaultBg] || '');
           const sp = cfg.spreads.join('·') + '장';
           const artLabel = cfg.cardArt ? (isVideoCardArt(cfg.cardArt) ? ' · 영상' : ' · 일러스트') : '';
           summary.textContent = ' · ' + deckStyleLabel(this.deckStyle) + ' 덱 · ' + cb + ' · ' + sp + ' · ' + bg + artLabel;
@@ -4759,24 +4793,57 @@
 
         this.selectedBgImage = cfg.defaultBgImage || this.selectedBgImage || '';
         if (!this.selectedBgImage && !this.selectedBgStyle) this.selectRoomPreset(cfg.defaultBg);
-
-        const box = document.getElementById('roomBgPreviewBox');
-        if (box) {
-          if (this.selectedBgImage) {
-            box.style.backgroundImage = 'url(' + this.selectedBgImage + ')';
-            box.style.backgroundSize = 'cover';
-            box.style.backgroundPosition = 'center';
-            box.textContent = '';
-          } else {
-            box.style.backgroundImage = 'none';
-            box.style.background = this.selectedBgStyle || '';
-            box.textContent = '방 배경 미리보기';
-          }
-        }
+        this.updateRoomBgPreview();
 
         // 상담사 카드 일러스트 미리보기 (로비 상담방 카드 비율)
         this.counselorCardArt = cfg.cardArt || '';
         this.updateCardArtPreview();
+      },
+
+      // 상담방 배경 미리보기(#roomBgPreviewBox)를 지금 selectedBgImage 에 맞춰 그린다.
+      //  · 영상: 맨 밑바닥 <video autoplay loop muted playsinline> 로 자동 반복 재생
+      //  · 정지·움직이는 그림: 기존처럼 background-image
+      //  · 배경 없음: 밝은 프리셋 그라데이션
+      updateRoomBgPreview() {
+        const bg = isSafeBgImage(this.selectedBgImage) ? this.selectedBgImage : '';
+        const isVideo = !!bg && isVideoCardArt(bg);
+        const box = document.getElementById('roomBgPreviewBox');
+        const video = document.getElementById('roomBgPreviewVideo');
+        const label = document.getElementById('roomBgPreviewLabel');
+        if (box) {
+          if (isVideo) {
+            box.style.backgroundImage = 'none';
+            box.style.background = '#120c18';
+          } else if (bg) {
+            box.style.backgroundImage = 'url(\'' + bg + '\')';
+            box.style.backgroundSize = 'cover';
+            box.style.backgroundPosition = 'center';
+          } else {
+            box.style.backgroundImage = 'none';
+            box.style.background = this.selectedBgStyle || 'linear-gradient(135deg, #FDFBF7, #F7F3FC, #FDF4F7)';
+          }
+        }
+        if (video) {
+          video.classList.toggle('hidden', !isVideo);
+          if (isVideo) {
+            if (video.src !== bg) video.src = bg;
+            video.muted = true;
+            video.loop = true;
+            video.playsInline = true;
+            try {
+              if (typeof video.play === 'function') {
+                const played = video.play();
+                if (played && typeof played.catch === 'function') played.catch(function () {});
+              }
+            } catch (err) {}
+          } else if (video.src !== '') {
+            video.src = '';
+          }
+        }
+        if (label) {
+          label.textContent = bg ? '' : (this._roomBgPreviewNote || '방 배경 미리보기');
+          label.style.display = bg ? 'none' : 'block';
+        }
       },
 
       // 로비 상담방 카드에 들어가는 일러스트·영상 미리보기를 지금 설정에 맞춰 그린다.
@@ -4884,13 +4951,18 @@
           // 반투명 정보 패널로 글씨가 또렷하게 읽히도록 한다.
           const hasCardArt = isSafeCardArt(room.cardArt);
           const isVideoArt = hasCardArt && isVideoCardArt(room.cardArt);
+          const safeBgImage = isSafeBgImage(room.bgImage) ? room.bgImage : '';
+          const hasVideoBg = !hasCardArt && !!safeBgImage && isVideoCardArt(safeBgImage);
+          const hasMedia = hasCardArt || hasVideoBg;
           const bgCss = hasCardArt
             ? (isVideoArt
                 ? 'background: #120c18;'
                 : 'background-image: url(\'' + room.cardArt + '\'); background-size: cover; background-position: center;')
-            : (room.bgImage
-              ? 'background-image: linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88)), url(\'' + room.bgImage + '\'); background-size: cover; background-position: center;'
-              : 'background: ' + room.bgStyle + ';');
+            : (hasVideoBg
+              ? 'background: #120c18;'
+              : (safeBgImage
+                ? 'background-image: linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88)), url(\'' + safeBgImage + '\'); background-size: cover; background-position: center;'
+                : 'background: ' + room.bgStyle + ';'));
 
           const online = this.roomIsCounseling(room);
           const statusBadge = online
@@ -4918,11 +4990,18 @@
           const artVideo = isVideoArt
             ? '<video src="' + escapeAttr(room.cardArt) + '" autoplay loop muted playsinline preload="metadata" class="absolute inset-0 w-full h-full object-cover pointer-events-none" aria-hidden="true"></video>'
             : '';
+          // 상담사 카드 일러스트가 없고 상담방 배경이 영상이면, 배경 영상도 카드 맨 뒤에서 반복 재생한다.
+          const bgVideoLayer = hasVideoBg
+            ? '<video src="' + escapeAttr(safeBgImage) + '" autoplay loop muted playsinline preload="metadata" class="absolute inset-0 w-full h-full object-cover pointer-events-none" aria-hidden="true"></video>' +
+              '<div class="absolute inset-0 pointer-events-none" aria-hidden="true" style="background: linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88));"></div>'
+            : '';
           const cardCls = hasCardArt
             ? 'opal-glass rounded-3xl p-4 flex flex-col justify-between relative overflow-hidden card-art-card'
-            : 'opal-glass rounded-3xl p-4 flex flex-col justify-between';
-          const cardStyle = hasCardArt ? bgCss + ' min-height: 192px;' : bgCss;
-          const topWrapOpen = hasCardArt ? '<div class="relative z-10">' : '<div>';
+            : (hasVideoBg
+                ? 'opal-glass rounded-3xl p-4 flex flex-col justify-between relative overflow-hidden'
+                : 'opal-glass rounded-3xl p-4 flex flex-col justify-between');
+          const cardStyle = hasMedia ? bgCss + ' min-height: 192px;' : bgCss;
+          const topWrapOpen = hasMedia ? '<div class="relative z-10">' : '<div>';
           const topRowHtml =
             '<div class="flex items-center justify-between gap-2 mb-2">' +
               '<div class="flex items-center gap-1.5 flex-wrap">' +
@@ -4939,12 +5018,13 @@
               '</div>'
             : '<h3 class="text-sm sm:text-base font-bold text-[#2D2430] mb-1 keep-all">' + room.title + '</h3>' +
               '<p class="text-xs text-[#6B5E70] mb-3">' + leaderLine + '</p>';
-          const buttonHtml = hasCardArt ? '<div class="relative z-10 mt-3">' + cardButton + '</div>' : cardButton;
+          const buttonHtml = hasMedia ? '<div class="relative z-10 mt-3">' + cardButton + '</div>' : cardButton;
 
           return (
             '<div class="' + cardCls + '" style="' + cardStyle + '">' +
               artVideo +
               artShade +
+              bgVideoLayer +
               topWrapOpen +
                 topRowHtml +
                 titleHtml +
@@ -5008,27 +5088,49 @@
         } else {
           this.selectedBgStyle = 'linear-gradient(135deg, #FDF4F7 0%, #FFFDF9 55%, #FCE8EE 100%)';
         }
-        const box = document.getElementById('roomBgPreviewBox');
-        box.style.backgroundImage = 'none';
-        box.style.background = this.selectedBgStyle;
-        box.textContent = '선택된 밝은 배경 프리셋 적용됨';
+        this._roomBgPreviewNote = '선택된 밝은 배경 프리셋 적용됨';
+        this.updateRoomBgPreview();
       },
 
-      handleRoomBgUpload(e) {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          this.selectedBgImage = reader.result;
-          try { localStorage.setItem('arcana_default_bg_image', this.selectedBgImage); } catch (err) {}
-          const box = document.getElementById('roomBgPreviewBox');
-          box.style.backgroundImage = 'url(\'' + this.selectedBgImage + '\')';
-          box.style.backgroundSize = 'cover';
-          box.style.backgroundPosition = 'center';
-          box.textContent = '';
-          this.toast('방 배경 사진이 업로드되었습니다.');
-        };
-        reader.readAsDataURL(file);
+      // 상담방 안 배경 올리기 (상담사·관리자 전용)
+      //  · 카드 일러스트와 같은 prepareCardArtFile 을 쓴다:
+      //    정지 그림은 가로 최대 720px 로 압축, GIF·WebP·SVG·HEIC 등 움직이는 그림과
+      //    영상(MP4·WebM·MOV 등)은 원본 그대로 Storage card-art 버킷에 올려 공개 URL 을 쓴다. (50MB 이하)
+      async handleRoomBgUpload(e) {
+        const file = e && e.target && e.target.files ? e.target.files[0] : null;
+        if (!file) return false;
+        if (this.isClientUser()) {
+          this.toast('상담방 배경 변경은 상담사·관리자만 할 수 있습니다.');
+          if (e && e.target) { try { e.target.value = ''; } catch (err) {} }
+          return false;
+        }
+        try {
+          const bg = await this.prepareCardArtFile(file);
+          if (!isSafeBgImage(bg)) {
+            throw new Error('배경으로 쓸 수 없는 파일이에요. 다른 그림·영상으로 올려 주세요.');
+          }
+          this.selectedBgImage = bg;
+          this._roomBgPreviewNote = '';
+          try { localStorage.setItem('arcana_default_bg_image', bg); } catch (err) {}
+          this.applyCounselorSettings();
+          const res = await this.applyBgImageToOpenRooms(bg);
+          const isVideo = isVideoCardArt(bg);
+          const bgWord = isVideo ? '상담방 배경 영상을' : '상담방 배경을';
+          const bgIcon = isVideo ? '🎬 ' : '🖼️ ';
+          if (res.updated > 0 && res.failed === 0) {
+            this.toast(bgIcon + bgWord + ' 저장했습니다. 열려 있는 내 상담방 ' + res.updated + '곳에 바로 반영됐어요.');
+          } else if (res.updated > 0 && res.failed > 0) {
+            this.toast(bgIcon + bgWord + ' 저장했습니다. 일부 방은 서버 반영이 늦어질 수 있어요.');
+          } else {
+            this.toast(bgIcon + bgWord + ' 저장했습니다. 지금 열려 있는 내 상담방이 없어 설정만 저장됐고, 앞으로 내 상담방을 열면 적용됩니다.');
+          }
+          return true;
+        } catch (err) {
+          this.toast('⚠ ' + (err && err.message ? err.message : '방 배경을 올리지 못했습니다.'));
+          return false;
+        } finally {
+          if (e && e.target) { try { e.target.value = ''; } catch (err) {} }
+        }
       },
 
       // 폰에서 고화질 사진(수 MB)을 올려도 저장 한도에 걸리지 않게 카드 일러스트를 줄인다.
@@ -5323,7 +5425,7 @@
           uprightOnly,
           spreads,
           bgStyle: this.selectedBgStyle,
-          bgImage: this.selectedBgImage,
+          bgImage: isSafeBgImage(this.selectedBgImage) ? this.selectedBgImage : '',
           cardArt: savedCardArt
         };
 
@@ -5384,6 +5486,85 @@
         } catch (err) {}
       },
 
+      // 상담사가 새 방 배경을 올리면 본인(상담사·관리자)의 열린 상담방 배경에도 바로 반영하고
+      // 서버 arcana_set_room_bg_image 로 동기화한다. (남의 방은 건드리지 않는다)
+      async applyBgImageToOpenRooms(bg) {
+        const user = this.getCurrentUser();
+        if (!user || this.isClientUser()) return { ok: false, updated: 0, failed: 0, rooms: [] };
+        const value = isSafeBgImage(bg) ? bg : '';
+        const targets = (this.state.rooms || []).filter((room) =>
+          room && room.id && this.isMyOwnRoomForCardArt(room, user)
+        );
+        if (!targets.length) return { ok: true, updated: 0, failed: 0, rooms: [] };
+
+        let failed = 0;
+        const done = [];
+        for (let i = 0; i < targets.length; i++) {
+          const room = targets[i];
+          if (!room || !this.isMyOwnRoomForCardArt(room, user)) continue;
+          room.bgImage = value;
+          let ok = true;
+          if (supabaseClient && typeof supabaseClient.rpc === 'function') {
+            try {
+              const out = await supabaseClient.rpc('arcana_set_room_bg_image', {
+                p_room_id: room.id,
+                p_owner_key: getRoomOwnerKey(room.id) || '',
+                p_bg_image: value
+              });
+              if (out && out.error) ok = false;
+              else if (out && out.data && out.data.ok === false) ok = false;
+            } catch (err) { ok = false; }
+          }
+          if (ok) done.push(room.id);
+          else failed += 1;
+        }
+        try { this.save(); } catch (err) {}
+        this.renderLobby();
+        // 지금 이 상담방 안에 있다면 배경 영상·사진을 즉시 바꾼다.
+        if (this.currentRoomId && done.indexOf(this.currentRoomId) !== -1) {
+          const cur = (this.state.rooms || []).find((r) => r.id === this.currentRoomId);
+          if (cur) this.applyRoomViewBackground(cur);
+        }
+        return { ok: failed === 0, updated: done.length, failed, rooms: done };
+      },
+
+      // 실제 상담방 안 배경(#activeRoomSurface)을 그린다.
+      //  · 영상: 맨 밑바닥 layer(#roomBgVideoLayer)의 <video autoplay loop muted playsinline> 을 보여 주고 재생
+      //  · 정지·움직이는 그림: 기존 background-image
+      //  · 배경 없음: 밝은 프리셋 그라데이션
+      applyRoomViewBackground(room) {
+        const surface = document.getElementById('activeRoomSurface');
+        if (!surface) return;
+        const bg = room && isSafeBgImage(room.bgImage) ? room.bgImage : '';
+        const isVideo = !!bg && isVideoCardArt(bg);
+        const layer = document.getElementById('roomBgVideoLayer');
+        const video = document.getElementById('roomBgVideo');
+        if (isVideo) {
+          surface.style.background = '#120c18';
+          if (layer) layer.classList.remove('hidden');
+          if (video) {
+            if (video.src !== bg) video.src = bg;
+            video.muted = true;
+            video.loop = true;
+            video.playsInline = true;
+            try {
+              if (typeof video.play === 'function') {
+                const played = video.play();
+                if (played && typeof played.catch === 'function') played.catch(function () {});
+              }
+            } catch (err) {}
+          }
+        } else {
+          if (layer) layer.classList.add('hidden');
+          if (video && video.src !== '') video.src = '';
+          if (bg) {
+            surface.style.background = 'linear-gradient(155deg, rgba(253,251,247,0.88), rgba(247,243,252,0.86), rgba(253,244,247,0.88)), url(\'' + bg + '\') center/cover no-repeat';
+          } else {
+            surface.style.background = (room && room.bgStyle) || 'linear-gradient(155deg, rgba(253,251,247,0.95), rgba(247,243,252,0.92), rgba(253,244,247,0.95))';
+          }
+        }
+      },
+
       async enterRoom(roomId, silentEntry) {
         // 줄 동기화와 사용자가 동시에 입장을 시도해도 한 번만 들어가게 한다.
         if (this._enterRoomBusy) return;
@@ -5428,12 +5609,7 @@
         document.getElementById('roomLiveUprightOnly').checked = !!room.uprightOnly;
         this.applyRoomSpreads(room);
 
-        const surface = document.getElementById('activeRoomSurface');
-        if (room.bgImage) {
-          surface.style.background = 'linear-gradient(155deg, rgba(253,251,247,0.88), rgba(247,243,252,0.86), rgba(253,244,247,0.88)), url(\'' + room.bgImage + '\') center/cover no-repeat';
-        } else {
-          surface.style.background = room.bgStyle || 'linear-gradient(155deg, rgba(253,251,247,0.95), rgba(247,243,252,0.92), rgba(253,244,247,0.95))';
-        }
+        this.applyRoomViewBackground(room);
 
         const staffInRoom =
           (user.role === 'counselor' || user.role === 'admin') &&
@@ -5771,7 +5947,43 @@
           this.pullSavedTableCast(this.currentRoomId);
           this.renderChat();
           this.loadRoomChatsFromCloud();
+          this.refreshCurrentRoomMediaFromCloud();
         }, 650);
+      },
+
+      // 상담사 기기에서 방 배경·카드 값이 바뀌면 지금 상담 중인 이 기기에도 반영한다.
+      // 0.65초마다 도는 동기화에서 4초에 한 번만 현재 방 한 줄을 가볍게 조회한다.
+      refreshCurrentRoomMediaFromCloud() {
+        const rid = this.currentRoomId;
+        if (!rid || !supabaseClient || typeof supabaseClient.from !== 'function') return;
+        const now = Date.now();
+        if (this._lastRoomMediaCheckAt && now - this._lastRoomMediaCheckAt < 4000) return;
+        if (this._roomMediaChecking) return;
+        this._lastRoomMediaCheckAt = now;
+        this._roomMediaChecking = true;
+        let query = null;
+        try {
+          query = supabaseClient.from('rooms').select('id, bg_image, bg_style').eq('id', rid);
+          if (query && typeof query.maybeSingle === 'function') query = query.maybeSingle();
+        } catch (err) {
+          this._roomMediaChecking = false;
+          return;
+        }
+        Promise.resolve(query).then((res) => {
+          this._roomMediaChecking = false;
+          if (!res || res.error || !res.data) return;
+          if (this.currentRoomId !== rid) return;
+          const room = (this.state.rooms || []).find((r) => r.id === rid);
+          if (!room) return;
+          const row = res.data;
+          const newBg = isSafeBgImage(row.bg_image || '') ? (row.bg_image || '') : '';
+          let changed = false;
+          if ((room.bgImage || '') !== newBg) { room.bgImage = newBg; changed = true; }
+          if (row.bg_style && room.bgStyle !== row.bg_style) { room.bgStyle = row.bg_style; changed = true; }
+          if (!changed) return;
+          this.applyRoomViewBackground(room);
+          try { this.save(); } catch (err) {}
+        }).catch(() => { this._roomMediaChecking = false; });
       },
 
       stopRoomAutoSync() {

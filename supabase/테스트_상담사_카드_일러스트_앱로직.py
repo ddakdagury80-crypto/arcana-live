@@ -983,6 +983,177 @@ app.handleCardArtUpload({ target: { files: [artFile(SMALL_ART)] } }).then(functi
   globalThis.__done = true;
 });
 """,
+    "상담방 배경으로 영상을 올리면 Storage URL 로 저장되고 내 열린 방 배경·미리보기에 반영된다": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+app.selectedBgImage = '';
+globalThis.__done = false;
+app.handleRoomBgUpload({ target: { files: [mediaFile('room-bg.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 8 * 1024 * 1024)] } }).then(function (ok) {
+  var bg = localStorage.getItem('arcana_default_bg_image') || '';
+  var rpcs = findRpcs('arcana_set_room_bg_image');
+  var pv = el('roomBgPreviewVideo');
+  globalThis.__res = {
+    ok: ok,
+    uploadCount: fakeStorageLog.uploads.length,
+    bucket: fakeStorageLog.uploads[0] ? fakeStorageLog.uploads[0].bucket : '',
+    contentType: fakeStorageLog.uploads[0] && fakeStorageLog.uploads[0].opts ? fakeStorageLog.uploads[0].opts.contentType : '',
+    bgIsStorageUrl: bg.indexOf('https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/') === 0 && bg.indexOf('.mp4') !== -1,
+    isVideo: isVideoCardArt(bg) === true,
+    selected: app.selectedBgImage === bg,
+    rpcCount: rpcs.length,
+    rpcRoom: rpcs.length ? rpcs[0].args.p_room_id : '',
+    rpcBgSame: rpcs.length ? rpcs[0].args.p_bg_image === bg : false,
+    rpcKeySame: rpcs.length ? rpcs[0].args.p_owner_key === 'owner-key-mine-0123456789' : false,
+    ownBg: app.state.rooms[0].bgImage === bg,
+    otherBg: app.state.rooms[1].bgImage,
+    previewVideoShown: !pv.classList.contains('hidden'),
+    previewVideoSrc: pv.src === bg,
+    previewVideoMuted: pv.muted === true,
+    previewBgDark: el('roomBgPreviewBox').style.background === '#120c18',
+    previewLabelHidden: el('roomBgPreviewLabel').style.display === 'none',
+    toasts: logs.slice()
+  };
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "상담방 배경으로 움직이는 그림(GIF)은 Storage 업로드·미리보기 background-image 로 받는다": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+app.selectedBgImage = '';
+var gifData = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+globalThis.__done = false;
+app.handleRoomBgUpload({ target: { files: [mediaFile('room-bg.gif', 'image/gif', gifData, 2 * 1024 * 1024)] } }).then(function (ok) {
+  var bg = localStorage.getItem('arcana_default_bg_image') || '';
+  globalThis.__res = {
+    ok: ok,
+    uploadCount: fakeStorageLog.uploads.length,
+    pathGif: fakeStorageLog.uploads[0] ? /\.gif$/.test(String(fakeStorageLog.uploads[0].path || '')) : false,
+    bgIsStorageUrl: bg.indexOf('card-art/lobby/') !== -1 && bg.indexOf('.gif') !== -1,
+    notVideo: isVideoCardArt(bg) === false,
+    previewVideoHidden: el('roomBgPreviewVideo').classList.contains('hidden'),
+    previewVideoCleared: el('roomBgPreviewVideo').src === '',
+    previewBgHasUrl: String(el('roomBgPreviewBox').style.backgroundImage || '').indexOf(bg) !== -1,
+    rpcBgSame: (findRpcs('arcana_set_room_bg_image')[0] || { args: {} }).args.p_bg_image === bg
+  };
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "실제 상담방 안 배경이 영상이면 맨 밑바닥 <video> 레이어로 자동 반복 재생하고 정지 그림은 background-image 로 그린다": r"""
+reset(); resetCardArt(); setupCounselorLobby();
+var url = 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/room-bg-demo.mp4';
+var room = { id: 'room-mine', bgImage: url, bgStyle: '#fff' };
+app.applyRoomViewBackground(room);
+var out = {
+  layerShown: !el('roomBgVideoLayer').classList.contains('hidden'),
+  videoSrc: el('roomBgVideo').src === url,
+  muted: el('roomBgVideo').muted === true,
+  loop: el('roomBgVideo').loop === true,
+  playsInline: el('roomBgVideo').playsInline === true,
+  surfaceDark: el('activeRoomSurface').style.background === '#120c18'
+};
+room.bgImage = 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/room-bg-demo.webp';
+app.applyRoomViewBackground(room);
+out.staticLayerHidden = el('roomBgVideoLayer').classList.contains('hidden');
+out.staticVideoCleared = el('roomBgVideo').src === '';
+out.staticSurfaceHasUrl = String(el('activeRoomSurface').style.background || '').indexOf(room.bgImage) !== -1;
+room.bgImage = '';
+app.applyRoomViewBackground(room);
+out.presetBg = el('activeRoomSurface').style.background === '#fff';
+room.bgImage = 'https://evil.example.com/x.mp4';
+app.applyRoomViewBackground(room);
+out.evilTreatedAsNoBg = el('activeRoomSurface').style.background === '#fff' && el('roomBgVideoLayer').classList.contains('hidden');
+globalThis.__res = out;
+""",
+    "서버에서 받은 영상 bg_image Storage URL 은 로비 카드·방 배경에 반영되고 위험한 값은 버린다": r"""
+reset(); resetCardArt(); setupCounselorLobby();
+var videoBg = 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/bg-demo.mp4';
+var legacy = 'data:image/png;base64,AAAA';
+var r1 = normalizeRoomRow({ id: 'r1', title: '영상 배경 방', host_name: '유진', host_id: 'u-host', bg_style: '#fff', bg_image: videoBg, card_art: '' });
+var r2 = normalizeRoomRow({ id: 'r2', title: '예전 배경 방', host_name: '유진', host_id: 'u-host', bg_style: '#fff', bg_image: legacy, card_art: '' });
+var r3 = normalizeRoomRow({ id: 'r3', title: '따옴표 방', host_name: '유진', host_id: 'u-host', bg_style: '#fff', bg_image: videoBg + '" onerror="x', card_art: '' });
+var r4 = normalizeRoomRow({ id: 'r4', title: '스크립트 방', host_name: '유진', host_id: 'u-host', bg_style: '#fff', bg_image: 'javascript:alert(1)', card_art: '' });
+var r5 = normalizeRoomRow({ id: 'r5', title: '너무 긴 배경', host_name: '유진', host_id: 'u-host', bg_style: '#fff', bg_image: 'data:image/png;base64,' + 'A'.repeat(2500000), card_art: '' });
+app.state.rooms = [r2, r1, r4];
+app.renderLobby();
+var html = el('roomListGrid').innerHTML;
+globalThis.__res = {
+  videoOk: r1.bgImage === videoBg,
+  legacyOk: r2.bgImage === legacy,
+  quoteDropped: r3.bgImage === '',
+  evilDropped: r4.bgImage === '',
+  tooLongDropped: r5.bgImage === '',
+  lobbyVideoTag: html.indexOf('<video src="' + videoBg + '" autoplay loop muted playsinline') !== -1,
+  lobbyVideoLayer: html.indexOf('object-cover pointer-events-none') !== -1,
+  lobbyVeil: html.indexOf('rgba(255,255,255,0.78)') !== -1,
+  lobbyLegacyBg: html.indexOf("url('" + legacy + "')") !== -1,
+  evilNotInHtml: html.indexOf('javascript:alert') === -1
+};
+""",
+    "상담방 배경 50MB 초과는 올리지 않고, 내담자·남의 방은 바꾸지 못한다": r"""
+reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+var videoBg = 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/bg-demo.mp4';
+var out = {};
+globalThis.__done = false;
+app.handleRoomBgUpload({ target: { files: [mediaFile('too-big.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 52428801)] } }).then(function (okBig) {
+  out.bigOk = okBig;
+  out.bigUploads = fakeStorageLog.uploads.length;
+  out.bigToast = logs.slice();
+  app.state.users = [{ id: 'u-client', name: '별빛', role: 'client', coins: 0 }];
+  app.state.currentUser = 'u-client';
+  app.state.rooms = [{ id: 'room-other', title: '남의 방', hostName: '유진', hostId: 'u-host', bgStyle: '#fff', bgImage: '', cardArt: '', status: 'waiting' }];
+  return app.handleRoomBgUpload({ target: { files: [mediaFile('bg.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 5000)] } }).then(function (okClient) {
+    out.clientOk = okClient;
+    return app.applyBgImageToOpenRooms(videoBg).then(function (res) {
+      out.clientApply = res;
+      app.state.users = [{ id: 'u-admin', name: '유진', role: 'admin', coins: 0 }];
+      app.state.currentUser = 'u-admin';
+      app.state.rooms = [
+        { id: 'room-mine', title: '관리자 본인 방', hostName: '유진', hostId: 'u-admin', bgStyle: '#fff', bgImage: '', cardArt: '', status: 'waiting' },
+        { id: 'room-other', title: '다른 상담사 방', hostName: '다른상담사', hostId: 'u-other', bgStyle: '#eee', bgImage: '', cardArt: '', status: 'waiting' }
+      ];
+      setRoomOwnerKey('room-mine', 'owner-key-mine-0123456789');
+      return app.applyBgImageToOpenRooms(videoBg).then(function (res2) {
+        var rpcs = findRpcs('arcana_set_room_bg_image');
+        out.adminApply = res2;
+        out.adminRpcs = rpcs.map(function (c) { return c.args.p_room_id; }).join(',');
+        out.adminMineBg = app.state.rooms[0].bgImage === videoBg;
+        out.adminOtherBg = app.state.rooms[1].bgImage;
+        out.toasts = logs.slice();
+        globalThis.__res = out;
+        globalThis.__done = true;
+      });
+    });
+  });
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
+    "방 개설 payload 의 bg_image 에 영상 Storage URL 을 싣고 위험한 값은 빈 값으로 보낸다": r"""
+reset(); resetCardArt(); setupCounselorLobby();
+fake.rpcResult = function () { return { data: { ok: true }, error: null }; };
+var videoBg = 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/bg-demo.mp4';
+var base = { title: '배경 방', hostName: '유진', hostId: 'u-host', category: '연애', price: 50, uprightOnly: false, spreads: [3], bgStyle: '#fff', cardArt: '' };
+var r1 = Object.assign({ id: 'room-bg-cloud' }, base, { bgImage: videoBg });
+var r2 = Object.assign({ id: 'room-bg-evil' }, base, { bgImage: videoBg + '"); background:url(evil' });
+globalThis.__done = false;
+app.saveRoomToCloud(r1, 'owner-key-0000-000000000000').then(function () {
+  return app.saveRoomToCloud(r2, 'owner-key-0000-000000000000');
+}).then(function () {
+  var rpcs = findRpcs('arcana_create_room');
+  var sent1 = rpcs[0] && rpcs[0].args && rpcs[0].args.p_room ? rpcs[0].args.p_room.bg_image : 'X';
+  var sent2 = rpcs[1] && rpcs[1].args && rpcs[1].args.p_room ? rpcs[1].args.p_room.bg_image : 'X';
+  globalThis.__res = { sentVideoBg: sent1 === videoBg, sentEvilBg: sent2 };
+  globalThis.__done = true;
+}).catch(function (e) {
+  globalThis.__res = { error: String(e && e.message ? e.message : e) };
+  globalThis.__done = true;
+});
+""",
 }
 
 
@@ -1250,6 +1421,58 @@ t = res["localStorage 용량 초과가 나도 앱이 멈추지 않고 카드 등
 add("localStorage 저장이 실패해도 카드 등록·서버 반영을 마치고 멈추지 않는다",
     t and t["ok"] is True and t["roomArtSet"] is True and t["rpcCount"] == 1, t)
 
+# ── 상담방 안 배경(모든 이미지·움직이는 그림·영상) ─────────────────────────
+b1 = res["상담방 배경으로 영상을 올리면 Storage URL 로 저장되고 내 열린 방 배경·미리보기에 반영된다"]
+add("상담방 배경 영상은 card-art 버킷으로 올려 공개 URL 을 저장하고 미리보기 <video> 로 반복 재생한다",
+    b1 and b1["ok"] is True and b1["uploadCount"] == 1 and b1["bucket"] == "card-art"
+    and b1["contentType"] == "video/mp4" and b1["bgIsStorageUrl"] is True and b1["isVideo"] is True
+    and b1["selected"] is True and b1["previewVideoShown"] is True and b1["previewVideoSrc"] is True
+    and b1["previewVideoMuted"] is True and b1["previewBgDark"] is True and b1["previewLabelHidden"] is True, b1)
+add("상담방 배경을 올리면 본인 열린 방에만 arcana_set_room_bg_image 로 동기화하고 남의 방은 그대로 둔다",
+    b1 and b1["rpcCount"] == 1 and b1["rpcRoom"] == "room-mine" and b1["rpcBgSame"] is True
+    and b1["rpcKeySame"] is True and b1["ownBg"] is True and b1["otherBg"] == ""
+    and any("열려 있는 내 상담방 1곳" in x for x in b1["toasts"]), b1)
+
+b2 = res["상담방 배경으로 움직이는 그림(GIF)은 Storage 업로드·미리보기 background-image 로 받는다"]
+add("상담방 배경 GIF 는 Storage 업로드 후 미리보기 background-image 로 보여 주고 영상 레이어는 숨긴다",
+    b2 and b2["ok"] is True and b2["uploadCount"] == 1 and b2["pathGif"] is True
+    and b2["bgIsStorageUrl"] is True and b2["notVideo"] is True
+    and b2["previewVideoHidden"] is True and b2["previewVideoCleared"] is True
+    and b2["previewBgHasUrl"] is True and b2["rpcBgSame"] is True, b2)
+
+b3 = res["실제 상담방 안 배경이 영상이면 맨 밑바닥 <video> 레이어로 자동 반복 재생하고 정지 그림은 background-image 로 그린다"]
+add("상담방 안 배경 영상은 roomBgVideoLayer(z-0) 의 <video> 로 muted·loop·playsinline 재생한다",
+    b3 and b3["layerShown"] is True and b3["videoSrc"] is True and b3["muted"] is True
+    and b3["loop"] is True and b3["playsInline"] is True and b3["surfaceDark"] is True, b3)
+add("상담방 안 배경이 정지·움직이는 그림이면 기존 background-image 로, 없으면 프리셋으로 그린다",
+    b3 and b3["staticLayerHidden"] is True and b3["staticVideoCleared"] is True
+    and b3["staticSurfaceHasUrl"] is True and b3["presetBg"] is True
+    and b3["evilTreatedAsNoBg"] is True, b3)
+
+b4 = res["서버에서 받은 영상 bg_image Storage URL 은 로비 카드·방 배경에 반영되고 위험한 값은 버린다"]
+add("normalizeRoomRow 가 영상 Storage URL·예전 그림 data URL 은 받고 위험하거나 너무 긴 bg_image 는 버린다",
+    b4 and b4["videoOk"] is True and b4["legacyOk"] is True and b4["quoteDropped"] is True
+    and b4["evilDropped"] is True and b4["tooLongDropped"] is True, b4)
+add("로비 카드도 상담사 일러스트가 없으면 영상 배경을 <video> 로 반복 재생한다",
+    b4 and b4["lobbyVideoTag"] is True and b4["lobbyVideoLayer"] is True and b4["lobbyVeil"] is True
+    and b4["lobbyLegacyBg"] is True and b4["evilNotInHtml"] is True, b4)
+
+b5 = res["상담방 배경 50MB 초과는 올리지 않고, 내담자·남의 방은 바꾸지 못한다"]
+add("상담방 배경도 50MB 를 넘으면 올리지 않고 50MB 안내를 띄운다",
+    b5 and b5["bigOk"] is False and b5["bigUploads"] == 0
+    and any("50MB" in x for x in b5["bigToast"]), b5)
+add("내담자는 상담방 배경을 올리거나 방에 반영하지 못한다",
+    b5 and b5["clientOk"] is False and b5["clientApply"]["updated"] == 0
+    and any("상담사·관리자만" in x for x in b5["toasts"]), b5)
+add("관리자도 본인 상담방 배경만 바꾸고 다른 상담사 방은 건드리지 않는다",
+    b5 and b5["adminApply"]["updated"] == 1 and b5["adminApply"]["failed"] == 0
+    and b5["adminRpcs"] == "room-mine" and b5["adminMineBg"] is True
+    and b5["adminOtherBg"] == "", b5)
+
+b6 = res["방 개설 payload 의 bg_image 에 영상 Storage URL 을 싣고 위험한 값은 빈 값으로 보낸다"]
+add("방 개설 payload 의 bg_image 에 영상 Storage URL 을 싣고 위험한 값은 빈 값으로 보낸다",
+    b6 and b6["sentVideoBg"] is True and b6["sentEvilBg"] == "", b6)
+
 # ── HTML 구조 정적 점검 ────────────────────────────────────────────────
 body_start = html.find('id="counselorSettingsBody"')
 creator_start = html.find('id="counselorRoomCreator"')
@@ -1376,6 +1599,49 @@ add("용량 확대 마이그레이션 파일이 card-art 버킷 file_size_limit 
 add("앱 안내 문구·용량 초과 에러 메시지가 50MB 이하로 바뀌었고 15MB 문구는 남아 있지 않다",
     "영상은 50MB 이하까지 올릴 수 있고" in html and "50MB 이하의 그림·영상만 올릴 수 있습니다." in html
     and "15MB 이하" not in html and "15MB" not in html)
+
+mig9_path = os.path.join(ROOT, 'supabase', 'migrations', '20261219000009_상담방_배경_영상_지원.sql')
+mig9 = open(mig9_path, encoding='utf-8').read() if os.path.isfile(mig9_path) else ''
+add("상담방 배경 마이그레이션 파일이 arcana_set_room_bg_image 를 만들고 card-art Storage URL·영상을 허용한다",
+    'create or replace function public.arcana_set_room_bg_image(' in mig9
+    and 'public.arcana_card_art_is_valid(v_bg)' in mig9
+    and 'grant execute on function public.arcana_set_room_bg_image(text, text, text) to anon, authenticated;' in mig9
+    and 'create or replace function public.arcana_create_room(p_room jsonb, p_owner_key text)' in mig9
+    and 'v_bg_image' in mig9 and 'update public.rooms\n     set bg_image = v_bg' in mig9)
+add("arcana_set_room_bg_image 는 주인 열쇠·관리자만 허용하고 2,500,000자·bad_bg 를 막는다",
+    '2500000' in mig9 and "'bad_bg'" in mig9 and "'forbidden'" in mig9
+    and 'public.arcana_hash_key(p_owner_key)' in mig9 and 'public.arcana_is_admin()' in mig9)
+
+bg_input_pos = html.find('id="roomBgPreviewBox"')
+bg_sec_start = html.rfind('<p class="text-xs font-bold text-[#2D2430] mb-1">상담방 배경</p>', 0, bg_input_pos)
+bg_sec_end = html.find('id="cardArtSection"', bg_input_pos)
+bg_sec_html = html[bg_sec_start:bg_sec_end] if bg_sec_start > 0 and bg_sec_end > bg_sec_start else ''
+add("상담방 배경 입력이 50MB 이하 이미지·움직이는 그림·영상을 받고 app.handleRoomBgUpload 를 부른다",
+    'id="roomBgFileInput"' in bg_sec_html
+    and 'accept="image/*,video/*,.gif,.webp,.avif,.bmp,.svg,.heic,.heif,.mp4,.webm,.mov,.m4v"' in bg_sec_html
+    and 'onchange="app.handleRoomBgUpload(event)"' in bg_sec_html
+    and "50MB 이하" in bg_sec_html and "자동으로 반복 재생" in bg_sec_html)
+add("상담방 배경 미리보기 박스에 자동 반복 재생 <video> 레이어와 라벨이 있다",
+    'id="roomBgPreviewBox"' in bg_sec_html and 'id="roomBgPreviewVideo"' in bg_sec_html
+    and 'autoplay loop muted playsinline' in bg_sec_html and 'id="roomBgPreviewLabel"' in bg_sec_html)
+add("상담방 안 배경(#activeRoomSurface)에 맨 밑바닥 z-0 영상 레이어와 내용을 위로 올리는 규칙이 있다",
+    'id="roomBgVideoLayer"' in html and 'z-0 pointer-events-none' in html
+    and 'id="roomBgVideo"' in html and 'autoplay loop muted playsinline preload="metadata"' in html
+    and '#activeRoomSurface > *:not(#roomBgVideoLayer)' in html)
+fn_start = html.find('async handleRoomBgUpload(e)')
+fn_end = html.find('async compressCardArtImage(file)', fn_start)
+fn_body = html[fn_start:fn_end] if fn_start > 0 else ''
+add("handleRoomBgUpload 가 FileReader 대신 prepareCardArtFile 로 50MB 이하 이미지·영상을 받는다",
+    fn_start > 0 and "const bg = await this.prepareCardArtFile(file);" in fn_body
+    and "isSafeBgImage(bg)" in fn_body and "arcana_default_bg_image" in fn_body
+    and "FileReader" not in fn_body)
+add("applyBgImageToOpenRooms 가 arcana_set_room_bg_image 로 본인 방 배경만 동기화한다",
+    "async applyBgImageToOpenRooms(bg)" in html and "supabaseClient.rpc('arcana_set_room_bg_image'" in html
+    and "p_bg_image: value" in html and "isMyOwnRoomForCardArt(room, user)" in html)
+add("applyRoomViewBackground 가 영상이면 roomBgVideoLayer 를 보여 주고 정지 그림이면 background-image 로 그린다",
+    "applyRoomViewBackground(room) {" in html and "layer.classList.remove('hidden')" in html
+    and "video.src = bg" in html and "center/cover no-repeat" in html
+    and "this.applyRoomViewBackground(room);" in html)
 
 fails = 0
 for name, ok, *rest in checks:
