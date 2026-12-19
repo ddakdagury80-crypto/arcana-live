@@ -523,7 +523,8 @@ globalThis.__res = {
   clientNotifyOnBtn: html.indexOf('● 현재 상담 중 (상태 알림)') !== -1 && html.indexOf("app.notifyRoomStatus('room-art-on')") !== -1,
   clientNotifyOffBtn: html.indexOf('○ 현재 대기 중 (상태 알림)') !== -1 && html.indexOf("app.notifyRoomStatus('room-plain')") !== -1,
   clientNoDirectEnter: html.indexOf("app.enterRoom('room-art-on')") === -1,
-  plainFogStill: html.indexOf('linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88))') !== -1,
+  plainNoBgImage: html.indexOf('CCC') === -1,
+  plainDefaultBg: html.indexOf('radial-gradient(circle at 50% 0%, rgba(231,199,122,0.10), transparent 55%)') !== -1,
   plainTitleDark: html.indexOf('text-[#2D2430]') !== -1,
   toastOn: toastOn,
   toastOff: toastOff
@@ -1099,28 +1100,41 @@ app.applyRoomViewBackground(room);
 out.evilTreatedAsNoBg = el('activeRoomSurface').style.background === '#fff' && el('roomBgVideoLayer').classList.contains('hidden');
 globalThis.__res = out;
 """,
-    "서버에서 받은 영상 bg_image Storage URL 은 로비 카드·방 배경에 반영되고 위험한 값은 버린다": r"""
+    "서버에서 받은 bg_image Storage URL 은 상담방 안쪽 배경에만 반영되고 로비·로그인 카드에는 새지 않는다": r"""
 reset(); resetCardArt(); setupCounselorLobby();
 var videoBg = 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/bg-demo.mp4';
-var legacy = 'data:image/png;base64,AAAA';
+var legacy = 'data:image/png;base64,PPP';
 var r1 = normalizeRoomRow({ id: 'r1', title: '영상 배경 방', host_name: '유진', host_id: 'u-host', bg_style: '#fff', bg_image: videoBg, card_art: '' });
 var r2 = normalizeRoomRow({ id: 'r2', title: '예전 배경 방', host_name: '유진', host_id: 'u-host', bg_style: '#fff', bg_image: legacy, card_art: '' });
 var r3 = normalizeRoomRow({ id: 'r3', title: '따옴표 방', host_name: '유진', host_id: 'u-host', bg_style: '#fff', bg_image: videoBg + '" onerror="x', card_art: '' });
 var r4 = normalizeRoomRow({ id: 'r4', title: '스크립트 방', host_name: '유진', host_id: 'u-host', bg_style: '#fff', bg_image: 'javascript:alert(1)', card_art: '' });
 var r5 = normalizeRoomRow({ id: 'r5', title: '너무 긴 배경', host_name: '유진', host_id: 'u-host', bg_style: '#fff', bg_image: 'data:image/png;base64,' + 'A'.repeat(2500000), card_art: '' });
-app.state.rooms = [r2, r1, r4];
+var r6 = normalizeRoomRow({ id: 'r6', title: '카드 일러스트 방', host_name: '카드상담사', host_id: 'u-art-host', bg_style: '#fff', bg_image: videoBg, card_art: SMALL_ART });
+var r7 = { id: 'r7', title: '카드만 있는 방', bgImage: '', bgStyle: '#fff', cardArt: SMALL_ART };
+app.state.rooms = [r2, r1, r4, r6];
 app.renderLobby();
 var html = el('roomListGrid').innerHTML;
+var showcase = app.loginShowcaseCounselors([r1, r6]);
+var byName = {};
+showcase.forEach(function (c) { byName[c.name] = c; });
+app.applyRoomViewBackground(r6);
+var roomUsesBgOnly = !el('roomBgVideoLayer').classList.contains('hidden') && el('roomBgVideo').src === videoBg && String(el('activeRoomSurface').style.background || '').indexOf(SMALL_ART) === -1;
+app.applyRoomViewBackground(r7);
+var cardArtNotLeaking = el('roomBgVideoLayer').classList.contains('hidden') && el('roomBgVideo').src === '' && el('activeRoomSurface').style.background === '#fff' && String(el('activeRoomSurface').style.background || '').indexOf(SMALL_ART) === -1;
 globalThis.__res = {
   videoOk: r1.bgImage === videoBg,
   legacyOk: r2.bgImage === legacy,
   quoteDropped: r3.bgImage === '',
   evilDropped: r4.bgImage === '',
   tooLongDropped: r5.bgImage === '',
-  lobbyVideoTag: html.indexOf('<video src="' + videoBg + '" autoplay loop muted playsinline') !== -1,
-  lobbyVideoLayer: html.indexOf('object-cover pointer-events-none') !== -1,
-  lobbyVeil: html.indexOf('rgba(255,255,255,0.78)') !== -1,
-  lobbyLegacyBg: html.indexOf("url('" + legacy + "')") !== -1,
+  lobbyNoBgVideo: html.indexOf('<video') === -1,
+  lobbyNoBgUrl: html.indexOf(videoBg) === -1,
+  lobbyNoLegacyBg: html.indexOf(legacy) === -1,
+  lobbyArtCards: html.split('card-art-card').length - 1,
+  lobbyCardArtShown: html.indexOf("url('" + SMALL_ART + "')") !== -1,
+  showcaseBgExcluded: !!(byName['유진'] && byName['유진'].media === '' && byName['카드상담사'] && byName['카드상담사'].media === SMALL_ART),
+  roomUsesBgOnly: roomUsesBgOnly,
+  cardArtNotLeaking: cardArtNotLeaking,
   evilNotInHtml: html.indexOf('javascript:alert') === -1
 };
 """,
@@ -1185,13 +1199,12 @@ app.saveRoomToCloud(r1, 'owner-key-0000-000000000000').then(function () {
   globalThis.__done = true;
 });
 """,
-    "방 배경 영상을 올리면 기본 체크(ON)로 로비 상담방 카드(card_art)·미리보기도 같은 영상으로 함께 바뀐다": r"""
+    "상담방 안쪽 배경 영상을 올려도 로비·로그인 상담방 카드(card_art)는 그대로다": r"""
 reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
 localStorage.setItem('arcana_counselor_card_art', SMALL_ART);
 app.state.rooms[0].cardArt = SMALL_ART;
+app.counselorCardArt = SMALL_ART;
 app.applyCounselorSettings();
-var checkboxDefault = el('syncRoomBgToCardArt').checked;
-var prefDefault = app.shouldSyncRoomBgToCardArt();
 app.selectedBgImage = '';
 globalThis.__done = false;
 app.handleRoomBgUpload({ target: { files: [mediaFile('room-bg.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 8 * 1024 * 1024)] } }).then(function (ok) {
@@ -1204,31 +1217,30 @@ app.handleRoomBgUpload({ target: { files: [mediaFile('room-bg.mp4', 'video/mp4',
   try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
   var savedMine = saved && saved.rooms ? saved.rooms.filter(function (r) { return r.id === 'room-mine'; })[0] : null;
   var pv = el('cardArtPreviewVideo');
+  var summary = el('counselorSettingsSummary').textContent;
   globalThis.__res = {
     ok: ok,
-    checkboxDefault: checkboxDefault,
-    prefDefault: prefDefault,
     bgIsStorageUrl: bg.indexOf('card-art/lobby/') !== -1 && bg.indexOf('.mp4') !== -1,
-    artSameAsBg: art === bg && bg !== '',
+    artKept: art === SMALL_ART,
     ownBgSame: app.state.rooms[0].bgImage === bg,
-    ownArtSame: app.state.rooms[0].cardArt === bg,
+    ownArtKept: app.state.rooms[0].cardArt === SMALL_ART,
     otherBgEmpty: app.state.rooms[1].bgImage === '',
     otherArtEmpty: app.state.rooms[1].cardArt === '',
     bgRpcCount: bgRpcs.length,
+    bgRpcRoom: bgRpcs.length ? bgRpcs[0].args.p_room_id : '',
     cardRpcCount: cardRpcs.length,
-    cardRpcRoom: cardRpcs.length ? cardRpcs[0].args.p_room_id : '',
-    cardRpcArtSame: cardRpcs.length ? cardRpcs[0].args.p_card_art === bg : false,
-    cardRpcKey: cardRpcs.length ? cardRpcs[0].args.p_owner_key : '',
-    savedMineArtSame: !!(savedMine && savedMine.cardArt === bg),
+    savedMineArtKept: !!(savedMine && savedMine.cardArt === SMALL_ART),
     savedMineBgSame: !!(savedMine && savedMine.bgImage === bg),
-    lobbyHasVideo: html.indexOf('<video src="' + bg + '" autoplay loop muted playsinline') !== -1,
-    lobbyHasArtCard: html.indexOf('card-art-card') !== -1,
-    lobbyOldArtGone: html.indexOf(SMALL_ART) === -1,
-    previewVideoShown: !pv.classList.contains('hidden') && pv.src === bg,
-    previewStatusHasVideo: el('cardArtStatus').textContent.indexOf('영상') !== -1,
+    lobbyStillOldArt: html.indexOf("url('" + SMALL_ART + "')") !== -1,
+    lobbyNoVideo: html.indexOf('<video src="' + bg + '"') === -1,
+    cardPreviewStillArt: String(el('cardArtPreview').style.backgroundImage || '').indexOf(SMALL_ART) !== -1 && pv.classList.contains('hidden'),
+    cardStatusStillIllust: el('cardArtStatus').textContent.indexOf('일러스트') !== -1,
     bgPreviewVideoShown: !el('roomBgPreviewVideo').classList.contains('hidden') && el('roomBgPreviewVideo').src === bg,
-    summaryHasVideo: el('counselorSettingsSummary').textContent.indexOf('영상') !== -1,
-    toastCombined: logs.some(function (t) { return t.indexOf('로비 상담방 카드에도 함께 적용했어요') !== -1; }),
+    bgStatusHasVideo: el('roomBgStatus').textContent.indexOf('영상') !== -1,
+    summarySeparate: summary.indexOf('방 안쪽') !== -1 && summary.indexOf('로비 카드') !== -1
+      && summary.indexOf('영상') !== -1 && summary.indexOf('일러스트') !== -1,
+    toastCombined: logs.some(function (t) { return t.indexOf('함께 적용') !== -1; }),
+    toastBgOnly: logs.some(function (t) { return t.indexOf('로비 상담방 카드는 그대로') !== -1; }),
     toasts: logs.slice()
   };
   globalThis.__done = true;
@@ -1237,36 +1249,43 @@ app.handleRoomBgUpload({ target: { files: [mediaFile('room-bg.mp4', 'video/mp4',
   globalThis.__done = true;
 });
 """,
-    "체크를 끄면 방 배경만 바뀌고 로비 상담방 카드 그림은 그대로 둔다": r"""
+    "로비·로그인 상담방 카드에 영상을 올려도 상담방 안쪽 배경(bg_image)은 그대로이고 방 안에 새지 않는다": r"""
 reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
+var oldBg = 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/room-bg-old.mp4';
+localStorage.setItem('arcana_default_bg_image', oldBg);
+app.selectedBgImage = oldBg;
+app.state.rooms[0].bgImage = oldBg;
 app.applyCounselorSettings();
-el('syncRoomBgToCardArt').checked = false;
-app.saveRoomBgSyncPreference();
-var prefOff = localStorage.getItem('arcana_sync_room_bg_to_card_art');
-localStorage.setItem('arcana_counselor_card_art', SMALL_ART);
-app.state.rooms[0].cardArt = SMALL_ART;
-app.applyCounselorSettings();
-app.selectedBgImage = '';
+app.currentRoomId = 'room-mine';
 globalThis.__done = false;
-app.handleRoomBgUpload({ target: { files: [mediaFile('room-bg.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 8 * 1024 * 1024)] } }).then(function (ok) {
-  var bg = localStorage.getItem('arcana_default_bg_image') || '';
+app.handleCardArtUpload({ target: { files: [mediaFile('lobby-card.mp4', 'video/mp4', 'data:video/mp4;base64,AAAA', 8 * 1024 * 1024)] } }).then(function (ok) {
   var art = localStorage.getItem('arcana_counselor_card_art') || '';
+  var bgAfter = localStorage.getItem('arcana_default_bg_image') || '';
+  var bgRpcs = findRpcs('arcana_set_room_bg_image');
   var html = el('roomListGrid').innerHTML;
+  var summary = el('counselorSettingsSummary').textContent;
+  app.applyRoomViewBackground(app.state.rooms[0]);
+  var roomUsesBgOnly = !el('roomBgVideoLayer').classList.contains('hidden') && el('roomBgVideo').src === oldBg
+    && String(el('activeRoomSurface').style.background || '').indexOf(art) === -1;
+  app.applyRoomViewBackground({ id: 'room-art-only', bgImage: '', bgStyle: '#fff', cardArt: art });
+  var roomNoBgNoCardArt = el('roomBgVideoLayer').classList.contains('hidden') && el('roomBgVideo').src === ''
+    && el('activeRoomSurface').style.background === '#fff'
+    && String(el('activeRoomSurface').style.background || '').indexOf(art) === -1;
   globalThis.__res = {
     ok: ok,
-    prefOff: prefOff,
-    bgUpdated: bg.indexOf('card-art/lobby/') !== -1 && bg.indexOf('.mp4') !== -1,
-    artKept: art === SMALL_ART,
-    ownBgSame: app.state.rooms[0].bgImage === bg,
-    ownArtKept: app.state.rooms[0].cardArt === SMALL_ART,
-    otherArtEmpty: app.state.rooms[1].cardArt === '',
+    artIsStorageUrl: art.indexOf('card-art/lobby/') !== -1 && art.indexOf('.mp4') !== -1,
+    bgKept: bgAfter === oldBg,
+    selectedBgKept: app.selectedBgImage === oldBg,
+    ownBgKept: app.state.rooms[0].bgImage === oldBg,
+    bgPreviewStillOldBg: el('roomBgPreviewVideo').src === oldBg && !el('roomBgPreviewVideo').classList.contains('hidden'),
+    bgStatusStillVideo: el('roomBgStatus').textContent.indexOf('영상') !== -1,
+    bgRpcCount: bgRpcs.length,
     cardRpcCount: findRpcs('arcana_set_room_card_art').length,
-    bgRpcCount: findRpcs('arcana_set_room_bg_image').length,
-    lobbyStillOldArt: html.indexOf("url('" + SMALL_ART + "')") !== -1,
-    lobbyNoVideo: html.indexOf('<video src="' + bg + '"') === -1,
-    toastNoSyncNote: logs.every(function (t) { return t.indexOf('로비 상담방 카드에도 함께') === -1; }),
-    toastHasBgUpdated: logs.some(function (t) { return t.indexOf('열려 있는 내 상담방 1곳') !== -1; }),
-    checkboxAfter: el('syncRoomBgToCardArt').checked,
+    lobbyShowsArtVideo: html.indexOf('<video src="' + art + '"') !== -1,
+    lobbyNoOldBg: html.indexOf(oldBg) === -1,
+    roomUsesBgOnly: roomUsesBgOnly,
+    roomNoBgNoCardArt: roomNoBgNoCardArt,
+    summarySeparate: summary.indexOf('방 안쪽: 영상 배경') !== -1 && summary.indexOf('로비 카드: 영상') !== -1,
     toasts: logs.slice()
   };
   globalThis.__done = true;
@@ -1307,7 +1326,7 @@ app.setDefaultRoomBg('rose').then(function (res) {
     cardRpcCount: findRpcs('arcana_set_room_card_art').length,
     lobbyKeepsArt: html.indexOf("url('" + SMALL_ART + "')") !== -1,
     lobbyNoVideo: html.indexOf('<video') === -1,
-    checkboxStillOn: el('syncRoomBgToCardArt').checked,
+    bgStatusPreset: el('roomBgStatus').textContent.indexOf('기본') !== -1,
     toastDefault: logs.some(function (t) { return t.indexOf('기본 배경') !== -1 && t.indexOf('로비 카드 그림은 그대로') !== -1; }),
     toasts: logs.slice()
   };
@@ -1317,7 +1336,7 @@ app.setDefaultRoomBg('rose').then(function (res) {
   globalThis.__done = true;
 });
 """,
-    "방 배경 영상을 올린 뒤 새 방을 열면 그 영상 URL 이 새 방 card_art 에도 들어간다": r"""
+    "방 배경 영상을 올린 뒤 새 방을 열면 새 방에는 방 안쪽 배경(bg_image)으로만 들어가고 card_art 에는 들어가지 않는다": r"""
 reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
 app.selectedBgImage = '';
 globalThis.__done = false;
@@ -1338,13 +1357,14 @@ app.handleRoomBgUpload({ target: { files: [mediaFile('room-bg.mp4', 'video/mp4',
     globalThis.__res = {
       uploadOk: ok,
       bgIsVideoUrl: bg.indexOf('card-art/lobby/') !== -1 && bg.indexOf('.mp4') !== -1,
-      cfgArtBeforeSame: cfgArtBefore === bg,
-      defaultCardArtSaved: localStorage.getItem('arcana_counselor_card_art') === bg,
+      defaultCardArtEmpty: cfgArtBefore === '' && localStorage.getItem('arcana_counselor_card_art') === null,
       rpcCount: rpcs.length,
-      payloadCardArtSame: !!(payload && payload.card_art === bg),
+      payloadCardArtEmpty: !!(payload && payload.card_art === ''),
       payloadBgSame: !!(payload && payload.bg_image === bg),
-      newRoomCardArtSame: !!(newRoom && newRoom.cardArt === bg),
-      savedNewCardArtSame: !!(savedNew && savedNew.cardArt === bg),
+      newRoomCardArtEmpty: !!(newRoom && newRoom.cardArt === ''),
+      newRoomBgSame: !!(newRoom && newRoom.bgImage === bg),
+      savedNewCardArtEmpty: !!(savedNew && savedNew.cardArt === ''),
+      savedNewBgSame: !!(savedNew && savedNew.bgImage === bg),
       entered: app._entered === true,
       toasts: logs.slice()
     };
@@ -1431,7 +1451,7 @@ app.refreshRoomsFromCloud(false).then(function () {
   globalThis.__done = true;
 });
 """,
-    "방 배경을 새 영상으로 바꾸면 옛 배경 파일을 서버 확인 뒤 Storage 에서 지운다 (체크 꺼짐)": r"""
+    "방 배경을 새 영상으로 바꾸면 옛 배경 파일만 서버 확인 뒤 Storage 에서 지운다 (로비 카드는 그대로)": r"""
 reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
 localStorage.setItem('arcana_sync_room_bg_to_card_art', '0');
 localStorage.setItem('arcana_counselor_card_art', OLD_ART_URL);
@@ -1468,7 +1488,7 @@ app.handleRoomBgUpload({ target: { files: [mediaFile('new-bg.mp4', 'video/mp4', 
   globalThis.__done = true;
 });
 """,
-    "방 배경을 바꾸면 옛 카드 일러스트도 그 안에서 확인 후 지운다 (체크 켬)": r"""
+    "방 배경을 바꿔도 옛 로비 카드 일러스트는 확인하지도, 지우지도 않는다 (별도 분리)": r"""
 reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
 localStorage.setItem('arcana_counselor_card_art', OLD_ART_URL);
 installDeleteRpc('ok');
@@ -1484,21 +1504,20 @@ app.handleRoomBgUpload({ target: { files: [mediaFile('new-bg.mp4', 'video/mp4', 
   var cardRpcs = findRpcs('arcana_set_room_card_art');
   var bgRpcs = findRpcs('arcana_set_room_bg_image');
   var lastBgIdx = bgRpcs.length ? fake.calls.indexOf(bgRpcs[bgRpcs.length - 1]) : -1;
-  var lastCardIdx = cardRpcs.length ? fake.calls.indexOf(cardRpcs[cardRpcs.length - 1]) : -1;
   var bgPos = delUrls.indexOf(OLD_BG_URL);
-  var artPos = delUrls.indexOf(OLD_ART_URL);
   var bgDelIdx = bgPos >= 0 ? fake.calls.indexOf(delRpcs[bgPos]) : -1;
-  var artDelIdx = artPos >= 0 ? fake.calls.indexOf(delRpcs[artPos]) : -1;
   globalThis.__res = {
     ok: ok,
     delCount: delRpcs.length,
     delOldBg: bgPos !== -1,
-    delOldArt: artPos !== -1,
+    delOldArt: delUrls.indexOf(OLD_ART_URL) !== -1,
     bgDelAfterBgSave: bgDelIdx > lastBgIdx,
-    artDelAfterCardSave: artDelIdx > lastCardIdx,
+    cardRpcCount: cardRpcs.length,
     removePathCount: fakeStorageLog.removes.length,
     removedPaths: fakeStorageLog.removes.map(function (r) { return r.paths.join('|'); }).join(','),
-    newCardArt: app.state.rooms[0].cardArt === bg && app.counselorCardArt === bg && app.state.rooms[0].cardArt !== OLD_ART_URL
+    oldArtKept: app.state.rooms[0].cardArt === OLD_ART_URL && app.counselorCardArt === OLD_ART_URL
+      && localStorage.getItem('arcana_counselor_card_art') === OLD_ART_URL,
+    bgUpdated: app.state.rooms[0].bgImage === bg
   };
   globalThis.__done = true;
 }).catch(function (e) {
@@ -1506,7 +1525,7 @@ app.handleRoomBgUpload({ target: { files: [mediaFile('new-bg.mp4', 'video/mp4', 
   globalThis.__done = true;
 });
 """,
-    "체크 켜짐 + 옛 배경과 옛 카드가 같은 파일이면 삭제 확인을 한 번만 한다": r"""
+    "옛 방 배경과 옛 로비 카드가 같은 파일이어도 방 배경 교체는 방 배경 확인만 한 번 부른다": r"""
 reset(); resetCardArt(); setupCounselorLobby(); installFakeStorage();
 localStorage.setItem('arcana_counselor_card_art', OLD_BG_URL);
 installDeleteRpc('ok');
@@ -1687,6 +1706,46 @@ app.handleRoomBgUpload({ target: { files: [mediaFile('e.mp4', 'video/mp4', 'data
   globalThis.__done = true;
 });
 """,
+    "예전 동기화로 로비 카드와 방 안쪽에 같은 파일이 남은 기본값은 한 번만 정리한다": r"""
+reset(); resetCardArt();
+var same = 'https://bjtbsvzwlaycudlhtmmx.supabase.co/storage/v1/object/public/card-art/lobby/same-old.mp4';
+localStorage.setItem('arcana_counselor_card_art', same);
+localStorage.setItem('arcana_default_bg_image', same);
+localStorage.setItem('arcana_sync_room_bg_to_card_art', '1');
+localStorage.removeItem('arcana_room_decor_split_v1');
+app.migrateLegacyRoomDecorDefaults();
+var afterFirst = {
+  artKept: localStorage.getItem('arcana_counselor_card_art') === same,
+  bgCleared: localStorage.getItem('arcana_default_bg_image') === null,
+  legacyGone: localStorage.getItem('arcana_sync_room_bg_to_card_art') === null,
+  migratedFlag: localStorage.getItem('arcana_room_decor_split_v1') === '1'
+};
+localStorage.setItem('arcana_default_bg_image', same);
+app.migrateLegacyRoomDecorDefaults();
+var afterSecond = {
+  bgKept: localStorage.getItem('arcana_default_bg_image') === same
+};
+globalThis.__res = { afterFirst: afterFirst, afterSecond: afterSecond };
+""",
+    "로그인 화면 상담사 카드에는 얼굴과 닉네임만 보이고 상태 배지(부재중·상담 중·대기중)는 숨긴다": r"""
+reset(); resetCardArt(); setupCounselorLobby();
+var rooms = [
+  { id: 'r1', title: '방1', hostName: '유진', hostId: 'u1', cardArt: SMALL_ART, status: 'away', statusAt: '' },
+  { id: 'r2', title: '방2', hostName: '오딧세이', hostId: 'u2', cardArt: '', status: 'counseling', statusAt: '' },
+  { id: 'r3', title: '방3', hostName: '다른상담사', hostId: 'u3', cardArt: '', status: 'waiting', statusAt: '' }
+];
+app.renderAuthShowcase(rooms, []);
+var html = el('authCounselorGallery').innerHTML;
+globalThis.__res = {
+  noStatusClass: html.indexOf('auth-counselor-status') === -1,
+  noAway: html.indexOf('부재중') === -1,
+  noCounseling: html.indexOf('상담 중') === -1,
+  noWaiting: html.indexOf('대기중') === -1,
+  hasNames: html.indexOf('유진') !== -1 && html.indexOf('오딧세이') !== -1 && html.indexOf('다른상담사') !== -1,
+  hasMedia: html.indexOf(SMALL_ART) !== -1,
+  cards: html.split('auth-counselor-card').length - 1
+};
+""",
 }
 
 
@@ -1790,8 +1849,8 @@ add("상태 배지(● 상담 중 / 대기중)가 그대로 나온다",
     e and e["statusBadgeOn"] is True and e["statusBadgeOff"] is True, e)
 add("내담자 카드에는 직접 입장 버튼 대신 상태 알림 버튼이 놓인다",
     e and e["clientNotifyOnBtn"] is True and e["clientNotifyOffBtn"] is True and e["clientNoDirectEnter"] is True, e)
-add("일러스트가 없는 방은 예전처럼 흰 안개 배경 사진·어두운 글씨 그대로다",
-    e and e["plainFogStill"] is True and e["plainTitleDark"] is True, e)
+add("상담방 안쪽 배경(bg_image)은 로비 카드에 새지 않고, 카드 장식이 없는 방은 기본 밤하늘 배경·어두운 글씨로 그린다",
+    e and e["plainNoBgImage"] is True and e["plainDefaultBg"] is True and e["plainTitleDark"] is True, e)
 add("상태 알림 버튼을 누르면 상담 중/대기 중 안내가 나온다",
     e and "상담 중" in e["toastOn"] and "대기 중" in e["toastOff"], e)
 
@@ -1986,13 +2045,16 @@ add("상담방 안 배경이 정지·움직이는 그림이면 기존 background
     and b3["staticSurfaceHasUrl"] is True and b3["presetBg"] is True
     and b3["evilTreatedAsNoBg"] is True, b3)
 
-b4 = res["서버에서 받은 영상 bg_image Storage URL 은 로비 카드·방 배경에 반영되고 위험한 값은 버린다"]
+b4 = res["서버에서 받은 bg_image Storage URL 은 상담방 안쪽 배경에만 반영되고 로비·로그인 카드에는 새지 않는다"]
 add("normalizeRoomRow 가 영상 Storage URL·예전 그림 data URL 은 받고 위험하거나 너무 긴 bg_image 는 버린다",
     b4 and b4["videoOk"] is True and b4["legacyOk"] is True and b4["quoteDropped"] is True
     and b4["evilDropped"] is True and b4["tooLongDropped"] is True, b4)
-add("로비 카드도 상담사 일러스트가 없으면 영상 배경을 <video> 로 반복 재생한다",
-    b4 and b4["lobbyVideoTag"] is True and b4["lobbyVideoLayer"] is True and b4["lobbyVeil"] is True
-    and b4["lobbyLegacyBg"] is True and b4["evilNotInHtml"] is True, b4)
+add("서버의 bg_image 는 로비 카드·로그인 갤러리에 새지 않고, 카드 일러스트가 있는 방만 card-art-card 로 그린다",
+    b4 and b4["lobbyNoBgVideo"] is True and b4["lobbyNoBgUrl"] is True and b4["lobbyNoLegacyBg"] is True
+    and b4["lobbyArtCards"] == 1 and b4["lobbyCardArtShown"] is True
+    and b4["showcaseBgExcluded"] is True and b4["evilNotInHtml"] is True, b4)
+add("상담방 안쪽 배경은 bg_image 만 쓰고 card_art 는 방 안으로 새지 않는다",
+    b4 and b4["roomUsesBgOnly"] is True and b4["cardArtNotLeaking"] is True, b4)
 
 b5 = res["상담방 배경 50MB 초과는 올리지 않고, 내담자·남의 방은 바꾸지 못한다"]
 add("상담방 배경도 50MB 를 넘으면 올리지 않고 50MB 안내를 띄운다",
@@ -2018,8 +2080,8 @@ add("상담사·관리자 전용 방 꾸미기(#counselorSettingsBody) 안에 �
     body_start > 0 and sec_start > body_start and sec_start < creator_start and 'id="counselorSettingsBody"' in html)
 sec_end = html.find('id="counselorRoomCreator"', sec_start)
 sec_html = html[sec_start:sec_end] if sec_start > 0 else ''
-add("구역 제목이 '🖼️ 상담사 카드 일러스트·영상 (로비 상담방 카드)'다",
-    "🖼️ 상담사 카드 일러스트·영상 (로비 상담방 카드)" in sec_html)
+add("카드 구역 제목이 '🖼️ 로비·로그인 상담방 카드 꾸미기'이고 상담방 안쪽 배경과 따로 저장된다고 안내한다",
+    "🖼️ 로비·로그인 상담방 카드 꾸미기" in sec_html and "상담방 안쪽 배경과는 따로 저장되고 서로 바뀌지 않아요" in sec_html)
 add("사진·일러스트·영상 파일 올리기 입력이 있고 app.handleCardArtUpload 를 부른다",
     'id="cardArtFileInput"' in sec_html and 'type="file"' in sec_html
     and 'accept="image/*,video/*,.gif,.webp,.avif,.bmp,.svg,.heic,.heif,.mp4,.webm,.mov,.m4v"' in sec_html
@@ -2079,9 +2141,10 @@ add("로비 카드·미리보기에서 가로 블러 박스를 없애고 가운�
     and "text-shadow: 0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75)" in html
     and "title.style.textShadow = art ? '0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75)'" in html
     and "leader.style.textShadow = art ? '0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75)'" in html)
-add("일러스트가 없는 방은 예전 bgImage/bgStyle 그대로 그린다",
-    "linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88))" in html
-    and ": 'background: ' + room.bgStyle + ';'" in html)
+add("로비 카드에서 bgImage·bgStyle 을 쓰던 예전 흰 안개 배경 경로가 없어지고 기본 밤하늘 배경으로 그린다",
+    "linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.88))" not in html
+    and ": 'background: ' + room.bgStyle + ';'" not in html
+    and "background: ' + DARK_ROOM_BG_PRESETS.opal + ';'" in html)
 add("내담자 호출을 막는 권한 점검이 업로드·지우기·저장·방 반영 함수에 있다",
     all("isClientUser()" in html[html.find(sig):html.find(sig) + 500]
         for sig in ["async handleCardArtUpload(e) {", "async clearCardArt() {",
@@ -2156,7 +2219,7 @@ add("arcana_set_room_bg_image 는 주인 열쇠·관리자만 허용하고 2,500
     and 'public.arcana_hash_key(p_owner_key)' in mig9 and 'public.arcana_is_admin()' in mig9)
 
 bg_input_pos = html.find('id="roomBgPreviewBox"')
-bg_sec_start = html.rfind('<p class="text-xs font-bold text-[#2D2430] mb-1">상담방 배경</p>', 0, bg_input_pos)
+bg_sec_start = html.rfind('<p class="text-xs font-bold text-[#2D2430] mb-1 keep-all break-words">🏠 상담방 안쪽 배경 꾸미기</p>', 0, bg_input_pos)
 bg_sec_end = html.find('id="cardArtSection"', bg_input_pos)
 bg_sec_html = html[bg_sec_start:bg_sec_end] if bg_sec_start > 0 and bg_sec_end > bg_sec_start else ''
 add("상담방 배경 입력이 50MB 이하 이미지·움직이는 그림·영상을 받고 app.handleRoomBgUpload 를 부른다",
@@ -2186,33 +2249,32 @@ add("applyRoomViewBackground 가 영상이면 roomBgVideoLayer 를 보여 주고
     and "video.src = bg" in html and "center/cover no-repeat" in html
     and "this.applyRoomViewBackground(room);" in html)
 
-# ── 방 꾸미기 영상 · 로비 상담방 카드 동기화 ─────────────────────────────
-c1 = res["방 배경 영상을 올리면 기본 체크(ON)로 로비 상담방 카드(card_art)·미리보기도 같은 영상으로 함께 바뀐다"]
-add("방 배경 체크박스는 기본 ON이고 업로드하면 card_art 에도 같은 영상 URL 을 저장한다",
-    c1 and c1["ok"] is True and c1["checkboxDefault"] is True and c1["prefDefault"] is True
-    and c1["bgIsStorageUrl"] is True and c1["artSameAsBg"] is True
-    and c1["ownBgSame"] is True and c1["ownArtSame"] is True, c1)
-add("로비 카드 동기화는 본인 방에만 arcana_set_room_card_art 를 부르고 남의 방은 그대로 둔다",
-    c1 and c1["cardRpcCount"] == 1 and c1["cardRpcRoom"] == "room-mine"
-    and c1["cardRpcArtSame"] is True and c1["cardRpcKey"] == "owner-key-mine-0123456789"
-    and c1["bgRpcCount"] == 1 and c1["otherBgEmpty"] is True and c1["otherArtEmpty"] is True, c1)
-add("로비 카드와 상단 카드 미리보기·방 배경 미리보기가 즉시 같은 영상으로 바뀐다",
-    c1 and c1["lobbyHasVideo"] is True and c1["lobbyHasArtCard"] is True and c1["lobbyOldArtGone"] is True
-    and c1["previewVideoShown"] is True and c1["previewStatusHasVideo"] is True
-    and c1["bgPreviewVideoShown"] is True and c1["summaryHasVideo"] is True
-    and c1["toastCombined"] is True, c1)
-add("바뀐 방 배경·카드 값이 로컬 상태에도 함께 저장된다",
-    c1 and c1["savedMineArtSame"] is True and c1["savedMineBgSame"] is True, c1)
+# ── 방 꾸미기: 로비 상담방 카드 · 상담방 안쪽 배경 별도 분리 ─────────────
+c1 = res["상담방 안쪽 배경 영상을 올려도 로비·로그인 상담방 카드(card_art)는 그대로다"]
+add("상담방 안쪽 배경을 올리면 내 방 bg_image 만 바뀌고 card_art·로비 카드 그림은 그대로다",
+    c1 and c1["ok"] is True and c1["bgIsStorageUrl"] is True and c1["artKept"] is True
+    and c1["ownBgSame"] is True and c1["ownArtKept"] is True
+    and c1["otherBgEmpty"] is True and c1["otherArtEmpty"] is True
+    and c1["bgRpcCount"] == 1 and c1["bgRpcRoom"] == "room-mine" and c1["cardRpcCount"] == 0, c1)
+add("방 배경 업로드는 card_art 서버 함수를 부르지 않고 로비 카드·카드 미리보기를 바꾸지 않는다",
+    c1 and c1["lobbyStillOldArt"] is True and c1["lobbyNoVideo"] is True
+    and c1["cardPreviewStillArt"] is True and c1["cardStatusStillIllust"] is True
+    and c1["toastCombined"] is False and c1["toastBgOnly"] is True, c1)
+add("방 배경 미리보기·상태·설정 요약은 방 안쪽(영상)과 로비 카드(일러스트)를 따로 보여 준다",
+    c1 and c1["bgPreviewVideoShown"] is True and c1["bgStatusHasVideo"] is True
+    and c1["summarySeparate"] is True
+    and c1["savedMineArtKept"] is True and c1["savedMineBgSame"] is True, c1)
 
-c2 = res["체크를 끄면 방 배경만 바뀌고 로비 상담방 카드 그림은 그대로 둔다"]
-add("체크를 끄면 방 배경만 바꾸고 card_art·로비 카드 그림은 건드리지 않는다",
-    c2 and c2["ok"] is True and c2["prefOff"] == "0" and c2["bgUpdated"] is True
-    and c2["artKept"] is True and c2["ownBgSame"] is True and c2["ownArtKept"] is True
-    and c2["otherArtEmpty"] is True and c2["cardRpcCount"] == 0 and c2["bgRpcCount"] == 1, c2)
-add("체크가 꺼진 업로드는 로비 카드를 바꾸지 않고 안내 문구에도 동기화가 빠진다",
-    c2 and c2["lobbyStillOldArt"] is True and c2["lobbyNoVideo"] is True
-    and c2["toastNoSyncNote"] is True and c2["toastHasBgUpdated"] is True
-    and c2["checkboxAfter"] is False, c2)
+c2 = res["로비·로그인 상담방 카드에 영상을 올려도 상담방 안쪽 배경(bg_image)은 그대로이고 방 안에 새지 않는다"]
+add("로비 카드에 영상을 올리면 card_art 만 바뀌고 방 안쪽 bg_image·기본 배경은 그대로다",
+    c2 and c2["ok"] is True and c2["artIsStorageUrl"] is True and c2["bgKept"] is True
+    and c2["selectedBgKept"] is True and c2["ownBgKept"] is True
+    and c2["bgPreviewStillOldBg"] is True and c2["bgStatusStillVideo"] is True
+    and c2["bgRpcCount"] == 0 and c2["cardRpcCount"] == 1, c2)
+add("로비 카드에는 카드 영상이 보이고 방 안쪽 배경은 로비 카드로 바뀌지 않는다",
+    c2 and c2["lobbyShowsArtVideo"] is True and c2["lobbyNoOldBg"] is True
+    and c2["roomUsesBgOnly"] is True and c2["roomNoBgNoCardArt"] is True
+    and c2["summarySeparate"] is True, c2)
 
 c3 = res["방 배경을 기본 프리셋으로 되돌리면 bg_image 만 비우고 로비 상담방 카드 그림은 유지한다"]
 add("프리셋으로 되돌리면 본인 방 bg_image 만 빈 값으로 되돌리고 서버에도 빈 값을 보낸다",
@@ -2223,14 +2285,14 @@ add("프리셋으로 되돌리면 본인 방 bg_image 만 빈 값으로 되돌�
 add("프리셋으로 되돌려도 로비 상담방 카드 그림(card_art)은 지워지지 않는다",
     c3 and c3["artKept"] is True and c3["ownArtKept"] is True and c3["savedOwnArtKept"] is True
     and c3["cardRpcCount"] == 0 and c3["lobbyKeepsArt"] is True and c3["lobbyNoVideo"] is True
-    and c3["checkboxStillOn"] is True and c3["toastDefault"] is True, c3)
+    and c3["bgStatusPreset"] is True and c3["toastDefault"] is True, c3)
 
-c4 = res["방 배경 영상을 올린 뒤 새 방을 열면 그 영상 URL 이 새 방 card_art 에도 들어간다"]
-add("방 배경으로 올린 영상 URL 이 기본 카드 일러스트로 저장되어 새 방 card_art 로 들어간다",
-    c4 and c4["uploadOk"] is True and c4["bgIsVideoUrl"] is True and c4["cfgArtBeforeSame"] is True
-    and c4["defaultCardArtSaved"] is True and c4["rpcCount"] == 1
-    and c4["payloadCardArtSame"] is True and c4["payloadBgSame"] is True
-    and c4["newRoomCardArtSame"] is True and c4["savedNewCardArtSame"] is True and c4["entered"] is True, c4)
+c4 = res["방 배경 영상을 올린 뒤 새 방을 열면 새 방에는 방 안쪽 배경(bg_image)으로만 들어가고 card_art 에는 들어가지 않는다"]
+add("방 배경으로 올린 영상 URL 은 새 방 bg_image 로만 들어가고 새 방 card_art 는 비어 있다",
+    c4 and c4["uploadOk"] is True and c4["bgIsVideoUrl"] is True and c4["defaultCardArtEmpty"] is True
+    and c4["rpcCount"] == 1 and c4["payloadCardArtEmpty"] is True and c4["payloadBgSame"] is True
+    and c4["newRoomCardArtEmpty"] is True and c4["newRoomBgSame"] is True
+    and c4["savedNewCardArtEmpty"] is True and c4["savedNewBgSame"] is True and c4["entered"] is True, c4)
 
 c5 = res["현재 방 4초 조회가 서버의 bg_image·card_art 를 반영하고 방금 이 기기에서 바꾼 값은 덮어쓰지 않는다"]
 add("현재 방 조회가 card_art 칸도 골라 와 서버의 bg_image·card_art 를 방과 로컬에 반영한다",
@@ -2247,22 +2309,46 @@ add("refreshRoomsFromCloud 가 서버의 bg_image·card_art 를 그대로 쓰고
     and c6["cardArtCalls"] == 0 and c6["bgCalls"] == 0 and c6["savedHasBoth"] is True
     and c6["lobbyHasVideo"] is True, c6)
 
-# ── 정적 점검 (체크박스·동기화·오버플로우) ──────────────────────────────────
-sync_pos = bg_sec_html.find('id="syncRoomBgToCardArt"')
-add("상담방 배경 칸에 로비 상담방 카드에도 함께 적용 체크박스(기본 체크 ON)가 있다",
-    sync_pos > 0 and 'type="checkbox"' in bg_sec_html[sync_pos - 200:sync_pos + 200]
-    and 'checked' in bg_sec_html[sync_pos - 200:sync_pos + 200]
-    and 'onchange="app.saveRoomBgSyncPreference()"' in bg_sec_html
-    and '로비 상담방 카드에도 함께 적용' in bg_sec_html)
-add("handleRoomBgUpload 가 체크(기본 ON)일 때 같은 값으로 setCounselorCardArt 를 불러 card_art 도 바꾼다",
-    "this.shouldSyncRoomBgToCardArt()" in fn_body and "isSafeCardArt(bg)" in fn_body
-    and "await this.setCounselorCardArt(bg, 'bg-sync');" in fn_body
-    and "로비 상담방 카드에도 함께 적용했어요" in fn_body)
-add("체크 설정 값은 localStorage 에 저장되고 기본값은 ON(키가 없거나 '0'이 아님)이다",
-    "const ROOM_BG_SYNC_TO_CARD_KEY = 'arcana_sync_room_bg_to_card_art'" in html
-    and "localStorage.getItem(ROOM_BG_SYNC_TO_CARD_KEY) !== '0'" in html
-    and "localStorage.setItem(ROOM_BG_SYNC_TO_CARD_KEY" in html
-    and "syncBox.checked = cfg.syncRoomBgToCardArt" in html)
+# ── 정적 점검 (별도 분리·오버플로우) ────────────────────────────────────────
+lobby_start = html.find("renderLobby() {")
+lobby_body = html[lobby_start:html.find("playLobbyCardVideos() {", lobby_start)] if lobby_start > 0 else ''
+showcase_start = html.find("loginShowcaseCounselors(rooms, createdById) {")
+showcase_body = html[showcase_start:html.find("renderAuthShowcase(rooms, rawRows) {", showcase_start)] if showcase_start > 0 else ''
+add("'로비 상담방 카드에도 함께 적용' 체크박스와 동기화 함수가 없어졌다",
+    'id="syncRoomBgToCardArt"' not in html and 'saveRoomBgSyncPreference' not in html
+    and 'shouldSyncRoomBgToCardArt' not in html and '로비 상담방 카드에도 함께 적용' not in bg_sec_html)
+add("방 꾸미기 안에 '🏠 상담방 안쪽 배경 꾸미기'와 '🖼️ 로비·로그인 상담방 카드 꾸미기' 두 칸이 제목으로 나뉜다",
+    '🏠 상담방 안쪽 배경 꾸미기' in bg_sec_html and '🖼️ 로비·로그인 상담방 카드 꾸미기' in sec_html
+    and 'id="roomBgSection"' in html and '안쪽 배경' in bg_sec_html and '상담방 카드(바깥)' in sec_html)
+add("상담방 안쪽 배경 칸에 파일 올리기·미리보기·기본으로 되돌리기(지우기) 버튼과 상태 문구가 있다",
+    'id="roomBgFileInput"' in bg_sec_html and 'id="roomBgPreviewBox"' in bg_sec_html
+    and 'id="roomBgClearBtn"' in bg_sec_html and 'onclick="app.clearRoomBg()"' in bg_sec_html
+    and 'id="roomBgStatus"' in bg_sec_html and '기본으로 되돌리기(지우기)' in bg_sec_html
+    and 'async clearRoomBg()' in html
+    and "await this.setDefaultRoomBg(preset)" in html[html.find("async clearRoomBg()"):html.find("async clearRoomBg()") + 1200])
+add("handleRoomBgUpload 는 방 안쪽 배경만 바꾸고 setCounselorCardArt 로 로비 카드를 바꾸지 않는다",
+    "shouldSyncRoomBgToCardArt" not in fn_body and "setCounselorCardArt" not in fn_body
+    and "await this.applyBgImageToOpenRooms(bg);" in fn_body
+    and "로비 상담방 카드는 그대로예요" in fn_body and "함께 적용했어요" not in fn_body)
+sc_pre_start = html.find("async setCounselorCardArt(art, mode) {")
+sc_pre_body = html[sc_pre_start:html.find("// 방 하나가 지금 로그인한 사용자", sc_pre_start)] if sc_pre_start > 0 else ''
+add("로비 카드 영상 올리기(handleCardArtUpload·setCounselorCardArt)는 방 안쪽 배경을 바꾸지 않는다",
+    sc_pre_start > 0 and "applyBgImageToOpenRooms" not in sc_pre_body and "arcana_set_room_bg_image" not in sc_pre_body
+    and "arcana_default_bg_image" not in sc_pre_body)
+add("예전 동기화 값은 한 번 정리하고, 같은 파일이 양쪽 기본값에 남았으면 방 안쪽 기본 배경만 비운다",
+    "const LEGACY_ROOM_BG_SYNC_KEY = 'arcana_sync_room_bg_to_card_art'" in html
+    and "const ROOM_DECOR_SPLIT_MIGRATED_KEY = 'arcana_room_decor_split_v1'" in html
+    and "migrateLegacyRoomDecorDefaults() {" in html
+    and "if (bg && art && bg === art)" in html
+    and "localStorage.removeItem('arcana_default_bg_image')" in html
+    and "this.migrateLegacyRoomDecorDefaults();" in html)
+add("renderLobby 로비 카드에는 card_art 만 쓰고 방 안쪽 배경(bgImage·bgStyle)은 싣지 않는다",
+    lobby_start > 0 and "room.bgImage" not in lobby_body and "room.bgStyle" not in lobby_body
+    and "isSafeBgImage(room.bgImage)" not in lobby_body
+    and "background: ' + DARK_ROOM_BG_PRESETS.opal + ';" in lobby_body)
+add("loginShowcaseCounselors 로그인 화면 갤러리에도 card_art 만 쓰고 bg_image 는 섞지 않는다",
+    showcase_start > 0 and "return isSafeCardArt(room.cardArt) ? room.cardArt : '';" in showcase_body
+    and "isSafeBgImage(room.bgImage)" not in showcase_body)
 sdb_start = html.find("async setDefaultRoomBg(preset)")
 sdb_body = html[sdb_start:html.find("applyCounselorSettings() {", sdb_start)] if sdb_start > 0 else ''
 add("setDefaultRoomBg 는 bg_image 만 되돌리고 setCounselorCardArt·clearCardArt 로 card_art 를 지우지 않는다",
@@ -2290,25 +2376,25 @@ add("좁은 모바일 화면에서도 방 꾸미기 글자·미리보기·입력
     and 'keep-all break-words' in sec_html)
 
 # ── 이전 파일 자동 삭제 (2026-12-19) ──────────────────────────────────────
-d1 = res["방 배경을 새 영상으로 바꾸면 옛 배경 파일을 서버 확인 뒤 Storage 에서 지운다 (체크 꺼짐)"]
-add("방 배경 교체(체크 꺼짐) 시 옛 배경 URL 을 RPC 로 확인한 뒤 Storage API 로 지운다",
+d1 = res["방 배경을 새 영상으로 바꾸면 옛 배경 파일만 서버 확인 뒤 Storage 에서 지운다 (로비 카드는 그대로)"]
+add("방 배경 교체 시 옛 배경 URL 을 RPC 로 확인한 뒤 Storage API 로 지운다",
     d1 and d1["ok"] is True and d1["newBgIsStorageUrl"] is True
     and d1["delCount"] == 1 and d1["delUrlOldBg"] is True and d1["delUrlOldArt"] is False
     and d1["delAfterSave"] is True and d1["removes"] == 1
     and d1["removeBucket"] == "card-art" and d1["removePath"] == "lobby/old-bg-001.mp4", d1)
-add("방 배경 교체 시 옛 카드 일러스트(체크 꺼짐)와 남의 방 배경은 건드리지 않는다",
+add("방 배경 교체 시 옛 카드 일러스트와 남의 방 배경은 건드리지 않는다",
     d1 and d1["artKept"] is True and d1["bgUpdated"] is True and d1["otherBgUntouched"] is True, d1)
 
-d2 = res["방 배경을 바꾸면 옛 카드 일러스트도 그 안에서 확인 후 지운다 (체크 켬)"]
-add("방 배경 교체(체크 켬) 시 옛 배경·옛 카드 일러스트를 각각 저장 뒤 확인해 지운다",
-    d2 and d2["ok"] is True and d2["delCount"] == 2 and d2["delOldBg"] is True
-    and d2["delOldArt"] is True and d2["bgDelAfterBgSave"] is True
-    and d2["artDelAfterCardSave"] is True and d2["removePathCount"] == 2
-    and "lobby/old-bg-001.mp4" in d2["removedPaths"] and "lobby/old-art-002.png" in d2["removedPaths"]
-    and d2["newCardArt"] is True, d2)
+d2 = res["방 배경을 바꿔도 옛 로비 카드 일러스트는 확인하지도, 지우지도 않는다 (별도 분리)"]
+add("방 배경 교체 시 옛 방 배경만 확인해 지우고, 옛 카드 일러스트는 그대로 두며 card_art RPC·삭제 확인이 없다",
+    d2 and d2["ok"] is True and d2["delCount"] == 1 and d2["delOldBg"] is True
+    and d2["delOldArt"] is False and d2["bgDelAfterBgSave"] is True
+    and d2["cardRpcCount"] == 0 and d2["removePathCount"] == 1
+    and "lobby/old-bg-001.mp4" in d2["removedPaths"]
+    and d2["oldArtKept"] is True and d2["bgUpdated"] is True, d2)
 
-d3 = res["체크 켜짐 + 옛 배경과 옛 카드가 같은 파일이면 삭제 확인을 한 번만 한다"]
-add("옛 배경과 옛 카드가 같은 파일이면 삭제 확인·Storage 삭제를 한 번만 한다",
+d3 = res["옛 방 배경과 옛 로비 카드가 같은 파일이어도 방 배경 교체는 방 배경 확인만 한 번 부른다"]
+add("옛 방 배경과 옛 카드가 같은 파일이면 방 배경 확인·Storage 삭제를 한 번만 한다(실서버는 카드가 쓰는 중이면 in_use 로 거절)",
     d3 and d3["ok"] is True and d3["delCount"] == 1 and d3["delUrlOld"] is True
     and d3["removes"] == 1 and d3["removePath"] == "lobby/old-bg-001.mp4", d3)
 
@@ -2376,11 +2462,32 @@ add("setDefaultRoomBg·handleRoomBgUpload·setCounselorCardArt 가 바꾸기 전
     "const prevBg = this.selectedBgImage;" in sdb_body
     and "await deleteUnusedStorageMedia(prevBg);" in sdb_body
     and "const prevBg = this.selectedBgImage;" in fn_body
-    and "const prevArt = this.counselorCardArt;" in fn_body
+    and "const prevArt = this.counselorCardArt;" not in fn_body
     and "await deleteUnusedStorageMedia(prevBg);" in fn_body
     and "const prevArt = this.counselorCardArt;" in sc_body
     and "if (prevArt && prevArt !== value) {" in sc_body
     and "await deleteUnusedStorageMedia(prevArt);" in sc_body)
+
+
+# ── 예전 동기화 기본값 1회 정리 ───────────────────────────────────────────
+m1 = res["예전 동기화로 로비 카드와 방 안쪽에 같은 파일이 남은 기본값은 한 번만 정리한다"]
+add("예전처럼 양쪽 기본값이 같은 파일이면 방 안쪽 기본 배경만 지우고 로비 카드는 남기며, 다음부터는 건드리지 않는다",
+    m1 and m1["afterFirst"]["artKept"] is True and m1["afterFirst"]["bgCleared"] is True
+    and m1["afterFirst"]["legacyGone"] is True and m1["afterFirst"]["migratedFlag"] is True
+    and m1["afterSecond"]["bgKept"] is True, m1)
+
+
+# ── 로그인 화면 상담사 카드 상태 숨김 ──────────────────────────────────────
+q1 = res["로그인 화면 상담사 카드에는 얼굴과 닉네임만 보이고 상태 배지(부재중·상담 중·대기중)는 숨긴다"]
+add("로그인 화면 상담사 카드에 상태 배지(부재중·상담 중·대기중) 없이 얼굴·영상과 닉네임만 그린다",
+    q1 and q1["noStatusClass"] is True and q1["noAway"] is True and q1["noCounseling"] is True
+    and q1["noWaiting"] is True and q1["hasNames"] is True and q1["hasMedia"] is True
+    and q1["cards"] == 3, q1)
+add("로그인 화면 갤러리 코드에서 상태 배지 span·statusMeta·상태 CSS 를 없앴다",
+    "auth-counselor-status" not in html and "const statusMeta = {" not in html
+    and "auth-counselor-name" in html and "meta.text" not in showcase_body)
+add("로비 상담방 카드의 상태 배지(● 상담 중 · 대기중 · ○ 부재중)는 그대로 남아 있다",
+    "● 상담 중" in html and "○ 부재중" in html and "대기중" in html)
 
 fails = 0
 for name, ok, *rest in checks:
