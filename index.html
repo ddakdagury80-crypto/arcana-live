@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261220060304" />
+  <meta name="arcana-build" content="20261220061329" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -660,26 +660,40 @@
       text-shadow: 0 0 16px rgba(216, 180, 106, 0.35);
     }
 
-    /* 로그인 화면 상단: 활동 중인 상담사 얼굴 갤러리 */
+    /* 로그인 화면 상단: 활동 중인 상담사 얼굴 갤러리
+       카드 크기는 한 단계 줄이고, 카드 사이 간격과 좌우 여백은 넉넉하게 둔다.
+       (1장·홀수는 가운데 정렬) */
     #authScreen .auth-counselor-gallery {
+      --auth-card-w: clamp(100px, 33vw, 132px);
+      --auth-card-gap: clamp(14px, 5.4vw, 26px);
+      --auth-single-w: clamp(132px, 42vw, 168px);
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(2, minmax(0, var(--auth-card-w)));
+      justify-content: center;
+      gap: var(--auth-card-gap);
+      padding: 2px 0 4px;
     }
 
     #authScreen .auth-counselor-gallery.is-single {
-      grid-template-columns: minmax(0, 220px);
+      grid-template-columns: minmax(0, var(--auth-single-w));
       justify-content: center;
+    }
+
+    /* 상담사가 3명 이상 홀수일 때 마지막 카드는 가운데로 모은다. */
+    #authScreen .auth-counselor-gallery:not(.is-single) > .auth-counselor-card:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+      justify-self: center;
+      width: var(--auth-card-w);
     }
 
     #authScreen .auth-counselor-card {
       position: relative;
       overflow: hidden;
       aspect-ratio: 3 / 4;
-      border-radius: 18px;
+      border-radius: 16px;
       border: 1px solid rgba(216, 180, 106, 0.5);
       background: radial-gradient(circle at 50% 30%, #2c2958 0%, #11132d 75%);
-      box-shadow: 0 10px 24px rgba(2, 3, 14, 0.5), inset 0 1px 0 rgba(231, 199, 122, 0.18);
+      box-shadow: 0 8px 20px rgba(2, 3, 14, 0.5), inset 0 1px 0 rgba(231, 199, 122, 0.18);
     }
 
     /* 상담사 얼굴(이미지·영상)이 카드를 꽉 채운다. 가로 그림·영상은 인물이 있는 오른쪽을 크게 잡는다. */
@@ -709,8 +723,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      padding: 18px 6px 7px;
+      gap: 4px;
+      padding: 16px 5px 6px;
       background: linear-gradient(180deg, rgba(7, 8, 22, 0) 0%, rgba(7, 8, 22, 0.6) 52%, rgba(7, 8, 22, 0.9) 100%);
       line-height: 1.2;
       white-space: nowrap;
@@ -720,7 +734,7 @@
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 800;
       color: #fff7e6;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.6);
@@ -728,7 +742,7 @@
 
     #authScreen .auth-counselor-status {
       flex: 0 0 auto;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       letter-spacing: -0.01em;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
@@ -892,10 +906,10 @@
       #authScreen header span.rose-gold-btn { width: 26px; height: 26px; font-size: 11px; }
       #authScreen header button.soft-pill-btn,
       #authScreen header button.rose-gold-btn { padding-left: 8px; padding-right: 8px; font-size: 11px; }
-      #authScreen .auth-counselor-gallery { gap: 6px; }
-      #authScreen .auth-counselor-card { border-radius: 16px; }
-      #authScreen .auth-counselor-name { font-size: 11.5px; }
-      #authScreen .auth-counselor-status { font-size: 9.5px; }
+      #authScreen .auth-counselor-card { border-radius: 14px; }
+      #authScreen .auth-counselor-info { padding: 15px 4px 5px; gap: 3px; }
+      #authScreen .auth-counselor-name { font-size: 11px; }
+      #authScreen .auth-counselor-status { font-size: 9px; }
       #authScreen .auth-reassure-top { font-size: 11px; padding: 6px 8px; gap: 4px; }
     }
 
@@ -1224,7 +1238,7 @@
       </header>
 
       <!-- 로그인 화면 상단: 활동 중인 상담사 얼굴 갤러리 (실제 DB rooms 에서 불러와 JS 가 그린다) -->
-      <div id="authShowcaseCard" class="opal-glass rounded-3xl p-3 sm:p-4 mb-4">
+      <div id="authShowcaseCard" class="opal-glass rounded-3xl p-4 sm:p-5 mb-4">
         <div id="authCounselorGallery" class="auth-counselor-gallery is-single" role="group" aria-label="활동 중인 상담사">
           <div class="auth-counselor-card is-empty" aria-hidden="true">
             <img src="assets/card-back-a.jpg" alt="" />
@@ -5344,7 +5358,7 @@
           }
         }
         const counselors = this.loginShowcaseCounselors(rooms, createdById);
-        el.classList.toggle('is-single', counselors.length === 1);
+        el.classList.toggle('is-single', counselors.length <= 1);
         if (counselors.length === 0) {
           el.innerHTML =
             '<div class="auth-counselor-card is-empty" aria-hidden="true">' +
