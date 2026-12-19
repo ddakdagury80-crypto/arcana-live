@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FDFBF7" />
-  <meta name="arcana-build" content="20261219094751" />
+  <meta name="arcana-build" content="20261219095246" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -3817,68 +3817,88 @@
         document.getElementById('roomView').classList.add('hidden');
         document.getElementById('lobbyView').classList.remove('hidden');
         this.renderLobby();
-        this.refreshRoomsFromCloud(false);
+        // 서버에서 방 목록을 받아 온 뒤, 로그아웃 때 '부재중'으로 남긴 내 방을 다시 깨운다.
+        try {
+          const refreshed = this.refreshRoomsFromCloud(false);
+          if (refreshed && typeof refreshed.then === 'function') {
+            refreshed.then(() => this.restoreAwayRoomsOnLogin(user)).catch(() => this.restoreAwayRoomsOnLogin(user));
+          } else {
+            this.restoreAwayRoomsOnLogin(user);
+          }
+        } catch (err) {
+          this.restoreAwayRoomsOnLogin(user);
+        }
         this.subscribeRoomsRealtime();
         this.toast(user.name + '님, 환영합니다.');
       },
 
+      // 상담사·관리자(체험 모드 제외)가 로그인해 있을 때, 로그아웃 때문에 '부재중(away)'이 된
+      // 본인 방을 '대기중'으로 되돌린다. (부른 내담자가 남아 있으면 '상담 중')
+      async restoreAwayRoomsOnLogin(user) {
+        if (!user || user.demo || (user.role !== 'counselor' && user.role !== 'admin')) return;
+        const ownAwayRooms = (this.state.rooms || []).filter(r =>
+          r && r.status === 'away' &&
+          ((r.hostId && r.hostId === user.id) || (r.hostName && r.hostName === user.name))
+        );
+        if (ownAwayRooms.length === 0) return;
+        try { await this.loadSpeakerQueue(); } catch (err) {}
+        for (const room of ownAwayRooms) {
+          if (!room || !room.id) continue;
+          await this.setRoomStatus(room.id, this.roomHasCalledClient(room.id) ? 'counseling' : 'waiting');
+        }
+      },
+
+      // 로그아웃할 때 본인 상담방은 절대 지우지 않고 '부재중(away)'으로만 바꿔 둔다.
+      // 방 삭제는 상담방 안 '방 종료(유지 안 함)' 또는 대표 관리자 콘솔 '방 닫기'에서만 일어난다.
       async cleanupCounselorRoomsOnLeave(user) {
         // 체험 모드 계정은 서버 방을 건드리지 않는다.
         if (!user || user.demo || (user.role !== 'counselor' && user.role !== 'admin')) return;
-        const removableRooms = (this.state.rooms || []).filter(r =>
-          (r.hostId && r.hostId === user.id) || (r.hostName && r.hostName === user.name)
+        const ownRooms = (this.state.rooms || []).filter(r =>
+          r && r.id && ((r.hostId && r.hostId === user.id) || (r.hostName && r.hostName === user.name))
         );
-        if (removableRooms.length === 0) return;
-
-        const removableIds = new Set(removableRooms.map(r => r.id));
-        this.state.rooms = (this.state.rooms || []).filter(r => !removableIds.has(r.id));
-        removableIds.forEach(id => {
-          if (this.state.chats && this.state.chats[id]) {
-            delete this.state.chats[id];
-          }
-          localStorage.removeItem(CHAT_SYNC_PREFIX + id);
-          localStorage.removeItem(TABLE_CAST_PREFIX + id);
-        });
-        this.save();
-
-        if (supabaseClient) {
-          for (const id of removableIds) {
-            const res = await this.closeRoomInCloud(id);
-            if (res.ok) forgetRoomOwnerKey(id);
-          }
+        if (ownRooms.length === 0) return;
+        for (const room of ownRooms) {
+          await this.setRoomStatus(room.id, 'away');
         }
       },
 
       async logout() {
         const leavingUser = this.getCurrentUser();
-        if (this.currentRoomId && leavingUser) {
-          await this.pushChatMessage({
-            sender: '시스템',
-            senderRole: 'system',
-            msgType: 'notice',
-            text: leavingUser.name + '님이 퇴장하셨습니다.',
-            time: this.formatNowTime()
-          }, true);
+        this._loggingOut = true;
+        try {
+          if (this.currentRoomId && leavingUser) {
+            await this.pushChatMessage({
+              sender: '시스템',
+              senderRole: 'system',
+              msgType: 'notice',
+              text: leavingUser.name + '님이 퇴장하셨습니다.',
+              time: this.formatNowTime()
+            }, true);
+          }
+          // 방에서 돌던 '상담 중' 60초 핑이 로그아웃 뒤 '부재중'을 덮어쓰지 않게 멈춘다.
+          this.stopRoomStatusPing();
+          await this.cleanupCounselorRoomsOnLeave(leavingUser);
+          if (supabaseClient && supabaseClient.auth) {
+            try {
+              await supabaseClient.auth.signOut();
+            } catch (err) {}
+            rememberArcanaSession(null);
+            // 로그아웃해도 이 기기는 채팅을 쓸 수 있어야 하므로 익명 세션을 다시 받는다.
+            await ensureArcanaSession();
+          }
+          this.adminUserId = null;
+          this.closeAdminConsole();
+          this.stopRoomAutoSync();
+          this.state.currentUser = null;
+          this.currentRoomId = null;
+          this.save();
+          document.getElementById('lobbyView').classList.add('hidden');
+          document.getElementById('roomView').classList.add('hidden');
+          document.getElementById('authScreen').classList.remove('hidden');
+          this.toast('로그아웃되었습니다.');
+        } finally {
+          this._loggingOut = false;
         }
-        await this.cleanupCounselorRoomsOnLeave(leavingUser);
-        if (supabaseClient && supabaseClient.auth) {
-          try {
-            await supabaseClient.auth.signOut();
-          } catch (err) {}
-          rememberArcanaSession(null);
-          // 로그아웃해도 이 기기는 채팅을 쓸 수 있어야 하므로 익명 세션을 다시 받는다.
-          await ensureArcanaSession();
-        }
-        this.adminUserId = null;
-        this.closeAdminConsole();
-        this.stopRoomAutoSync();
-        this.state.currentUser = null;
-        this.currentRoomId = null;
-        this.save();
-        document.getElementById('lobbyView').classList.add('hidden');
-        document.getElementById('roomView').classList.add('hidden');
-        document.getElementById('authScreen').classList.remove('hidden');
-        this.toast('로그아웃되었습니다.');
       },
 
       getCurrentUser() {
@@ -4101,6 +4121,8 @@
         }
         if (this.roomIsCounseling(room)) {
           this.toast('「' + room.title + '」 방은 현재 상담 중이에요. 아래 내담자 줄에 신청하시면 차례대로 안내해 드립니다.');
+        } else if (this.roomIsAway(room)) {
+          this.toast('「' + room.title + '」 방은 상담사가 현재 부재중이에요. 로그인 후 대기중으로 바뀌면 신청할 수 있어요.');
         } else {
           this.toast('「' + room.title + '」 방은 현재 대기 중이에요. 아래 내담자 줄에 신청하시면 상담사가 순서대로 진행합니다.');
         }
@@ -4247,8 +4269,13 @@
         this.toast('상담사가 상담을 마무리해 로비로 이동했어요.');
       },
 
+      // 상담사가 로그아웃해서 남긴 '부재중' 방인지 본다.
+      roomIsAway(room) {
+        return Boolean(room && room.status === 'away');
+      },
+
       roomIsCounseling(room) {
-        if (!room || room.status !== 'counseling' || !room.statusAt) return false;
+        if (!room || this.roomIsAway(room) || room.status !== 'counseling' || !room.statusAt) return false;
         const t = Date.parse(room.statusAt);
         if (!t) return false;
         return Date.now() - t < 150000;
@@ -5161,9 +5188,12 @@
                 : 'background: ' + room.bgStyle + ';'));
 
           const online = this.roomIsCounseling(room);
+          const away = !online && this.roomIsAway(room);
           const statusBadge = online
             ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-300 whitespace-nowrap">● 상담 중</span>'
-            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/80 text-[#6B5E70] border border-[#B76E79]/20 whitespace-nowrap">대기중</span>';
+            : (away
+                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-300 whitespace-nowrap">○ 부재중</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/80 text-[#6B5E70] border border-[#B76E79]/20 whitespace-nowrap">대기중</span>');
 
           const calledRow = this.myCalledQueueRow();
           const calledThisRoom = Boolean(calledRow) && (!calledRow.room_id || calledRow.room_id === room.id);
@@ -5175,7 +5205,9 @@
                 ? '<button type="button" onclick="app.enterRoom(\'' + room.id + '\')" class="w-full py-2.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-400 hover:bg-amber-100">✨ 상담사가 불렀어요 · 상담방 들어가기</button>'
                 : (online
                     ? '<button type="button" onclick="app.notifyRoomStatus(\'' + room.id + '\')" class="w-full py-2.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-300 hover:bg-amber-100">● 현재 상담 중 (상태 알림)</button>'
-                    : '<button type="button" onclick="app.notifyRoomStatus(\'' + room.id + '\')" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-white/90 text-[#6B5E70] border border-[#B76E79]/25 hover:bg-white">○ 현재 대기 중 (상태 알림)</button>'))
+                    : (away
+                        ? '<button type="button" onclick="app.notifyRoomStatus(\'' + room.id + '\')" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-300 hover:bg-slate-200">○ 현재 부재중 (상태 알림)</button>'
+                        : '<button type="button" onclick="app.notifyRoomStatus(\'' + room.id + '\')" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-white/90 text-[#6B5E70] border border-[#B76E79]/25 hover:bg-white">○ 현재 대기 중 (상태 알림)</button>')))
             : '<button type="button" onclick="app.enterRoom(\'' + room.id + '\')" class="w-full rose-gold-btn py-2.5 rounded-xl text-xs font-bold">1:1 타로 상담방 입장하기</button>';
 
           const artShade = hasCardArt
@@ -5693,9 +5725,14 @@
       },
 
       markRoomWaitingOnExit() {
+        // 로그아웃 중에는 '부재중(away)' 상태를 '대기중'으로 덮어쓰지 않는다.
+        if (this._loggingOut) return;
         const rid = this.currentRoomId;
         if (!rid) return;
         this.stopRoomStatusPing();
+        const exitingRoom = (this.state.rooms || []).find(r => r.id === rid);
+        // 이미 '부재중'인 방은 그대로 둔다.
+        if (exitingRoom && exitingRoom.status === 'away') return;
         if (!getRoomOwnerKey(rid)) return;   // 방 주인 기기에서만 상태를 바꾼다
         try {
           fetch(SUPABASE_URL + '/rest/v1/rpc/arcana_set_room_status', {
@@ -5844,7 +5881,8 @@
           ((room.hostId && room.hostId === user.id) || (room.hostName && room.hostName === user.name));
         if (staffInRoom) {
           // 방에 들어오면 실제 상담 상태에 맞춘다. 부른 내담자가 있으면 '상담 중',
-          // 없으면 '대기중'으로 둔다. (예전에는 들어가기만 하면 무조건 '상담 중'이었다)
+          // 없으면 '대기중'으로 둔다. '부재중(away)'이던 방도 입장하면 여기서 깨운다.
+          // (예전에는 들어가기만 하면 무조건 '상담 중'이었다)
           await this.loadSpeakerQueue();
           await this.syncRoomStatusWithQueue(room.id);
         }
@@ -8268,7 +8306,7 @@
                 '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex flex-wrap items-center justify-between gap-2">' +
                   '<div>' +
                     '<p class="font-bold text-[#2D2430]">' + this.speakerEscape(r.title || '(이름 없는 방)') + '</p>' +
-                    '<p class="text-[11px] text-[#6B5E70]">리더: <strong>' + this.speakerEscape(r.hostName) + '</strong> · ' + (this.roomIsCounseling(r) ? '상담 중' : '대기중') + '</p>' +
+                    '<p class="text-[11px] text-[#6B5E70]">리더: <strong>' + this.speakerEscape(r.hostName) + '</strong> · ' + (this.roomIsAway(r) ? '부재중' : (this.roomIsCounseling(r) ? '상담 중' : '대기중')) + '</p>' +
                   '</div>' +
                   '<button type="button" onclick="app.deleteRoomAsAdmin(\'' + r.id + '\')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 font-bold">🗑️ 방 닫기</button>' +
                 '</div>'
@@ -8450,6 +8488,10 @@
         const current = this.getCurrentUser();
         if (current) {
           document.getElementById('authScreen').classList.add('hidden');
+          // 상담사·관리자가 로그인된 채로 들어오면, 남아 있는 '부재중' 방도 다시 깨운다.
+          if (current.role === 'counselor' || current.role === 'admin') {
+            this.restoreAwayRoomsOnLogin(current);
+          }
           const savedRoom = (() => {
             try { return localStorage.getItem(LAST_ROOM_KEY); } catch (err) { return null; }
           })();
