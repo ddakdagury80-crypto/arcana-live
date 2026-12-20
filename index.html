@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261220191134" />
+  <meta name="arcana-build" content="20261220192914" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2176,6 +2176,11 @@
         <div id="beginnerScriptBody" class="space-y-2 min-w-0"></div>
       </div>
 
+      <!-- ☑️ 원하는 리딩 골라 복사 (상담사·관리자 전용 · 내담자 화면에서는 숨김) -->
+      <div id="readingPickPanel" class="hidden opal-glass rounded-3xl p-4 mb-5 border border-[#B76E79]/30 overflow-hidden">
+        <div id="readingPickBody" class="min-w-0"></div>
+      </div>
+
       <!-- 내담자 전용 부채꼴 덱 -->
       <div id="clientFanDeckSection" class="mb-5">
         <div class="flex items-center justify-between px-1 mb-1">
@@ -4132,6 +4137,7 @@
       liveSyncTimer: null,
       _lastTableTs: 0,
       _readingQuestionKey: null,
+      readingSelectedKeys: [],
       dbStatusSummary: '확인 전',
       _ptrStartY: 0,
       _ptrPulling: false,
@@ -9310,6 +9316,7 @@
         if (this.isClientUser()) {
           this._beginnerScriptCopy = '';
           this._beginnerScriptSpeech = '';
+          this._beginnerPickItems = [];
           setBody('', false);
           return;
         }
@@ -9317,6 +9324,7 @@
         if (!script) {
           this._beginnerScriptCopy = '';
           this._beginnerScriptSpeech = '';
+          this._beginnerPickItems = [];
           const emptyHtml =
             '<p class="text-[12px] leading-relaxed keep-all break-words text-[#2D2430]">카드를 뽑으면 바로 말할 수 있는 종합 대본이 여기에 정리됩니다.</p>' +
             '<p class="mt-1 text-[11px] text-[#6B5E70] keep-all">카드가 하나라도 놓이면 어색하지 않게 바로 읽을 수 있는 3단 말하기 대본이 자동으로 맞춰져요.</p>';
@@ -9325,6 +9333,11 @@
         }
         this._beginnerScriptCopy = script.copyText;
         this._beginnerScriptSpeech = script.speech;
+        this._beginnerPickItems = [
+          { key: 'beginner-headline', label: '① 한 줄 핵심 결론', copyLabel: '① 한 줄 핵심 결론', text: script.headline },
+          { key: 'beginner-story', label: '② 카드 연결해서 풀어 말하기', copyLabel: '② 카드 연결해서 풀어 말하기', text: script.story },
+          { key: 'beginner-advice', label: '③ 마무리 조언 한마디', copyLabel: '③ 마무리 조언 한마디', text: script.advice }
+        ];
         const esc = (v) => this.escapeChatText(v);
         const chip = (label, value) =>
           '<span class="inline-flex flex-wrap items-center gap-1 max-w-full min-w-0 px-2 py-1 rounded-full bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' +
@@ -9345,16 +9358,25 @@
             chip('핵심 포인트', script.chips.point) +
             chip('주의점', script.chips.caution) +
           '</div>' +
-          '<div class="p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20">' +
-            '<p class="text-[11px] font-bold text-[#964F5B] mb-1">① 한 줄 핵심 결론</p>' +
+          '<div class="p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" data-reading-item="beginner-headline">' +
+            '<div class="flex items-center justify-between gap-2 mb-1">' +
+              '<p class="text-[11px] font-bold text-[#964F5B] min-w-0 break-words keep-all">① 한 줄 핵심 결론</p>' +
+              this.readingPickChipHtml('beginner-headline', '① 한 줄 핵심 결론 선택') +
+            '</div>' +
             '<p class="text-[12px] leading-relaxed keep-all break-words text-[#2D2430]">' + esc(script.headline) + '</p>' +
           '</div>' +
-          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20">' +
-            '<p class="text-[11px] font-bold text-[#964F5B] mb-1">② 카드 연결해서 풀어 말하기</p>' +
+          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" data-reading-item="beginner-story">' +
+            '<div class="flex items-center justify-between gap-2 mb-1">' +
+              '<p class="text-[11px] font-bold text-[#964F5B] min-w-0 break-words keep-all">② 카드 연결해서 풀어 말하기</p>' +
+              this.readingPickChipHtml('beginner-story', '② 카드 연결해서 풀어 말하기 선택') +
+            '</div>' +
             '<p class="text-[12px] leading-relaxed keep-all break-words text-[#2D2430]">' + esc(script.story) + '</p>' +
           '</div>' +
-          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDF4F7]/70 border border-[#B76E79]/25">' +
-            '<p class="text-[11px] font-bold text-[#964F5B] mb-1">③ 마무리 조언 한마디</p>' +
+          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDF4F7]/70 border border-[#B76E79]/25" data-reading-item="beginner-advice">' +
+            '<div class="flex items-center justify-between gap-2 mb-1">' +
+              '<p class="text-[11px] font-bold text-[#964F5B] min-w-0 break-words keep-all">③ 마무리 조언 한마디</p>' +
+              this.readingPickChipHtml('beginner-advice', '③ 마무리 조언 한마디 선택') +
+            '</div>' +
             '<p class="text-[12px] leading-relaxed keep-all break-words text-[#2D2430]">' + esc(script.advice) + '</p>' +
           '</div>' +
           '<div class="flex flex-wrap gap-1.5 mt-2.5">' +
@@ -9410,6 +9432,168 @@
         return true;
       },
 
+      // ── ☑️ 원하는 리딩 골라 복사 (상담사·관리자 전용) ──────────────────────
+      // 종합 해석과 초보 말하기 대본의 항목마다 붙는 선택 체크와, 선택한 항목만
+      // 골라 복사하거나 채팅 입력창에 넣는 하단 바를 관리한다.
+      readingPickKeySelected(key) {
+        const list = Array.isArray(this.readingSelectedKeys) ? this.readingSelectedKeys : [];
+        return list.indexOf(String(key == null ? '' : key)) !== -1;
+      },
+
+      readingPickChipHtml(key, ariaLabel) {
+        const k = String(key);
+        const on = this.readingPickKeySelected(k);
+        const cls = on
+          ? 'reading-pick-chip inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#B76E79] bg-[#FDF4F7] text-[10px] font-bold text-[#964F5B] cursor-pointer shrink-0'
+          : 'reading-pick-chip inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#B76E79]/25 bg-white text-[10px] font-bold text-[#6B5E70] cursor-pointer shrink-0';
+        return '<label class="' + cls + '" data-reading-pick-chip="' + k + '">' +
+          '<input type="checkbox" class="accent-[#B76E79] w-3.5 h-3.5 m-0" data-reading-pick="' + k + '"' +
+          ' onchange="app.toggleReadingPick(\'' + k + '\', this.checked)"' +
+          (on ? ' checked' : '') +
+          ' aria-label="' + this.escapeChatText(ariaLabel || '이 항목 선택') + '">' +
+          '<span>' + (on ? '선택됨' : '선택') + '</span>' +
+        '</label>';
+      },
+
+      getReadingPickItems() {
+        if (this.isClientUser()) return [];
+        const a = Array.isArray(this._overallPickItems) ? this._overallPickItems : [];
+        const b = Array.isArray(this._beginnerPickItems) ? this._beginnerPickItems : [];
+        return a.concat(b);
+      },
+
+      getSelectedReadingPickItems() {
+        const items = this.getReadingPickItems();
+        return items.filter((it) => it && this.readingPickKeySelected(it.key));
+      },
+
+      toggleReadingPick(key, checked) {
+        const k = String(key == null ? '' : key).trim();
+        if (!k) return false;
+        const cur = Array.isArray(this.readingSelectedKeys) ? this.readingSelectedKeys.slice() : [];
+        const idx = cur.indexOf(k);
+        const on = checked === undefined ? idx === -1 : Boolean(checked);
+        if (on && idx === -1) cur.push(k);
+        if (!on && idx !== -1) cur.splice(idx, 1);
+        this.readingSelectedKeys = cur;
+        this.renderOverallReading();
+        return on;
+      },
+
+      selectAllReadingPick() {
+        const items = this.getReadingPickItems();
+        if (!items.length) {
+          this.renderReadingPickBar();
+          return false;
+        }
+        this.readingSelectedKeys = items.map(it => it.key);
+        this.renderOverallReading();
+        return true;
+      },
+
+      clearReadingPick() {
+        this.readingSelectedKeys = [];
+        this.renderOverallReading();
+        return true;
+      },
+
+      buildReadingPickBlockText(item) {
+        const label = item && item.copyLabel ? item.copyLabel : '';
+        const text = item && item.text ? String(item.text) : '';
+        return label ? (label + '\n' + text) : text;
+      },
+
+      copySelectedReading() {
+        const items = this.getSelectedReadingPickItems();
+        if (!items.length) {
+          this.toast('먼저 복사할 리딩 항목을 하나 이상 골라 주세요.');
+          return false;
+        }
+        const text = items.map(it => this.buildReadingPickBlockText(it)).join('\n\n');
+        const doneMsg = '선택한 ' + items.length + '개 리딩을 복사했어요';
+        try {
+          if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).then(() => {
+              this.toast(doneMsg);
+            }).catch(() => {
+              this.toast('복사가 막혔어요. 선택한 리딩을 길게 눌러 직접 복사해 주세요.');
+            });
+            return true;
+          }
+        } catch (err) {}
+        let copied = false;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          if (typeof ta.setAttribute === 'function') ta.setAttribute('readonly', 'readonly');
+          if (ta.style) { ta.style.position = 'fixed'; ta.style.opacity = '0'; }
+          document.body.appendChild(ta);
+          if (typeof ta.select === 'function') ta.select();
+          copied = typeof document.execCommand === 'function' ? Boolean(document.execCommand('copy')) : false;
+          if (typeof document.body.removeChild === 'function') document.body.removeChild(ta);
+        } catch (err) {}
+        this.toast(copied ? doneMsg : '복사가 막혔어요. 선택한 리딩을 길게 눌러 직접 복사해 주세요.');
+        return copied;
+      },
+
+      fillChatWithSelectedReading() {
+        const input = document.getElementById('chatInput');
+        const items = this.getSelectedReadingPickItems();
+        if (!input) return false;
+        if (!items.length) {
+          this.toast('먼저 채팅창에 넣을 리딩 항목을 하나 이상 골라 주세요.');
+          return false;
+        }
+        const speech = items
+          .map(it => this.buildReadingPickBlockText(it).replace(/\s+/g, ' ').trim())
+          .join(' ');
+        const prev = String(input.value || '').trim();
+        input.value = prev ? (prev + ' ' + speech) : speech;
+        try { if (typeof input.focus === 'function') input.focus(); } catch (err) {}
+        this.toast('💬 선택한 ' + items.length + '개 리딩을 채팅 입력창에 넣었어요. 확인하고 전송해 주세요.');
+        return true;
+      },
+
+      renderReadingPickBar() {
+        const panel = document.getElementById('readingPickPanel');
+        const body = document.getElementById('readingPickBody');
+        if (!panel || !body) return;
+        const setBody = (html, visible) => {
+          if (body._lastReadingPickHtml !== html) {
+            body._lastReadingPickHtml = html;
+            body.innerHTML = html;
+          }
+          if (visible) panel.classList.remove('hidden');
+          else panel.classList.add('hidden');
+        };
+        if (this.isClientUser()) {
+          setBody('', false);
+          return;
+        }
+        const items = this.getReadingPickItems();
+        if (!items.length) {
+          setBody('', false);
+          return;
+        }
+        const selected = items.filter(it => this.readingPickKeySelected(it.key));
+        const count = selected.length;
+        const html =
+          '<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">' +
+            '<p class="text-xs font-bold text-[#964F5B] min-w-0 break-words keep-all">☑️ 원하는 리딩 골라 복사 <span data-reading-pick-count>(' + count + '개 선택됨)</span></p>' +
+            '<span class="px-1.5 py-0.5 rounded-md bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B] whitespace-nowrap">상담사·관리자 전용</span>' +
+          '</div>' +
+          '<p class="text-[11px] text-[#6B5E70] keep-all break-words mb-2">각 항목 옆의 <span class="font-bold text-[#964F5B]">선택</span> 체크로 원하는 리딩만 골라 복사하거나 채팅 입력창에 넣을 수 있어요.</p>' +
+          '<div class="flex flex-wrap gap-1.5">' +
+            '<button type="button" onclick="app.selectAllReadingPick()" class="soft-pill-btn px-3 py-2 rounded-xl text-[11px] font-bold whitespace-nowrap">전체 선택</button>' +
+            '<button type="button" onclick="app.clearReadingPick()" class="soft-pill-btn px-3 py-2 rounded-xl text-[11px] font-bold text-[#6B5E70] whitespace-nowrap">선택 비우기</button>' +
+          '</div>' +
+          '<div class="flex flex-wrap gap-1.5 mt-1.5">' +
+            '<button type="button" onclick="app.copySelectedReading()" class="rose-gold-btn px-3 py-2 rounded-xl text-[11px] font-bold whitespace-nowrap">📋 선택한 리딩 복사</button>' +
+            '<button type="button" onclick="app.fillChatWithSelectedReading()" class="soft-pill-btn px-3 py-2 rounded-xl text-[11px] font-bold whitespace-nowrap">💬 선택한 리딩 채팅창에 넣기</button>' +
+          '</div>';
+        setBody(html, true);
+      },
+
       renderOverallReading() {
         this.renderBeginnerScript();
         const panel = document.getElementById('overallReadingPanel');
@@ -9428,7 +9612,9 @@
         const isStaff = !this.isClientUser();
         const full = this.spreadCount > 0 && this.drawnCards.length >= this.spreadCount;
         if (!isStaff || !full) {
+          this._overallPickItems = [];
           setBody('', false);
+          this.renderReadingPickBar();
           return;
         }
 
@@ -9467,21 +9653,37 @@
         if (!questions.length) {
           this._readingQuestionKey = null;
           const generalTopic = READING_TOPICS[READING_TOPICS.length - 1];
+          const pickRows = [];
           const rows = this.drawnCards.map((card, i) => {
             const pos = positions[i] || (i + 1) + '번째 카드';
             const dir = card.isReversed ? '역방향' : '정방향';
             const plain = this.readingCardPlainMeaning(card, generalTopic);
             const line = '「' + this.readingCardName(card) + '」 카드가 ' + pos + ' 자리에 ' + dir + '으로 놓였어요. ' + plain.text;
-            return '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430] mb-1">' +
-              '<span class="mr-1 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>' +
-              this.escapeChatText(line) + '</p>';
+            const key = 'overall-card-' + (i + 1);
+            pickRows.push({ key: key, label: '카드 요약 · ' + pos, copyLabel: '✦ 카드 요약 · ' + pos, text: line });
+            return '<div class="p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" data-reading-item="' + key + '">' +
+              '<div class="flex items-center justify-between gap-2 mb-1">' +
+                '<p class="text-[11px] font-bold text-[#964F5B] min-w-0 break-words keep-all"><span class="mr-1 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>카드 요약</p>' +
+                this.readingPickChipHtml(key, pos + ' 카드 요약 선택') +
+              '</div>' +
+              '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430]">' + this.escapeChatText(line) + '</p>' +
+            '</div>';
           });
+          pickRows.push({ key: 'overall-flow', label: '전체 흐름', copyLabel: '✦ 전체 흐름', text: flow });
+          this._overallPickItems = pickRows;
           const html =
             '<p class="text-[11px] font-bold text-[#2D2430] mb-1">' + (titles[this.spreadCount] || '') + ' · ' + deckBasis + '</p>' +
-            rows.join('') +
-            '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 text-[12px] leading-relaxed text-[#2D2430]">' + flow + '</div>' +
+            '<div class="space-y-1.5">' + rows.join('') + '</div>' +
+            '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" data-reading-item="overall-flow">' +
+              '<div class="flex items-center justify-between gap-2 mb-1">' +
+                '<p class="text-[11px] font-bold text-[#964F5B]">✦ 전체 흐름</p>' +
+                this.readingPickChipHtml('overall-flow', '전체 흐름 선택') +
+              '</div>' +
+              '<p class="text-[12px] leading-relaxed text-[#2D2430]">' + flow + '</p>' +
+            '</div>' +
             '<p class="mt-1.5 text-[11px] text-[#6B5E70]">고정된 질문이 등록되면 질문에 맞춘 리딩이 함께 표시됩니다.</p>';
           setBody(html, true);
+          this.renderReadingPickBar();
           return;
         }
 
@@ -9508,32 +9710,49 @@
         }
 
         // 카드별 이야기: 자리·카드 이름·방향과 그 카드의 실제 뜻을 부드러운 문단으로 풀어 쓴다.
+        const storyItems = [];
         const stories = this.drawnCards.map((card, i) => {
           const pos = positions[i] || (i + 1) + '번째 카드';
           const paragraph = this.buildReadingCardParagraph(card, i, this.drawnCards.length, positions, topic);
-          return '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430]">' +
-            '<span class="mr-1 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>' +
-            this.escapeChatText(paragraph) + '</p>';
+          const key = 'overall-card-' + (i + 1);
+          storyItems.push({ key: key, label: '카드별 이야기 · ' + pos, copyLabel: '✦ 카드별 이야기 · ' + pos, text: paragraph });
+          return '<div class="p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" data-reading-item="' + key + '">' +
+            '<div class="flex items-center justify-between gap-2 mb-1">' +
+              '<p class="text-[11px] font-bold text-[#964F5B] min-w-0 break-words keep-all"><span class="mr-1 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>카드 이야기</p>' +
+              this.readingPickChipHtml(key, pos + ' 카드 이야기 선택') +
+            '</div>' +
+            '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430]">' + this.escapeChatText(paragraph) + '</p>' +
+          '</div>';
         }).join('');
 
         const summary = this.buildReadingAnswerSummary(this.drawnCards, this.spreadCount, question.text, topic);
         const closing = this.buildReadingClosing(this.drawnCards, topic, this.spreadCount, question.text);
+        this._overallPickItems = [{ key: 'overall-answer', label: '질문에 대한 답', copyLabel: '✦ 질문에 대한 답', text: summary.opener }]
+          .concat(storyItems)
+          .concat([{ key: 'overall-closing', label: '마무리 조언', copyLabel: '✦ 마무리 조언', text: closing }]);
 
         const html =
           tabs +
           '<p class="text-[13px] font-bold text-[#2D2430] mb-0.5 keep-all">「' + this.escapeChatText(question.text) + '」에 대한 리딩</p>' +
           '<p class="text-[11px] font-semibold text-[#964F5B] mb-2">질문 주제: ' + topic.label + ' · ' + (titles[this.spreadCount] || '') + ' · ' + deckBasis + '</p>' +
-          '<div class="p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20">' +
-            '<p class="text-[11px] font-bold text-[#964F5B] mb-1">✦ 질문에 대한 답 <span class="ml-1 px-1.5 py-0.5 rounded-md bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] text-[#964F5B]">' + summary.badge + '</span></p>' +
+          '<div class="p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" data-reading-item="overall-answer">' +
+            '<div class="flex items-start justify-between gap-2 mb-1">' +
+              '<p class="text-[11px] font-bold text-[#964F5B] min-w-0 break-words keep-all">✦ 질문에 대한 답 <span class="ml-1 px-1.5 py-0.5 rounded-md bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] text-[#964F5B]">' + summary.badge + '</span></p>' +
+              this.readingPickChipHtml('overall-answer', '질문에 대한 답 선택') +
+            '</div>' +
             '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430]">' + this.escapeChatText(summary.opener) + '</p>' +
           '</div>' +
           '<p class="mt-2.5 text-[11px] font-bold text-[#964F5B]">✦ 카드별 이야기</p>' +
           '<div class="mt-1 space-y-1.5">' + stories + '</div>' +
-          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDF4F7]/70 border border-[#B76E79]/25">' +
-            '<p class="text-[11px] font-bold text-[#964F5B] mb-1">✦ 마무리 조언</p>' +
+          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDF4F7]/70 border border-[#B76E79]/25" data-reading-item="overall-closing">' +
+            '<div class="flex items-center justify-between gap-2 mb-1">' +
+              '<p class="text-[11px] font-bold text-[#964F5B]">✦ 마무리 조언</p>' +
+              this.readingPickChipHtml('overall-closing', '마무리 조언 선택') +
+            '</div>' +
             '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430]">' + this.escapeChatText(closing) + '</p>' +
           '</div>';
         setBody(html, true);
+        this.renderReadingPickBar();
       },
 
       renderBoard() {
