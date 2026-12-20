@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261220071504" />
+  <meta name="arcana-build" content="20261220181312" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2025,6 +2025,15 @@
       <div id="overallReadingPanel" class="hidden opal-glass rounded-3xl p-4 mb-5 border border-[#B76E79]/30">
         <p class="text-xs font-bold text-[#964F5B] mb-2">✦ 종합 해석 · 상담사 전용</p>
         <div id="overallReadingBody" class="space-y-2"></div>
+      </div>
+
+      <!-- 🗣️ 초보 상담사용 바로 말하기 종합 해석 (상담사·관리자 전용 · 내담자 화면에서는 숨김) -->
+      <div id="beginnerScriptPanel" class="hidden opal-glass rounded-3xl p-4 mb-5 border border-[#B76E79]/30 overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <p class="text-xs font-bold text-[#964F5B] min-w-0 break-words keep-all">🗣️ 초보 상담사용 바로 말하기 종합 해석</p>
+          <span class="px-1.5 py-0.5 rounded-md bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B] whitespace-nowrap">상담사·관리자 전용</span>
+        </div>
+        <div id="beginnerScriptBody" class="space-y-2 min-w-0"></div>
       </div>
 
       <!-- 내담자 전용 부채꼴 덱 -->
@@ -8674,7 +8683,333 @@
         this.renderOverallReading();
       },
 
+      // ── 🗣️ 초보 상담사용 바로 말하기 종합 해석 ────────────────────────────
+      // 기존 질문 맞춤 리딩과 별도로, 초보 상담사가 화면을 보며 내담자에게
+      // 그대로 읽어 줄 수 있는 3단 구어체 대본(결론·연결 이야기·마무리 조언)을 만든다.
+      // 상담사·관리자 화면에서만 보이고 내담자 화면에서는 숨긴다.
+      beginnerScriptTopicPoint(topic) {
+        const map = {
+          love: '상대 마음 읽기',
+          work: '일의 방향 잡기',
+          money: '돈의 흐름 점검',
+          study: '공부 리듬 잡기',
+          relation: '관계의 거리 조절',
+          choice: '선택 기준 세우기',
+          health: '몸과 마음 회복',
+          general: '지금 흐름 붙잡기'
+        };
+        const key = (topic && topic.key) || 'general';
+        return map[key] || '지금 흐름 붙잡기';
+      },
+
+      // 덱마다 다른 눈(유니버셜: 사람 마음 / 마르세유: 원소·수 / 데카메론풍: 사람 사이 본심)을
+      // 말하기 대본 첫머리에 한 줄로 풀어 준다. 키워드 칩에 쓸 짧은 꼬리표도 함께 돌려준다.
+      beginnerScriptDeckLine(cards, deckKey) {
+        const deck = normalizeDeckStyle(deckKey);
+        if (deck === 'marseille') {
+          const counts = this.marseilleElementProfile(cards);
+          let topKey = '';
+          let topCount = 0;
+          MARSEILLE_ELEMENT_ORDER.forEach((row) => {
+            if (counts[row[0]] > topCount) { topCount = counts[row[0]]; topKey = row[0]; }
+          });
+          if (counts.major > topCount) {
+            return { line: '마르세유 카드로 보면 메이저의 큰 흐름이 이 일을 끌고 가고 있어요.', tag: '메이저 우세' };
+          }
+          const tags = { fire: '불 우세', water: '물 우세', air: '공기 우세', earth: '흙 우세' };
+          return {
+            line: '마르세유 카드로 보면 ' + (MARSEILLE_ELEMENT_READ[topKey] || '원소의 균형을 함께 보는 카드예요.'),
+            tag: topKey ? (tags[topKey] || '') : ''
+          };
+        }
+        if (deck === 'decameron') {
+          const counts = this.decameronThemeProfile(cards);
+          let topKey = '';
+          let topCount = 0;
+          DECAMERON_THEME_ORDER.forEach((row) => {
+            if (counts[row[0]] > topCount) { topCount = counts[row[0]]; topKey = row[0]; }
+          });
+          if (counts.major > topCount) {
+            return { line: '데카메론풍 카드로 보면 사람 사이의 큰 흐름이 이 일을 끌고 가고 있어요.', tag: '큰 흐름 우세' };
+          }
+          const tags = { wands: '끌림 우세', cups: '마음 우세', swords: '말·자존심 우세', pentacles: '현실 계산 우세' };
+          return {
+            line: '데카메론풍 카드로 보면 ' + (DECAMERON_THEME_READ[topKey] || '사람 사이의 본심을 따라 읽는 카드예요.'),
+            tag: topKey ? (tags[topKey] || '') : ''
+          };
+        }
+        return { line: '유니버셜 카드로 보면 사람의 마음과 선택을 따라 읽었어요.', tag: '' };
+      },
+
+      // 주제별 행동 조언('~해 보세요.')을 말하기 대본 문장('~해 보시는 걸 추천드려요.')으로 바꾼다.
+      beginnerAdviceSentence(action) {
+        let a = String(action || '').trim().replace(/[.]$/, '');
+        if (!a) return '오늘 바로 해 볼 작은 행동 하나를 정해 보시는 걸 추천드려요.';
+        if (/세요$/.test(a)) a = a.replace(/세요$/, '시는 걸 추천드려요');
+        else if (/해요$/.test(a)) a = a.replace(/해요$/, '해 보시는 걸 추천드려요');
+        else if (!/추천드려요$/.test(a)) a = a + '해 보시는 걸 추천드려요';
+        return a + '.';
+      },
+
+      // 현재 뽑힌 카드·방향·덱·질문을 모두 엮어 3단 말하기 대본 데이터를 만든다.
+      // 카드가 아직 없으면 null을 돌려주고, 화면에는 안내 문구를 보여 준다.
+      buildBeginnerSpeakingScript() {
+        const cards = Array.isArray(this.drawnCards) ? this.drawnCards : [];
+        if (!cards.length) return null;
+        const deck = normalizeDeckStyle(this.deckStyle);
+        const total = cards.length;
+        const spread = [1, 3, 5].includes(Number(this.spreadCount)) ? Number(this.spreadCount) : total;
+        const positions = { 1: ['핵심 메시지'], 3: ['과거', '현재', '미래'], 5: ['현재 상황', '장애물', '조언', '주변 환경', '결과'] }[spread] || [];
+        const posOf = (i) => positions[i] || ((i + 1) + '번째 카드');
+        const revCards = cards.filter(c => c.isReversed);
+        const rev = revCards.length;
+        const up = total - rev;
+        const flowKind = rev === 0 ? 'clear' : (rev * 2 >= total ? 'cloudy' : 'mixed');
+
+        const questions = this.getPinnedQuestionsForReading();
+        let questionText = '';
+        let questionIndex = 0;
+        let questionCount = 0;
+        let topic = READING_TOPICS[READING_TOPICS.length - 1];
+        if (questions.length) {
+          const keys = questions.map((q, i) => this.questionReadingKey(q, i));
+          let selIdx = keys.indexOf(String(this._readingQuestionKey == null ? '' : this._readingQuestionKey));
+          if (selIdx === -1) selIdx = 0;
+          questionText = String(questions[selIdx].text || '');
+          questionIndex = selIdx + 1;
+          questionCount = questions.length;
+          topic = this.detectReadingTopic(questionText);
+        } else {
+          const room = (this.state && Array.isArray(this.state.rooms)) ? this.state.rooms.find(r => r.id === this.currentRoomId) : null;
+          const cat = room && room.category ? String(room.category) : '';
+          if (cat) topic = this.detectReadingTopic(cat);
+        }
+        const aspect = this.detectReadingAspect(questionText, topic);
+        const focus = (aspect && aspect.focus) || (topic && topic.focus) || '지금의 흐름';
+        const qType = questionText ? this.detectReadingQuestionType(questionText) : 'insight';
+        const keyCard = cards[total - 1];
+        const keyName = this.readingCardName(keyCard);
+        const plainOf = (card) => this.readingCardPlainMeaning(card, topic, deck);
+
+        // ① 한 줄 핵심 결론
+        let verdictText;
+        if (qType === 'decision') {
+          let verdict;
+          if (!keyCard.isReversed && up > rev) verdict = 'positive';
+          else if (!keyCard.isReversed || up > rev) verdict = 'conditional';
+          else verdict = 'cautious';
+          verdictText = verdict === 'positive'
+            ? '긍정적으로 열려 있어요'
+            : (verdict === 'conditional' ? '가능성이 열려 있지만 한 군데만 풀면 훨씬 수월해요' : '지금은 서두르기보다 한 번 더 확인하는 게 좋아요');
+        } else {
+          verdictText = flowKind === 'clear'
+            ? '한 방향으로 곧게 뻗어 있어요'
+            : (flowKind === 'cloudy' ? '겉으로 보이는 것과 속내가 조금 다르게 흐르고 있어요' : '나아가는 힘은 있는데 한 군데가 살짝 걸려 있어요');
+        }
+        const deckInfo = this.beginnerScriptDeckLine(cards, deck);
+        const headline = '지금 카드 전체 흐름을 한마디로 말씀드리면, ' + focus + pickJosa(focus, '은', '는') + ' ' + verdictText + '. ' + deckInfo.line;
+
+        // ② 카드 연결해서 풀어 말하기 — 카드를 따로따로 나열하지 않고 한 편의 이야기로 잇는다.
+        const first = cards[0];
+        const firstLine = '먼저 ' + posOf(0) + ' 자리의 「' + this.readingCardName(first) + '」 카드에서 ‘' + plainOf(first).short + '’ 같은 모습이 보이고요.';
+        let story;
+        if (total === 1) {
+          const singleDir = first.isReversed
+            ? ' 이 카드가 역방향이라 지금은 흐름이 한 박자 늦게 움직이고 있어요.'
+            : ' 이 카드가 정방향이라 지금 흐름이 한 방향으로 곧게 서 있어요.';
+          story = firstLine + singleDir + ' 이 한 장이 ' + focus + '에 대한 답을 그대로 담고 있어서, 결국엔 바로 그 카드가 가리키는 쪽으로 풀릴 가능성이 커요.';
+        } else {
+          const lastCard = cards[total - 1];
+          const lastShort = plainOf(lastCard).short;
+          const middles = cards.slice(1, total - 1);
+          let flowSentence;
+          if (middles.length === 0) {
+            flowSentence = '이어지는 흐름에서는 ' + posOf(total - 1) + ' 자리의 「' + this.readingCardName(lastCard) + '」 카드가 ‘' + lastShort + '’ 쪽이라, 결국엔 그 카드가 가리키는 쪽으로 풀릴 가능성이 커요.';
+          } else {
+            const clauses = middles.map((c, k) => {
+              const idx = k + 1;
+              const nm = this.readingCardName(c);
+              const sh = plainOf(c).short;
+              if (k === 0) return posOf(idx) + ' 자리의 「' + nm + '」 카드가 ‘' + sh + '’ 쪽이라';
+              if (k === middles.length - 1) return posOf(idx) + ' 자리의 「' + nm + '」 카드가 ‘' + sh + '’ 쪽으로 받쳐 주는데';
+              return posOf(idx) + ' 자리의 「' + nm + '」 카드가 ‘' + sh + '’ 쪽을 보태 주고';
+            });
+            flowSentence = '이어지는 흐름에서는 ' + clauses.join(', ') + ', 결국엔 ' + posOf(total - 1) + ' 자리의 「' + this.readingCardName(lastCard) + '」 카드의 ‘' + lastShort + '’ 쪽으로 풀릴 가능성이 커요.';
+          }
+          let dirSentence;
+          if (rev === 0) {
+            dirSentence = '카드 ' + total + '장이 모두 정방향이라 흐름이 한 방향으로 곧게 이어지고 있어요.';
+          } else if (rev === total) {
+            dirSentence = '다만 카드 ' + total + '장이 모두 역방향이라, 지금은 서두르기보다 안쪽부터 차분히 풀어 가는 게 좋아요.';
+          } else {
+            const lastRev = revCards[revCards.length - 1];
+            dirSentence = '다만 「' + this.readingCardName(lastRev) + '」 카드가 역방향이라 그 자리에서 한 박자 늦어질 수 있어요. 그 부분만 조금 더 여유를 두고 보시면 돼요.';
+          }
+          story = firstLine + ' ' + flowSentence + ' ' + dirSentence;
+        }
+
+        // ③ 마무리 조언 한마디 — 조언 자리(5장은 3번째, 그 밖에는 마지막) 카드와 주제에 맞춘 당장의 행동
+        const adviceIdxFull = spread === 5 ? 2 : (total - 1);
+        const adviceCard = cards[adviceIdxFull] || cards[total - 1];
+        const actions = (topic && topic.actions) || {};
+        const actionList = adviceCard.isReversed ? actions.reversed : actions.upright;
+        const seedText = 'beginner|' + deck + '|' + String(adviceCard.id || '') + '|' + String((topic && topic.key) || '') + '|' + String(spread) + '|' + String(questionText) + '|' + String(adviceIdxFull);
+        let hash = 7;
+        for (let i = 0; i < seedText.length; i++) hash = (hash * 31 + seedText.charCodeAt(i)) % 1000003;
+        const safeList = Array.isArray(actionList) && actionList.length ? actionList : ['오늘 바로 해 볼 작은 행동 하나를 정해 보세요.'];
+        const pickedAction = safeList[hash % safeList.length];
+        const advice = '그래서 당장은 ' + this.beginnerAdviceSentence(pickedAction);
+
+        // 핵심 키워드 요약 칩 3개(분위기·핵심 포인트·주의점)
+        const flowWord = flowKind === 'clear' ? '곧게 열리는 흐름' : (flowKind === 'cloudy' ? '안쪽부터 푸는 흐름' : '한 군데 걸린 흐름');
+        const mood = (deckInfo.tag ? deckInfo.tag + ' · ' : '') + flowWord;
+        const point = this.beginnerScriptTopicPoint(topic) + ' · 「' + keyName + '」 ' + (keyCard.isReversed ? '역방향' : '정방향');
+        const caution = revCards.length
+          ? '「' + this.readingCardName(revCards[revCards.length - 1]) + '」 역방향부터 정리'
+          : '과한 낙관은 금물';
+
+        const spreadTitle = ({ 1: '원 카드 리딩', 3: '과거·현재·미래 3장', 5: '오각 5장' }[spread]) || (spread + '장 스프레드');
+        const deckLabel = deckStyleLabel(deck);
+        const partialNote = total < spread ? ' · 현재 ' + total + '장 기준 (전체 ' + spread + '장 중)' : '';
+        const metaLine = (questionText ? '질문 주제: ' : '상담 분야 기준: ') + topic.label + ' · ' + spreadTitle + ' · ' + deckLabel + ' 기준' + partialNote;
+        const speech = [headline, story, advice].join(' ');
+        const copyText = '🗣️ 초보 상담사용 바로 말하기 종합 해석\n' + metaLine + '\n' +
+          (questionText ? '질문: 「' + questionText + '」\n' : '') + '\n' +
+          '① 한 줄 핵심 결론\n' + headline + '\n\n' +
+          '② 카드 연결해서 풀어 말하기\n' + story + '\n\n' +
+          '③ 마무리 조언 한마디\n' + advice;
+
+        return {
+          headline: headline,
+          story: story,
+          advice: advice,
+          chips: { mood: mood, point: point, caution: caution },
+          metaLine: metaLine,
+          questionText: questionText,
+          questionCount: questionCount,
+          questionIndex: questionIndex,
+          speech: speech,
+          copyText: copyText
+        };
+      },
+
+      renderBeginnerScript() {
+        const panel = document.getElementById('beginnerScriptPanel');
+        const body = document.getElementById('beginnerScriptBody');
+        if (!panel || !body) return;
+        const setBody = (html, visible) => {
+          if (body._lastBeginnerHtml !== html) {
+            body._lastBeginnerHtml = html;
+            body.innerHTML = html;
+          }
+          if (visible) panel.classList.remove('hidden');
+          else panel.classList.add('hidden');
+        };
+        if (this.isClientUser()) {
+          this._beginnerScriptCopy = '';
+          this._beginnerScriptSpeech = '';
+          setBody('', false);
+          return;
+        }
+        const script = this.buildBeginnerSpeakingScript();
+        if (!script) {
+          this._beginnerScriptCopy = '';
+          this._beginnerScriptSpeech = '';
+          const emptyHtml =
+            '<p class="text-[12px] leading-relaxed keep-all break-words text-[#2D2430]">카드를 뽑으면 바로 말할 수 있는 종합 대본이 여기에 정리됩니다.</p>' +
+            '<p class="mt-1 text-[11px] text-[#6B5E70] keep-all">카드가 하나라도 놓이면 어색하지 않게 바로 읽을 수 있는 3단 말하기 대본이 자동으로 맞춰져요.</p>';
+          setBody(emptyHtml, true);
+          return;
+        }
+        this._beginnerScriptCopy = script.copyText;
+        this._beginnerScriptSpeech = script.speech;
+        const esc = (v) => this.escapeChatText(v);
+        const chip = (label, value) =>
+          '<span class="inline-flex flex-wrap items-center gap-1 max-w-full min-w-0 px-2 py-1 rounded-full bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' +
+            '<span class="shrink-0 px-1 py-0.5 rounded-md bg-[#FDFBF7] text-[10px] text-[#6B5E70]">' + esc(label) + '</span>' +
+            '<span class="break-words keep-all min-w-0">' + esc(value) + '</span>' +
+          '</span>';
+        const html =
+          '<p class="text-[11px] font-semibold text-[#964F5B] mb-1 break-words keep-all">' + esc(script.metaLine) + '</p>' +
+          (script.questionText
+            ? '<p class="text-[11px] text-[#6B5E70] mb-2 break-words keep-all">질문: 「' + esc(script.questionText) + '」' +
+                (script.questionCount > 1
+                  ? ' <span class="text-[10px] text-[#964F5B]">(질문 ' + script.questionCount + '개 중 ' + script.questionIndex + '번째 · 위 종합 해석의 질문 선택으로 바꿀 수 있어요)</span>'
+                  : '') +
+              '</p>'
+            : '<p class="text-[11px] text-[#6B5E70] mb-2 keep-all">질문은 아직 없어요. 질문이 올라오면 바로 맞춰서 다시 정리됩니다.</p>') +
+          '<div class="flex flex-wrap gap-1.5 mb-2">' +
+            chip('분위기', script.chips.mood) +
+            chip('핵심 포인트', script.chips.point) +
+            chip('주의점', script.chips.caution) +
+          '</div>' +
+          '<div class="p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20">' +
+            '<p class="text-[11px] font-bold text-[#964F5B] mb-1">① 한 줄 핵심 결론</p>' +
+            '<p class="text-[12px] leading-relaxed keep-all break-words text-[#2D2430]">' + esc(script.headline) + '</p>' +
+          '</div>' +
+          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20">' +
+            '<p class="text-[11px] font-bold text-[#964F5B] mb-1">② 카드 연결해서 풀어 말하기</p>' +
+            '<p class="text-[12px] leading-relaxed keep-all break-words text-[#2D2430]">' + esc(script.story) + '</p>' +
+          '</div>' +
+          '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDF4F7]/70 border border-[#B76E79]/25">' +
+            '<p class="text-[11px] font-bold text-[#964F5B] mb-1">③ 마무리 조언 한마디</p>' +
+            '<p class="text-[12px] leading-relaxed keep-all break-words text-[#2D2430]">' + esc(script.advice) + '</p>' +
+          '</div>' +
+          '<div class="flex flex-wrap gap-1.5 mt-2.5">' +
+            '<button type="button" onclick="app.copyBeginnerScript()" class="rose-gold-btn px-3 py-2 rounded-xl text-[11px] font-bold whitespace-nowrap">📋 말하기 대본 복사</button>' +
+            '<button type="button" onclick="app.fillChatWithBeginnerScript()" class="soft-pill-btn px-3 py-2 rounded-xl text-[11px] font-bold whitespace-nowrap">💬 채팅 입력창에 넣기</button>' +
+          '</div>';
+        setBody(html, true);
+      },
+
+      copyBeginnerScript() {
+        const text = this._beginnerScriptCopy || '';
+        if (!text) {
+          this.toast('아직 복사할 말하기 대본이 없어요. 카드를 먼저 뽑아 주세요.');
+          return false;
+        }
+        try {
+          if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).then(() => {
+              this.toast('📋 말하기 대본을 복사했습니다.');
+            }).catch(() => {
+              this.toast('복사가 막혔어요. 대본을 길게 눌러 직접 복사해 주세요.');
+            });
+            return true;
+          }
+        } catch (err) {}
+        let copied = false;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          if (typeof ta.setAttribute === 'function') ta.setAttribute('readonly', 'readonly');
+          if (ta.style) { ta.style.position = 'fixed'; ta.style.opacity = '0'; }
+          document.body.appendChild(ta);
+          if (typeof ta.select === 'function') ta.select();
+          copied = typeof document.execCommand === 'function' ? Boolean(document.execCommand('copy')) : false;
+          if (typeof document.body.removeChild === 'function') document.body.removeChild(ta);
+        } catch (err) {}
+        this.toast(copied ? '📋 말하기 대본을 복사했습니다.' : '복사가 막혔어요. 대본을 길게 눌러 직접 복사해 주세요.');
+        return copied;
+      },
+
+      fillChatWithBeginnerScript() {
+        const input = document.getElementById('chatInput');
+        const speech = this._beginnerScriptSpeech || '';
+        if (!input) return false;
+        if (!speech) {
+          this.toast('아직 채팅 입력창에 넣을 말하기 대본이 없어요. 카드를 먼저 뽑아 주세요.');
+          return false;
+        }
+        const prev = String(input.value || '').trim();
+        input.value = prev ? (prev + ' ' + speech) : speech;
+        try { if (typeof input.focus === 'function') input.focus(); } catch (err) {}
+        this.toast('💬 채팅 입력창에 대본을 넣었어요. 확인하고 전송해 주세요.');
+        return true;
+      },
+
       renderOverallReading() {
+        this.renderBeginnerScript();
         const panel = document.getElementById('overallReadingPanel');
         const body = document.getElementById('overallReadingBody');
         if (!panel || !body) return;
