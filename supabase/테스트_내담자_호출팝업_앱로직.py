@@ -604,7 +604,10 @@ checks.append(("권한이 granted 면 웹 알림을 1건 보낸다", bool(l) and
 checks.append(("웹 알림 제목은 '🔔 상담사 호출 알림'", bool(l) and l.get("created") and l["created"][0].get("title") == "🔔 상담사 호출 알림", l.get("created") if l else None))
 checks.append(("웹 알림 본문에 닉네임·상담사·방 이름이 들어간다", bool(l) and l.get("created") and "별빛님, 유진 상담사님이 지금 부르고 있어요!" in l["created"][0].get("body", "") and "「상담중인 방」" in l["created"][0].get("body", ""), l.get("created") if l else None))
 checks.append(("default/denied/Notification 없음이면 웹 알림을 보내지 않는다", bool(l) and l.get("defaultRes") is False and l.get("deniedRes") is False and l.get("noneRes") is False and l.get("defaultCount") == 1, l))
-checks.append(("권한 요청(requestPermission)은 하지 않는다", "requestPermission" not in html, None))
+checks.append(("호출 알림 자동 경로는 권한 요청(requestPermission)을 하지 않는다",
+               "requestPermission" not in html[html.find("notifyClientCallWebPush(key, bodyText, roomTitle) {"):html.find("notifyStaffQueueWebPush(")], None))
+checks.append(("권한 요청은 상담사가 알림 버튼(enableStaffQueueAlerts)을 눌렀을 때만 한다",
+               'onclick="app.enableStaffQueueAlerts()"' in html and "Notification.requestPermission()" in html, None))
 
 n = res["차임벨: AudioContext가 없으면 조용히 넘어가고, 있으면 부드러운 음을 울린다"]
 checks.append(("AudioContext가 없어도 오류 없이 넘어간다", bool(n) and n.get("withoutCtx") is False, n))

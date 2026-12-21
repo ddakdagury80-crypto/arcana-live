@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261220192914" />
+  <meta name="arcana-build" content="20261221091816" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1595,6 +1595,66 @@
       #clientCallModal .ctl-call-bell,
       #clientCallModal .ctl-call-enter { animation: none; }
     }
+
+    /* ── 상담사·관리자용: 작게 줄이기 미니 동그라미(카카오톡 미니 아이콘 스타일) ── */
+    #staffQueueMiniDock {
+      position: fixed;
+      right: 14px;
+      bottom: 18px;
+      left: auto;
+      top: auto;
+      z-index: 85;
+      width: 64px;
+      height: 64px;
+      border-radius: 9999px;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.45));
+    }
+    #staffQueueMiniDock.hidden { display: none !important; }
+    #staffQueueMiniBtn {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(231, 199, 122, 0.88);
+      background: radial-gradient(circle at 30% 22%, #3b3060 0%, #1b1738 52%, #0f1024 100%);
+      color: #e7c77a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 246, 220, 0.25);
+      cursor: pointer;
+    }
+    #staffQueueMiniGlyph {
+      font-size: 26px;
+      line-height: 1;
+      text-shadow: 0 0 8px rgba(231, 199, 122, 0.55);
+      pointer-events: none;
+    }
+    #staffQueueMiniBadge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #e5484d 0%, #c2242b 100%);
+      border: 2px solid #e7c77a;
+      color: #fff8e7;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 20px;
+      text-align: center;
+      box-sizing: border-box;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      pointer-events: none;
+    }
+    #staffQueueMiniBadge.hidden { display: none !important; }
+    #staffAlertEnableBtn:disabled { opacity: 0.75; cursor: default; }
   </style>
 </head>
 <body>
@@ -1608,6 +1668,21 @@
       <span id="ptrIcon">↓</span>
       <span id="ptrText">당겨서 새 상담실 확인</span>
     </div>
+  </div>
+
+  <!-- 상담사·관리자용: 작게 줄이기 미니 동그라미 (누르면 펼쳐짐 · 끌어서 이동) -->
+  <div id="staffQueueMiniDock" class="hidden" aria-label="작게 줄인 아르카나 라이브">
+    <button id="staffQueueMiniBtn" type="button"
+      onclick="app.expandStaffMiniOnClick()"
+      onpointerdown="app.beginStaffMiniDrag(event)"
+      onpointermove="app.moveStaffMiniDrag(event)"
+      onpointerup="app.endStaffMiniDrag(event)"
+      onpointercancel="app.endStaffMiniDrag(event)"
+      ondragstart="return false;"
+      title="눌러서 펼치기 · 끌어서 옮기기" aria-label="아르카나 라이브 펼치기">
+      <span id="staffQueueMiniGlyph" aria-hidden="true">✦</span>
+      <span id="staffQueueMiniBadge" class="hidden">0</span>
+    </button>
   </div>
 
   <!-- 1. 로그인 전 첫 화면 -->
@@ -1792,6 +1867,9 @@
         </button>
         <button id="lobbyAdminConsoleBtn" type="button" onclick="app.openAdminConsole()" class="hidden rose-gold-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap">
           👑 유진 대표 콘솔
+        </button>
+        <button id="lobbyMiniBtn" type="button" onclick="app.collapseToStaffMini()" class="hidden soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap" title="화면을 작은 동그라미로 줄이기">
+          🔘 작게 줄이기
         </button>
         <button type="button" onclick="app.logout()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-[#6B5E70] whitespace-nowrap">
           로그아웃
@@ -2085,6 +2163,8 @@
             <p id="currentRoomMeta" class="text-[11px] text-[#6B5E70]"></p>
             <!-- ✏️ 방 이름 바꾸기: 상담사·관리자에게만 보인다 (내담자 화면에서는 applyRoomRoleLayout 이 숨긴다) -->
             <button id="roomRenameBtn" type="button" onclick="app.openRoomRenameForm()" class="hidden mt-1 px-2.5 py-1 rounded-lg text-[11px] font-bold soft-pill-btn whitespace-nowrap">✏️ 방 이름 바꾸기</button>
+            <!-- 🔘 작게 줄이기: 상담사·관리자에게만 보인다 (내담자 화면에서는 applyRoomRoleLayout 이 숨긴다) -->
+            <button id="roomMiniBtn" type="button" onclick="app.collapseToStaffMini()" class="hidden mt-1 ml-1 px-2.5 py-1 rounded-lg text-[11px] font-bold rose-gold-btn whitespace-nowrap" title="화면을 작은 동그라미로 줄이기">🔘 작게 줄이기</button>
           </div>
         </div>
 
@@ -2133,6 +2213,10 @@
           <span id="roomQueueCount" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FDF4F7] text-[#964F5B]">0명</span>
         </div>
         <ol id="roomQueueList" class="space-y-0.5 text-xs text-[#2D2430] max-h-40 overflow-y-auto pr-1"><li class="text-[#6B5E70]">아직 기다리는 내담자가 없어요.</li></ol>
+        <div id="staffAlertRow" class="mt-2 pt-2 border-t border-[#B76E79]/20 flex flex-wrap items-center gap-2">
+          <button id="staffAlertEnableBtn" type="button" onclick="app.enableStaffQueueAlerts()" class="soft-pill-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#964F5B] whitespace-nowrap">🔔 새 신청 알림 켜기</button>
+          <span id="staffAlertState" class="text-[11px] font-semibold text-[#6B5E70] keep-all"></span>
+        </div>
         <p class="text-[11px] text-[#6B5E70] mt-2">신청한 순서대로 상담하시면 됩니다.</p>
       </div>
 
@@ -4528,7 +4612,10 @@
       },
 
       async loadSpeakerQueue() {
+        // 서버에서 새로 읽기 전의 임시 그리기는 배지·알림 기준을 바꾸지 않는다.
+        this._staffQueueSyncing = true;
         this.renderSpeakerQueue();
+        this._staffQueueSyncing = false;
         if (!supabaseClient) return;
         try {
           const { data, error } = await supabaseClient
@@ -4556,6 +4643,25 @@
         const isStaffNow = Boolean(this.adminUserId) || Boolean(staffNow && (staffNow.role === 'counselor' || staffNow.role === 'admin'));
         if (bar) bar.classList.toggle('hidden', !isStaffNow);
         if (list) list.innerHTML = this.speakerQueueRowsHtml(rows, false);
+        // 상담사·관리자: 앱 아이콘 숫자·탭 제목·미니 동그라미 배지·상단 알림
+        if (isStaffNow) {
+          if (!this._staffQueueSyncing) {
+            this.applyStaffQueueBadge(rows.length);
+            this.renderStaffAlertControls();
+            const prevCount = this._staffQueueLastCount;
+            const prevIds = Array.isArray(this._staffQueueLastIds) ? this._staffQueueLastIds : [];
+            if (typeof prevCount === 'number' && rows.length > prevCount) {
+              const newcomers = rows.filter(r => r.status === 'waiting' && prevIds.indexOf(String(r.id)) < 0);
+              this.notifyStaffQueueWebPush(rows.length, newcomers);
+            }
+            this._staffQueueLastCount = rows.length;
+            this._staffQueueLastIds = rows.map(r => String(r.id));
+          }
+        } else {
+          this._staffQueueLastCount = null;
+          this._staffQueueLastIds = [];
+          this.applyStaffQueueBadge(0);
+        }
         const roomList = document.getElementById('roomQueueList');
         const roomCount = document.getElementById('roomQueueCount');
         const roomPanel = document.getElementById('roomQueuePanel');
@@ -5025,6 +5131,10 @@
         // [내담자 내보내기]는 상담사·관리자만 쓴다. 내담자 화면에서는 보이지 않는다.
         const kickBtn = document.getElementById('roomKickClientBtn');
         if (kickBtn) kickBtn.classList.toggle('hidden', isClient);
+        // 🔘 작게 줄이기도 상담사·관리자만 보인다.
+        const miniBtn = document.getElementById('roomMiniBtn');
+        if (miniBtn) miniBtn.classList.toggle('hidden', isClient);
+        this.renderStaffAlertControls();
         // ✏️ 방 이름 바꾸기 버튼·인라인 폼은 상담사·관리자 전용이다. 내담자에게는 반드시 숨긴다.
         const renameBtn = document.getElementById('roomRenameBtn');
         const renameForm = document.getElementById('roomRenameForm');
@@ -5444,6 +5554,241 @@
           } catch (err) {}
           return true;
         } catch (err) { return false; }
+      },
+
+      // ── 상담사·관리자: 대기 숫자 배지·탭 제목·상단 알림·미니 동그라미 ──────────
+      isStaffSession() {
+        const u = this.getCurrentUser();
+        return Boolean(this.adminUserId) || Boolean(u && (u.role === 'counselor' || u.role === 'admin'));
+      },
+
+      // 상담줄에서 아직 '완료(done)'가 아닌 사람 수 = 화면의 'N명' 배지와 같은 수
+      queuePendingRows() {
+        const rows = Array.isArray(this.speakerQueue) ? this.speakerQueue : [];
+        return rows.filter(r => r && r.status !== 'done');
+      },
+
+      // 1) 앱 아이콘 숫자(navigator.setAppBadge/clearAppBadge) + 탭 제목 + 미니 동그라미 배지
+      applyStaffQueueBadge(count) {
+        const n = Math.max(0, Math.floor(Number(count) || 0));
+        try {
+          if (typeof navigator !== 'undefined' && navigator) {
+            if (n > 0) {
+              if (typeof navigator.setAppBadge === 'function') {
+                const p = navigator.setAppBadge(n);
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+              }
+            } else if (typeof navigator.clearAppBadge === 'function') {
+              const p = navigator.clearAppBadge();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            }
+          }
+        } catch (err) {}
+        try {
+          document.title = n > 0
+            ? '(' + n + ') ARCANA LIVE — 아르카나 라이브'
+            : 'ARCANA LIVE — 아르카나 라이브';
+        } catch (err) {}
+        const badge = document.getElementById('staffQueueMiniBadge');
+        if (badge) {
+          badge.textContent = n > 99 ? '99+' : String(n);
+          badge.classList.toggle('hidden', n <= 0);
+        }
+        return n;
+      },
+
+      // 2) 새 신청이 들어와 대기 인원이 늘면 상단 알림 (registration.showNotification 우선, 미지원 시 new Notification)
+      notifyStaffQueueWebPush(count, newcomers) {
+        try {
+          if (typeof Notification === 'undefined' || !Notification) return Promise.resolve(false);
+          if (Notification.permission !== 'granted') return Promise.resolve(false);
+          const n = Math.max(0, Math.floor(Number(count) || 0));
+          const title = '아르카나 라이브 · 상담 대기 ' + n + '명';
+          const names = (Array.isArray(newcomers) ? newcomers : [])
+            .map(r => String((r && r.nickname) || '').trim())
+            .filter(Boolean);
+          const body = (names.length ? names.join(', ') + '님이 새로 신청했어요.' : '새로운 내담자가 상담을 신청했어요.')
+            + ' 상담방에서 확인해 주세요.';
+          const options = { body: body, tag: 'arcana-staff-queue', renotify: true, icon: 'assets/card-back-b.jpg' };
+          const fallback = () => {
+            try {
+              const note = new Notification(title, options);
+              try {
+                note.onclick = () => { try { window.focus(); note.close(); } catch (err) {} };
+              } catch (err) {}
+              return true;
+            } catch (err) { return false; }
+          };
+          const sw = (typeof navigator !== 'undefined' && navigator) ? navigator.serviceWorker : null;
+          if (sw) {
+            let regPromise = null;
+            try {
+              if (typeof sw.getRegistration === 'function') regPromise = sw.getRegistration();
+              else if (sw.ready) regPromise = sw.ready;
+            } catch (err) { regPromise = null; }
+            if (regPromise && typeof regPromise.then === 'function') {
+              return Promise.resolve(regPromise).then((reg) => {
+                if (reg && typeof reg.showNotification === 'function') {
+                  try {
+                    return Promise.resolve(reg.showNotification(title, options))
+                      .then(() => true)
+                      .catch(() => fallback());
+                  } catch (err) { return fallback(); }
+                }
+                return fallback();
+              }).catch(() => fallback());
+            }
+          }
+          return Promise.resolve(fallback());
+        } catch (err) { return Promise.resolve(false); }
+      },
+
+      // 알림 권한 버튼·안내 문구를 현재 권한에 맞춘다.
+      renderStaffAlertControls() {
+        const row = document.getElementById('staffAlertRow');
+        const btn = document.getElementById('staffAlertEnableBtn');
+        const state = document.getElementById('staffAlertState');
+        const isStaff = this.isStaffSession();
+        if (row) row.classList.toggle('hidden', !isStaff);
+        if (!btn && !state) return;
+        const supported = (typeof Notification !== 'undefined' && !!Notification);
+        const perm = supported ? String(Notification.permission || 'default') : 'unsupported';
+        if (btn) {
+          if (perm === 'granted') { btn.textContent = '🔔 새 신청 알림 켜짐'; btn.disabled = true; }
+          else if (perm === 'denied') { btn.textContent = '🔕 새 신청 알림 꺼짐'; btn.disabled = true; }
+          else if (perm === 'unsupported') { btn.textContent = '🔔 새 신청 알림'; btn.disabled = true; }
+          else { btn.textContent = '🔔 새 신청 알림 켜기'; btn.disabled = false; }
+        }
+        if (state) {
+          state.textContent = perm === 'granted'
+            ? '새 신청이 들어오면 화면 밖에서도 상단 알림으로 알려 드려요.'
+            : (perm === 'denied' ? '브라우저 사이트 설정에서 알림을 허용하면 다시 켤 수 있어요.'
+              : (perm === 'unsupported' ? '이 브라우저는 상단 알림을 지원하지 않아요.' : '한 번 눌러 켜면 새 신청을 놓치지 않아요.'));
+        }
+      },
+
+      // 알림 권한은 사용자가 이 버튼을 눌렀을 때만 요청한다.
+      enableStaffQueueAlerts() {
+        if (!this.isStaffSession()) return false;
+        if (typeof Notification === 'undefined' || !Notification) {
+          this.renderStaffAlertControls();
+          this.toast('이 브라우저는 상단 알림을 지원하지 않아요.');
+          return false;
+        }
+        if (Notification.permission === 'granted') { this.renderStaffAlertControls(); return true; }
+        if (Notification.permission === 'denied') {
+          this.renderStaffAlertControls();
+          this.toast('브라우저 사이트 설정에서 알림을 허용해 주세요.');
+          return false;
+        }
+        try {
+          this.registerStaffServiceWorker();
+          const out = Notification.requestPermission();
+          const done = (res) => {
+            this.renderStaffAlertControls();
+            if (res === 'granted') { this.toast('🔔 새 신청 알림을 켰어요.'); return true; }
+            this.toast('알림 권한이 허용되지 않았어요.');
+            return false;
+          };
+          if (out && typeof out.then === 'function') {
+            return out.then(done).catch(() => { this.renderStaffAlertControls(); return false; });
+          }
+          return done(Notification.permission);
+        } catch (err) { this.renderStaffAlertControls(); return false; }
+      },
+
+      registerStaffServiceWorker() {
+        try {
+          if (typeof navigator === 'undefined' || !navigator || !navigator.serviceWorker
+            || typeof navigator.serviceWorker.register !== 'function') return false;
+          if (this._staffSwRegistering) return true;
+          this._staffSwRegistering = true;
+          const out = navigator.serviceWorker.register('./sw.js');
+          if (out && typeof out.catch === 'function') out.catch(() => {});
+          return true;
+        } catch (err) { return false; }
+      },
+
+      // 3) 화면을 접고 구석에 작은 둥근 원형 미니 아이콘만 남긴다.
+      collapseToStaffMini() {
+        if (!this.isStaffSession()) return false;
+        const room = document.getElementById('roomView');
+        const lobby = document.getElementById('lobbyView');
+        const roomOpen = Boolean(room && !room.classList.contains('hidden'));
+        this._staffMiniReturnView = roomOpen ? 'room' : 'lobby';
+        if (lobby) lobby.classList.add('hidden');
+        if (room) room.classList.add('hidden');
+        const dock = document.getElementById('staffQueueMiniDock');
+        if (dock) dock.classList.remove('hidden');
+        this.applyStaffQueueBadge(this.queuePendingRows().length);
+        return true;
+      },
+
+      expandStaffMini() {
+        const dock = document.getElementById('staffQueueMiniDock');
+        if (dock) dock.classList.add('hidden');
+        const back = this._staffMiniReturnView || 'lobby';
+        const target = document.getElementById(back === 'room' ? 'roomView' : 'lobbyView');
+        const other = document.getElementById(back === 'room' ? 'lobbyView' : 'roomView');
+        if (other) other.classList.add('hidden');
+        if (target) target.classList.remove('hidden');
+        this._staffMiniReturnView = '';
+        return true;
+      },
+
+      expandStaffMiniOnClick() {
+        if (this._staffMiniJustDragged) { this._staffMiniJustDragged = false; return false; }
+        return this.expandStaffMini();
+      },
+
+      beginStaffMiniDrag(e) {
+        const dock = document.getElementById('staffQueueMiniDock');
+        if (!dock || !e) return;
+        const pt = (e.touches && e.touches[0]) || e;
+        const rect = (typeof dock.getBoundingClientRect === 'function')
+          ? dock.getBoundingClientRect()
+          : { left: 0, top: 0 };
+        this._staffMiniDrag = {
+          startX: Number(pt.clientX) || 0,
+          startY: Number(pt.clientY) || 0,
+          offX: (Number(pt.clientX) || 0) - (Number(rect.left) || 0),
+          offY: (Number(pt.clientY) || 0) - (Number(rect.top) || 0),
+          moved: false
+        };
+        try {
+          if (typeof dock.setPointerCapture === 'function' && e.pointerId !== undefined) dock.setPointerCapture(e.pointerId);
+        } catch (err) {}
+      },
+
+      moveStaffMiniDrag(e) {
+        const drag = this._staffMiniDrag;
+        const dock = document.getElementById('staffQueueMiniDock');
+        if (!drag || !dock || !e) return;
+        const pt = (e.touches && e.touches[0]) || e;
+        const cx = Number(pt.clientX) || 0;
+        const cy = Number(pt.clientY) || 0;
+        if (!drag.moved && (Math.abs(cx - drag.startX) > 6 || Math.abs(cy - drag.startY) > 6)) drag.moved = true;
+        if (!drag.moved) return;
+        const vw = Number((typeof window !== 'undefined' && window.innerWidth) || 360);
+        const vh = Number((typeof window !== 'undefined' && window.innerHeight) || 640);
+        const left = Math.max(4, Math.min(vw - 68, cx - drag.offX));
+        const top = Math.max(4, Math.min(vh - 68, cy - drag.offY));
+        try {
+          dock.style.left = left + 'px';
+          dock.style.top = top + 'px';
+          dock.style.right = 'auto';
+          dock.style.bottom = 'auto';
+        } catch (err) {}
+      },
+
+      endStaffMiniDrag() {
+        const drag = this._staffMiniDrag;
+        if (!drag) return;
+        this._staffMiniDrag = null;
+        if (drag.moved) {
+          this._staffMiniJustDragged = true;
+          try { setTimeout(() => { this._staffMiniJustDragged = false; }, 350); } catch (err) {}
+        }
       },
 
       // 부드러운 차임벨 (Web Audio). 브라우저가 막거나 지원하지 않으면 조용히 넘어간다.
@@ -6634,6 +6979,8 @@
         const canCreateRoom = user.role === 'counselor' || user.role === 'admin';
         document.getElementById('counselorRoomCreator').classList.toggle('hidden', !canCreateRoom);
         document.getElementById('lobbyAdminConsoleBtn').classList.toggle('hidden', user.role !== 'admin');
+        const lobbyMiniBtn = document.getElementById('lobbyMiniBtn');
+        if (lobbyMiniBtn) lobbyMiniBtn.classList.toggle('hidden', !canCreateRoom);
         document.getElementById('counselorSettingsCard').classList.toggle('hidden', !canCreateRoom);
         if (canCreateRoom) this.startCounselorCatTalk();
         else this.stopCounselorCatTalk();
@@ -10417,6 +10764,7 @@
         // 이 기기에 저장해 둔 기본 카드 덱 그림을 먼저 잡아 둔다. (상담사·관리자 기기만)
         if (!this.isClientUser()) this.applyDeckStyle(this.getCounselorSettings().deck);
         this.setupPullToRefresh();
+        this.registerStaffServiceWorker();
         this.renderDepositAccountDisplay();
         this.maybeOpenSetPasswordFromUrl();
         this.loadSpeakerQueue();
