@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261223172456" />
+  <meta name="arcana-build" content="20261223172848" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1655,6 +1655,70 @@
     }
     #staffQueueMiniBadge.hidden { display: none !important; }
     #staffAlertEnableBtn:disabled { opacity: 0.75; cursor: default; }
+
+    /* ── 유진 대표 관리자 콘솔: 회원 목록 역할 구분 (다크 밤하늘 위 고대비) ── */
+    .admin-user-summary { color: #b9b6d6; }
+    .admin-user-summary .au-count { font-weight: 800; }
+    .admin-user-summary .au-count--counselor { color: #fff8dc; }
+    .admin-user-summary .au-count--client { color: #d9ecff; }
+    .admin-user-summary .au-count--admin { color: #ffe3e3; }
+
+    .admin-user-filter {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.5;
+      border: 1px solid rgba(216, 180, 106, 0.32);
+      background: rgba(22, 24, 54, 0.62);
+      color: #d9d6ee;
+      transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+      white-space: nowrap;
+    }
+    .admin-user-filter:active { transform: scale(0.97); }
+    .admin-user-filter--counselor {
+      border: 1.5px solid #fde68a;
+      color: #fff8dc;
+      background: linear-gradient(135deg, rgba(231, 199, 122, 0.26), rgba(142, 108, 192, 0.42));
+      box-shadow: 0 0 0 1px rgba(253, 230, 138, 0.18), 0 4px 12px rgba(2, 3, 14, 0.35);
+    }
+    .admin-user-filter--all.is-active { background: linear-gradient(135deg, #f0d492, #c49a45); border-color: #fde68a; color: #14152c; box-shadow: 0 0 0 2px rgba(231, 199, 122, 0.4); }
+    .admin-user-filter--counselor.is-active { background: linear-gradient(135deg, #fde68a, #c9a4f0); border-color: #fff8dc; color: #231340; box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.55); }
+    .admin-user-filter--client.is-active { background: linear-gradient(135deg, #d9ecff, #8fb6d8); border-color: #d9ecff; color: #10202e; box-shadow: 0 0 0 2px rgba(158, 197, 232, 0.45); }
+    .admin-user-filter--admin.is-active { background: linear-gradient(135deg, #ffd0d0, #d96a7a); border-color: #ffe3e3; color: #2a0c12; box-shadow: 0 0 0 2px rgba(255, 179, 179, 0.45); }
+
+    .admin-user-card {
+      position: relative;
+      border: 1px solid rgba(216, 180, 106, 0.22);
+      background: linear-gradient(160deg, rgba(24, 26, 58, 0.9) 0%, rgba(15, 16, 36, 0.88) 60%, rgba(18, 19, 46, 0.92) 100%);
+    }
+    .admin-user-card--admin { border-left: 4px solid #ff9aa8; background: linear-gradient(160deg, rgba(112, 32, 48, 0.62) 0%, rgba(20, 21, 48, 0.92) 65%); }
+    .admin-user-card--counselor { border-left: 4px solid #fde68a; background: linear-gradient(160deg, rgba(70, 50, 122, 0.62) 0%, rgba(20, 21, 48, 0.92) 65%); }
+    .admin-user-card--client { border-left: 4px solid #9ec5e8; }
+
+    .admin-role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.5;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .admin-role-badge--admin { background: rgba(190, 54, 74, 0.45); border-color: #ffb3b3; color: #ffe9e9; }
+    .admin-role-badge--counselor { background: linear-gradient(135deg, rgba(231, 199, 122, 0.34), rgba(142, 108, 192, 0.5)); border-color: #fde68a; color: #fff8dc; }
+    .admin-role-badge--client { background: rgba(96, 140, 184, 0.36); border-color: #9ec5e8; color: #e6f1fb; }
+    .admin-role-badge--demo { background: rgba(255, 255, 255, 0.08); border-color: rgba(216, 180, 106, 0.3); color: #cfcbe6; font-weight: 700; font-size: 10px; }
+
+    .admin-user-name { font-weight: 800; color: #f3ead8; }
+    .admin-user-name--admin { color: #ffe3e3; }
+    .admin-user-name--counselor { color: #fff8dc; text-shadow: 0 0 10px rgba(253, 230, 138, 0.32); }
+    .admin-user-name--client { color: #e6f1fb; }
+    .admin-user-email { color: #b9b6d6; font-size: 11px; word-break: break-all; margin-top: 4px; }
+    .admin-user-email strong { color: #fff8dc; }
   </style>
 </head>
 <body>
@@ -2500,7 +2564,7 @@
             회원 DB 새로고침
           </button>
         </div>
-        <p id="adminUserSummary" class="text-[11px] text-[#6B5E70] mb-2"></p>
+        <p id="adminUserSummary" class="admin-user-summary text-[11px] mb-2"></p>
         <div id="adminUserFilterBar" class="flex flex-wrap gap-1.5 mb-2.5"></div>
         <div id="adminUsersBox" class="space-y-2 text-xs"></div>
       </div>
@@ -10736,26 +10800,26 @@
           const activeFilter = (this.adminUserFilter === 'counselor' || this.adminUserFilter === 'client' || this.adminUserFilter === 'admin')
             ? this.adminUserFilter : 'all';
 
-          // 회원 목록 위 요약 숫자
+          // 회원 목록 위 요약 숫자 (다크 배경 위 고대비 색)
           const summaryEl = document.getElementById('adminUserSummary');
           if (summaryEl) {
             summaryEl.innerHTML =
-              '<span class="font-bold text-[#5B3E8E]">🎙️ 상담사 ' + counts.counselor + '명</span>' +
-              ' · <span class="font-bold text-[#51677A]">🙋 내담자 ' + counts.client + '명</span>' +
-              (counts.admin ? ' · <span class="font-bold text-[#B03A2E]">👑 관리자 ' + counts.admin + '명</span>' : '');
+              '<span class="au-count au-count--counselor">🎙️ 상담사 ' + counts.counselor + '명</span>' +
+              ' · <span class="au-count au-count--client">🙋 내담자 ' + counts.client + '명</span>' +
+              (counts.admin ? ' · <span class="au-count au-count--admin">👑 관리자 ' + counts.admin + '명</span>' : '');
           }
 
-          // 보기 필터 버튼 — '상담사'는 금박·보라색으로 한눈에 띄게 강조한다.
+          // 보기 필터 버튼 — '상담사'는 밝은 금박·보라색으로 한눈에 띄게 강조한다.
           const filterBar = document.getElementById('adminUserFilterBar');
           if (filterBar) {
-            const chip = (key, label, clsOn, clsOff) =>
-              '<button type="button" data-admin-user-filter="' + key + '" onclick="app.setAdminUserFilter(\'' + key + '\')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition active:scale-[0.97] ' +
-                (activeFilter === key ? clsOn : clsOff) + '">' + label + ' (' + (key === 'all' ? counts.all : counts[key]) + ')</button>';
+            const chipHtml = (key, label) =>
+              '<button type="button" data-admin-user-filter="' + key + '" onclick="app.setAdminUserFilter(\'' + key + '\')" aria-pressed="' + (activeFilter === key ? 'true' : 'false') + '" class="admin-user-filter admin-user-filter--' + key + (activeFilter === key ? ' is-active' : '') + '">' +
+              label + ' (' + (key === 'all' ? counts.all : counts[key]) + ')</button>';
             filterBar.innerHTML =
-              chip('all', '전체', 'bg-[#FDF4F7] text-[#964F5B] border-[#B76E79] ring-2 ring-[#B76E79]/30 shadow-sm', 'bg-white text-[#6B5E70] border-[#B76E79]/25') +
-              chip('counselor', '🎙️ 상담사', 'bg-gradient-to-r from-[#FBF1D0] to-[#E8DDF7] text-[#5B3E8E] border-2 border-[#D4AF37] ring-2 ring-[#D4AF37]/50 shadow-sm', 'bg-[#FBF7EA] text-[#5B3E8E] border-2 border-[#D4AF37]/60 shadow-sm') +
-              chip('client', '🙋 내담자', 'bg-[#EAF1F8] text-[#3F5566] border-[#8FA9BF] ring-2 ring-[#8FA9BF]/30 shadow-sm', 'bg-white text-[#51677A] border-[#B76E79]/25') +
-              (counts.admin ? chip('admin', '👑 관리자', 'bg-[#FDECEC] text-[#B03A2E] border-[#C0392B] ring-2 ring-[#C0392B]/30 shadow-sm', 'bg-white text-[#B03A2E] border-[#B76E79]/25') : '');
+              chipHtml('all', '전체') +
+              chipHtml('counselor', '🎙️ 상담사') +
+              chipHtml('client', '🙋 내담자') +
+              (counts.admin ? chipHtml('admin', '👑 관리자') : '');
           }
 
           // 전체 보기에서도 관리자 → 상담사 → 내담자 순으로 상담사가 위쪽에 먼저 모인다.
@@ -10771,32 +10835,22 @@
             usersBox.innerHTML = visible.map(u => {
               const roleKey = roleKeyOf(u);
               const isCeo = roleKey === 'admin';
-              const cardCls = roleKey === 'admin'
-                ? 'border border-[#D4AF37]/60 border-l-4 border-l-[#C0392B] bg-gradient-to-r from-[#FFF7EC] to-white'
-                : roleKey === 'counselor'
-                  ? 'border border-[#D4AF37]/50 border-l-4 border-l-[#8E6CC0] bg-gradient-to-r from-[#FBF5E3] to-white'
-                  : 'border border-[#B76E79]/15 border-l-4 border-l-[#A9BED1] bg-white';
-              const badgeCls = roleKey === 'admin'
-                ? 'bg-[#FDECEC] text-[#B03A2E] border-[#E0B4A8]'
-                : roleKey === 'counselor'
-                  ? 'bg-gradient-to-r from-[#FBF1D0] to-[#EFE4FA] text-[#5B3E8E] border-[#D4AF37]'
-                  : 'bg-[#EAF1F8] text-[#51677A] border-[#C7D6E4]';
               const badgeText = roleKey === 'admin' ? '👑 관리자' : (roleKey === 'counselor' ? '🎙️ 상담사' : '🙋 내담자');
               const demoMark = u.demo
-                ? ' <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F7F3FC] text-[#6B5E70] border border-[#B76E79]/20">🧪 체험</span>'
+                ? ' <span class="admin-role-badge admin-role-badge--demo">🧪 체험</span>'
                 : '';
               const safeName = this.speakerEscape(u.name || '(이름 없음)');
               const safeEmail = this.speakerEscape(u.email || '-');
               const idArg = escapeAttr(JSON.stringify(String(u.id == null ? '' : u.id)));
               const coins = Number(u.coins || 0);
               return (
-                '<div class="p-3 rounded-2xl flex flex-wrap items-center justify-between gap-2 ' + cardCls + '" data-admin-user-role="' + roleKey + '">' +
+                '<div class="admin-user-card admin-user-card--' + roleKey + ' p-3 rounded-2xl flex flex-wrap items-center justify-between gap-2" data-admin-user-role="' + roleKey + '">' +
                   '<div class="min-w-0">' +
-                    '<p class="font-bold text-[#2D2430] flex items-center gap-1.5 flex-wrap">' +
-                      '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ' + badgeCls + '">' + badgeText + '</span>' +
-                      '<span class="break-all">' + safeName + '</span>' + demoMark +
+                    '<p class="flex items-center gap-1.5 flex-wrap">' +
+                      '<span class="admin-role-badge admin-role-badge--' + roleKey + '">' + badgeText + '</span>' +
+                      '<span class="admin-user-name admin-user-name--' + roleKey + ' break-all">' + safeName + '</span>' + demoMark +
                     '</p>' +
-                    '<p class="text-[11px] text-[#6B5E70] break-all mt-1">' + safeEmail + ' · 보유 <strong>' + coins + ' MC</strong></p>' +
+                    '<p class="admin-user-email">' + safeEmail + ' · 보유 <strong>' + coins + ' MC</strong></p>' +
                   '</div>' +
                   '<div class="flex items-center gap-1.5 flex-wrap">' +
                     '<button type="button" onclick="app.adjustUserCoins(' + idArg + ', 100)" class="soft-pill-btn px-2.5 py-1 rounded-lg font-bold">+100 MC</button>' +
