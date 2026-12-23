@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261224043218" />
+  <meta name="arcana-build" content="20261224045053" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -955,6 +955,56 @@
     }
 
     #authScreen .auth-google-label { white-space: nowrap; }
+
+    /* 회원가입 탭의 구글 가입 버튼: 유형 선택 단계별로 한눈에 구분되게 */
+    #authScreen .auth-google-step {
+      margin: 0 0 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: #e7c77a;
+      word-break: keep-all;
+    }
+
+    #authScreen .auth-google-btn.is-register-await {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(240, 234, 220, 0.76) 100%);
+      color: #6b6480;
+      border: 1.5px dashed rgba(216, 180, 106, 0.62);
+      box-shadow: none;
+    }
+
+    #authScreen .auth-google-btn.is-register-await .auth-google-mark { opacity: 0.72; }
+
+    #authScreen .auth-google-btn.is-register-counselor {
+      background: linear-gradient(135deg, #fde68a 0%, #e7c77a 48%, #b591e8 100%);
+      border: 1.5px solid #fff3c4;
+      color: #231633;
+      box-shadow: 0 10px 26px rgba(142, 108, 192, 0.55), 0 0 0 2px rgba(253, 230, 138, 0.38), inset 0 0 0 1px rgba(255, 248, 220, 0.6);
+    }
+
+    #authScreen .auth-google-btn.is-register-client {
+      background: linear-gradient(180deg, #ffffff 0%, #fbf6ec 100%);
+      border-color: #e7c77a;
+      box-shadow: 0 8px 20px rgba(2, 3, 14, 0.4), 0 0 0 2px rgba(231, 199, 122, 0.3), inset 0 0 0 1px rgba(255, 248, 220, 0.45);
+    }
+
+    #authScreen .auth-google-btn.is-register-counselor .auth-google-label,
+    #authScreen .auth-google-btn.is-register-client .auth-google-label,
+    #authScreen .auth-google-btn.is-register-await .auth-google-label {
+      white-space: normal;
+      line-height: 1.3;
+    }
+
+    /* 유형을 고르지 않고 구글 버튼을 눌렀을 때 두 유형 카드를 잠깐 강조한다 */
+    @keyframes arcanaRoleNeedPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(253, 230, 138, 0); }
+      50% { box-shadow: 0 0 0 4px rgba(253, 230, 138, 0.55), 0 0 18px rgba(231, 199, 122, 0.55); border-color: #fde68a; }
+    }
+
+    #authScreen button.reg-role-card.is-need-attention {
+      animation: arcanaRoleNeedPulse 0.7s ease-in-out 3;
+    }
 
     #authScreen #authCard > .auth-social > p.auth-social-note {
       margin: 8px 0 0;
@@ -2380,6 +2430,8 @@
         </form>
 
         <div class="auth-social mt-4 pt-4 border-t border-[#B76E79]/15">
+          <!-- 회원가입 탭에서만 보이는 단계 안내: 유형을 먼저 고르고 구글 버튼을 누른다 -->
+          <p id="googleRoleStepNote" class="auth-google-step hidden">① 위에서 유형 고르기 → ② 구글 버튼 누르기 (비밀번호 없이 끝)</p>
           <!-- 구글 원터치 로그인: 실제 Supabase Auth OAuth(signInWithOAuth)로 연결 -->
           <button type="button" id="googleOAuthBtn" onclick="app.startGoogleLogin()" aria-label="구글 계정으로 바로 시작하기" class="auth-google-btn">
             <span class="auth-google-mark" aria-hidden="true">
@@ -2390,7 +2442,7 @@
                 <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
               </svg>
             </span>
-            <span class="auth-google-label">구글 계정으로 바로 시작하기</span>
+            <span class="auth-google-label" id="googleOAuthLabel">구글 계정으로 바로 시작하기</span>
           </button>
           <p class="auth-social-note">카카오 원터치 로그인은 <strong>준비 중</strong>이에요.</p>
         </div>
@@ -3336,6 +3388,57 @@
         const nextPath = (window.location.pathname || '/') + (keep.length ? '?' + keep.join('&') : '');
         window.history.replaceState(null, '', nextPath);
       } catch (err) {}
+    }
+
+    // ── 구글 가입 시 고른 '가입 유형' 임시 기억(sessionStorage) ────────────────
+    // 회원가입 탭에서 고른 유형( counselor / client )을 구글 OAuth 리디렉션 왕복 동안만
+    // 잠시 적어 둔다. 돌아오면 consumeOAuthCallback / applyAccountSession 이 즉시 읽고 지운다.
+    // (비밀번호·토큰 같은 인증 정보는 여기에 넣지 않는다)
+    const OAUTH_PENDING_ROLE_KEY = 'arcana_oauth_pending_role';
+    const OAUTH_PENDING_ROLE_TTL_MS = 10 * 60 * 1000;
+
+    function saveOAuthPendingRole(role) {
+      try {
+        if (role === 'counselor' || role === 'client') {
+          sessionStorage.setItem(OAUTH_PENDING_ROLE_KEY, JSON.stringify({ role: role, at: Date.now() }));
+        } else {
+          sessionStorage.removeItem(OAUTH_PENDING_ROLE_KEY);
+        }
+      } catch (err) {}
+    }
+
+    function readOAuthPendingRole() {
+      try {
+        const raw = sessionStorage.getItem(OAUTH_PENDING_ROLE_KEY);
+        if (!raw) return '';
+        let role = raw;
+        let at = 0;
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            role = parsed.role;
+            at = Number(parsed.at) || 0;
+          }
+        } catch (err) {}
+        if (at && (Date.now() - at) > OAUTH_PENDING_ROLE_TTL_MS) return '';
+        return (role === 'counselor' || role === 'client') ? role : '';
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function clearOAuthPendingRole() {
+      try { sessionStorage.removeItem(OAUTH_PENDING_ROLE_KEY); } catch (err) {}
+    }
+
+    // 'YYYY-MM-DD HH:MM:SS+00' 같은 서버 시각 문자열도 안전하게 밀리초로 바꾼다.
+    function arcanaParseTimeMs(value) {
+      if (value == null || value === '') return NaN;
+      if (typeof value === 'number') return value;
+      let s = String(value).trim();
+      if (!s) return NaN;
+      s = s.replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00');
+      return Date.parse(s);
     }
 
     function generateUuid() {
@@ -4896,6 +4999,10 @@
       state: loadState(),
       // 가입 유형은 처음에 아무것도 선택하지 않은 상태로 시작한다. (반드시 본인이 고르게)
       registerRole: '',
+      // 지금 보고 있는 로그인/회원가입 탭 (구글 버튼 문구·동작을 탭에 맞춰 바꾼다)
+      authMode: 'login',
+      // consumeOAuthCallback 이 sessionStorage 에서 꺼내 넘기는 가입 유형 (적용 후 바로 비운다)
+      _oauthPendingRole: '',
       adminUserFilter: 'all',
       _serverRoomIds: null,
       socialProvider: 'kakao',
@@ -4939,17 +5046,18 @@
         if (el) el.textContent = msg;
       },
 
-      toast(msg) {
+      toast(msg, durationMs) {
         const box = document.getElementById('toastBox');
         const txt = document.getElementById('toastMsg');
         txt.textContent = msg;
         box.classList.remove('opacity-0', '-translate-y-2');
         box.classList.add('opacity-100', 'translate-y-0');
         clearTimeout(this._toastTimer);
+        const ms = Number(durationMs) > 0 ? Number(durationMs) : 2600;
         this._toastTimer = setTimeout(() => {
           box.classList.remove('opacity-100', 'translate-y-0');
           box.classList.add('opacity-0', '-translate-y-2');
-        }, 2600);
+        }, ms);
       },
 
       isStandaloneMode() {
@@ -5004,6 +5112,7 @@
 
       switchAuthMode(mode) {
         const isLogin = mode === 'login';
+        this.authMode = isLogin ? 'login' : 'register';
         document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
         document.getElementById('registerForm').classList.toggle('hidden', isLogin);
         document.getElementById('tabLoginBtn').className = isLogin
@@ -5015,6 +5124,64 @@
         // 역할별 가입 바로가기는 로그인 탭에서만 보여 준다(회원가입 탭에는 폼 안에 같은 역할 카드가 있다).
         const quick = document.getElementById('authQuickJoin');
         if (quick && quick.classList) quick.classList.toggle('hidden', !isLogin);
+        this.updateGoogleAuthButton();
+      },
+
+      // 탭(로그인/회원가입)과 고른 가입 유형에 맞춰 구글 버튼 문구·느낌·단계 안내를 바꾼다.
+      //  · 로그인 탭: '구글 계정으로 바로 시작하기' (기존 그대로)
+      //  · 회원가입 탭: 유형 미선택 / 타로 상담사 / 일반 내담자 으로 나눠 표시
+      updateGoogleAuthButton() {
+        const btn = document.getElementById('googleOAuthBtn');
+        if (!btn) return;
+        const isRegister = this.authMode === 'register';
+        const role = this.registerRole === 'counselor' ? 'counselor' : (this.registerRole === 'client' ? 'client' : '');
+        const label = document.getElementById('googleOAuthLabel') || (typeof btn.querySelector === 'function' ? btn.querySelector('.auth-google-label') : null);
+        const stepNote = document.getElementById('googleRoleStepNote');
+        if (btn.classList) {
+          btn.classList.remove('is-register-await', 'is-register-counselor', 'is-register-client');
+          if (isRegister) {
+            btn.classList.add(role === 'counselor' ? 'is-register-counselor' : (role === 'client' ? 'is-register-client' : 'is-register-await'));
+          }
+        }
+        let text = '구글 계정으로 바로 시작하기';
+        let aria = '구글 계정으로 바로 시작하기';
+        if (isRegister) {
+          if (role === 'counselor') {
+            text = '구글로 타로 상담사 바로 가입하기';
+            aria = '구글로 타로 상담사 바로 가입하기';
+          } else if (role === 'client') {
+            text = '구글로 일반 내담자 바로 가입하기';
+            aria = '구글로 일반 내담자 바로 가입하기';
+          } else {
+            text = '위에서 유형 먼저 선택 후 구글 가입';
+            aria = '위에서 가입 유형을 먼저 선택한 뒤 구글 가입하기';
+          }
+        }
+        if (label) label.textContent = text;
+        if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-label', aria);
+        if (stepNote && stepNote.classList) stepNote.classList.toggle('hidden', !isRegister);
+      },
+
+      // 유형을 고르지 않고 구글 버튼을 눌렀을 때: 두 유형 카드를 잠깐 반짝 강조하고 그 위치로 스크롤한다.
+      highlightRegisterRoleCards() {
+        const ids = ['roleCounselorBtn', 'roleClientBtn'];
+        ids.forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el || !el.classList) return;
+          el.classList.remove('is-need-attention');
+          el.classList.add('is-need-attention');
+        });
+        const target = document.getElementById('roleCounselorBtn') || document.getElementById('roleClientBtn');
+        if (target && typeof target.scrollIntoView === 'function') {
+          try { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) {}
+        }
+        clearTimeout(this._roleHighlightTimer);
+        this._roleHighlightTimer = setTimeout(() => {
+          ids.forEach((id) => {
+            const el = document.getElementById(id);
+            if (el && el.classList) el.classList.remove('is-need-attention');
+          });
+        }, 2400);
       },
 
       // 로그인 화면의 '🔮 타로 상담사 회원가입' / '🙋 일반 내담자 가입' 바로가기.
@@ -5060,6 +5227,7 @@
           submitBtn.classList.toggle('reg-submit-awaiting', !next);
           if (typeof submitBtn.setAttribute === 'function') submitBtn.setAttribute('aria-disabled', next ? 'false' : 'true');
         }
+        this.updateGoogleAuthButton();
       },
 
       // Supabase Auth 오류를 사용자가 바로 이해할 수 있는 한국어 문장으로 바꾼다.
@@ -5395,6 +5563,23 @@
       // 구글만 실제 Supabase OAuth(signInWithOAuth → authorize → accounts.google.com)로 인증한다.
       async startGoogleLogin() {
         if (this._googleLoggingIn) return;
+        // 회원가입 탭에서는 유형을 먼저 고르게 한다.
+        // 유형 없이 바로 구글 계정으로 넘어가 엉뚱한 유형(기본 내담자)으로 가입되는 실수를 막는다.
+        if (this.authMode === 'register') {
+          const chosenRole = this.registerRole === 'counselor' ? 'counselor' : (this.registerRole === 'client' ? 'client' : '');
+          if (!chosenRole) {
+            clearOAuthPendingRole();
+            this._oauthPendingRole = '';
+            this.toast("먼저 위에서 '타로 상담사' 또는 '일반 내담자'를 골라 주세요.");
+            this.highlightRegisterRoleCards();
+            return;
+          }
+          // 돌아왔을 때 이 유형으로 가입 처리하도록 잠시 기억한다. (로그인 탭에서는 기억하지 않는다)
+          saveOAuthPendingRole(chosenRole);
+        } else {
+          clearOAuthPendingRole();
+          this._oauthPendingRole = '';
+        }
         if (!supabaseClient || !supabaseClient.auth || typeof supabaseClient.auth.signInWithOAuth !== 'function') {
           this.toast('지금은 구글 로그인을 할 수 없어요. 잠시 뒤 다시 시도해 주세요.');
           return;
@@ -5463,6 +5648,8 @@
           clearOAuthUrlParams();
 
           if (errCode || errDesc) {
+            clearOAuthPendingRole();
+            this._oauthPendingRole = '';
             const msg = this.googleAuthErrorMessage({ code: errCode, message: errDesc },
               '구글 로그인을 하지 못했어요. 일반 이메일 가입을 이용해 주세요.');
             setTimeout(() => { try { this.toast(msg); } catch (err) {} }, 400);
@@ -5489,6 +5676,9 @@
             session = res && res.data ? res.data.session : null;
           }
           if (session && session.user) {
+            // 회원가입 탭에서 적어 둔 가입 유형은 여기서 바로 읽고 지운다. (다음 단계에서 한 번만 사용)
+            this._oauthPendingRole = readOAuthPendingRole();
+            clearOAuthPendingRole();
             rememberArcanaSession(session);
             this._oauthJustSignedIn = true;
             return session;
@@ -5501,13 +5691,77 @@
         }
       },
 
+      // 구글 회원가입에서 고른 유형을 한 번만 꺼내고 sessionStorage 에서도 지운다.
+      takeOAuthPendingRole() {
+        let role = this._oauthPendingRole || '';
+        this._oauthPendingRole = '';
+        if (!role) role = readOAuthPendingRole();
+        clearOAuthPendingRole();
+        return (role === 'counselor' || role === 'client') ? role : '';
+      },
+
+      // 인증 계정과 프로필이 둘 다 방금(5분 이내) 만들어진 '신규 가입'인지 확인한다.
+      // 기존 회원은 이 검사를 통과하지 못하므로 역할이 바뀌지 않는다.
+      isFreshSignupAccount(profile, authUser) {
+        const now = Date.now();
+        const fresh = (value) => {
+          const t = arcanaParseTimeMs(value);
+          if (!isFinite(t)) return false;
+          const diff = now - t;
+          return diff >= -60000 && diff <= 5 * 60 * 1000;
+        };
+        return fresh(profile && profile.created_at) && fresh(authUser && authUser.created_at);
+      },
+
       // Auth 세션(이메일·구글 OAuth) 하나를 앱 회원으로 바꿔 로그인 상태로 만든다.
       // profiles 행이 아직 없으면(구글 OAuth 첫 로그인 등) client 역할로 하나 만들어 준다.
       // (기존 관리자 행 role='admin' 은 그대로 읽기만 하고 건드리지 않는다)
       async applyAccountSession(session) {
         if (!session || !session.user || isAnonymousSession(session)) return null;
-        const profile = await this.ensureMyProfile(session.user);
-        const user = this.buildUserFromProfile(profile, session.user);
+        const authUser = session.user;
+        // 구글 회원가입에서 고른 유형(한 번만 꺼내고 지운다)
+        const pendingRole = this.takeOAuthPendingRole();
+        const beforeProfile = await this.fetchMyProfile(authUser.id);
+        let profile = beforeProfile || await this.ensureMyProfile(authUser);
+        this._oauthSignupWelcomeRole = '';
+        this._oauthExistingRoleNotice = '';
+
+        if (pendingRole && profile) {
+          const currentRole = String(profile.role || 'client').toLowerCase();
+          const fresh = this.isFreshSignupAccount(profile, authUser);
+          if (pendingRole === 'counselor') {
+            if (currentRole === 'admin') {
+              // 관리자 계정은 절대 바꾸지 않는다.
+              this._oauthExistingRoleNotice = '이미 가입된 계정이에요. 기존 유형(관리자)을 그대로 유지합니다.';
+            } else if (!fresh) {
+              // 예전에 이미 가입해 둔 계정: 역할을 절대 바꾸지 않고 기존 유형을 그대로 유지한다.
+              this._oauthExistingRoleNotice = '이미 가입된 계정이에요. 기존 유형(' + (currentRole === 'counselor' ? '타로 상담사' : '일반 내담자') + ')을 그대로 유지합니다.';
+            } else if (currentRole === 'client') {
+              // 방금 생긴 신규 계정만: 서버 RPC 로 counselor 초기 역할을 1회 신청한다.
+              // (서버가 5분 이내·본인·client·비관리자 조건을 다시 검사한다)
+              let rpcOk = false;
+              try {
+                if (supabaseClient && typeof supabaseClient.rpc === 'function') {
+                  const res = await supabaseClient.rpc('arcana_set_my_initial_role', { p_role: 'counselor' });
+                  if (res && !res.error && res.data && (res.data.ok === true || res.data === true)) rpcOk = true;
+                }
+              } catch (err) {}
+              if (rpcOk) {
+                const updated = await this.fetchMyProfile(authUser.id);
+                profile = updated || Object.assign({}, profile, { role: 'counselor' });
+                this._oauthSignupWelcomeRole = 'counselor';
+              } else {
+                this._oauthSignupWelcomeRole = 'client';
+              }
+            } else if (currentRole === 'counselor') {
+              this._oauthSignupWelcomeRole = 'counselor';
+            }
+          } else if (pendingRole === 'client') {
+            if (fresh) this._oauthSignupWelcomeRole = 'client';
+          }
+        }
+
+        const user = this.buildUserFromProfile(profile, authUser);
         if (!user || !user.id) return null;
         this.rememberLocalUser(user);
         this.state.currentUser = user.id;
@@ -12876,8 +13130,22 @@
         // 구글 원터치 로그인으로 막 돌아왔다면 입장 안내를 한 번 보여 준다.
         if (this._oauthJustSignedIn && current) {
           this._oauthJustSignedIn = false;
-          this.toast('✨ ' + current.name + '님, 구글 계정으로 로그인했습니다.');
+          const signupRole = this._oauthSignupWelcomeRole || '';
+          const keepNotice = this._oauthExistingRoleNotice || '';
+          this._oauthSignupWelcomeRole = '';
+          this._oauthExistingRoleNotice = '';
+          if (signupRole === 'counselor') {
+            this.toast('✨ ' + current.name + '님, 타로 상담사로 가입 완료됐어요! 상담사 설정 · 정산에서 전문분야·정산 계좌를 입력해 주세요.', 5200);
+          } else if (signupRole === 'client') {
+            this.toast('✨ ' + current.name + '님, 일반 내담자로 가입 완료됐어요!', 3600);
+          } else if (keepNotice) {
+            this.toast(keepNotice, 4200);
+          } else {
+            this.toast('✨ ' + current.name + '님, 구글 계정으로 로그인했습니다.');
+          }
         }
+        // 로그인·회원가입 탭 상태에 맞춰 구글 버튼 문구를 한 번 맞춘다.
+        this.updateGoogleAuthButton();
       }
     };
 

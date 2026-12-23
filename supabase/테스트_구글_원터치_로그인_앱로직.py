@@ -28,7 +28,7 @@ function fakeEl() {
   };
 }
 var document = {
-  getElementById(){ return fakeEl(); },
+  getElementById(id){ return trackedEl(id); },
   querySelector(){ return null; },
   querySelectorAll(){ return []; },
   createElement(){ return fakeEl(); },
@@ -37,6 +37,35 @@ var document = {
   body: fakeEl(),
   addEventListener(){}
 };
+// 실제 classList·textContent·스크롤 호출을 기억하는 요소(버튼 문구·카드 강조 확인용)
+var _tracked = {};
+function trackedEl(id) {
+  if (!_tracked[id]) {
+    var el = fakeEl();
+    var classes = {};
+    var attrs = {};
+    el.id = id;
+    el._classes = classes;
+    el._attrs = attrs;
+    el._scrolled = 0;
+    el.classList = {
+      add: function (c) { classes[c] = true; },
+      remove: function (c) { delete classes[c]; },
+      toggle: function (c, force) {
+        if (force === undefined) { if (classes[c]) delete classes[c]; else classes[c] = true; }
+        else if (force) classes[c] = true;
+        else delete classes[c];
+        return !!classes[c];
+      },
+      contains: function (c) { return !!classes[c]; }
+    };
+    el.setAttribute = function (k, v) { attrs[k] = String(v); };
+    el.getAttribute = function (k) { return attrs[k] || null; };
+    el.scrollIntoView = function () { el._scrolled++; };
+    _tracked[id] = el;
+  }
+  return _tracked[id];
+}
 document.documentElement = fakeEl();
 var _store = {};
 var localStorage = {
@@ -44,7 +73,12 @@ var localStorage = {
   setItem(k, v){ _store[k] = String(v); },
   removeItem(k){ delete _store[k]; }
 };
-var sessionStorage = { getItem(){ return null; }, setItem(){}, removeItem(){} };
+var _ss = {};
+var sessionStorage = {
+  getItem(k){ return Object.prototype.hasOwnProperty.call(_ss, k) ? _ss[k] : null; },
+  setItem(k, v){ _ss[k] = String(v); },
+  removeItem(k){ delete _ss[k]; }
+};
 var structuredClone = function (v) { return JSON.parse(JSON.stringify(v)); };
 var setInterval = function () { return 1; };
 var clearInterval = function () {};
@@ -102,7 +136,11 @@ var fake = {
     };
     return q;
   },
-  rpc: function () { return Promise.resolve({ data: null, error: null }); },
+  rpc: function (name, args) {
+    fake.calls.push({ kind: 'rpc', name: name, args: args });
+    if (typeof fake.onRpc === 'function') return Promise.resolve(fake.onRpc(name, args));
+    return Promise.resolve(fake.rpcResult || { data: null, error: null });
+  },
   auth: {
     getSession: function () { fake.calls.push({ kind: 'auth', name: 'getSession' }); return Promise.resolve({ data: { session: fake.session } }); },
     signInAnonymously: function () {
@@ -151,22 +189,32 @@ function reset() {
   fake.oauthError = null;
   fake.setSessionError = null;
   fake.oauthSession = null;
+  fake.rpcResult = null;
+  fake.onRpc = null;
   window.location.hash = '';
   window.location.search = '';
   historyCalls.length = 0;
   pendingTimers.length = 0;
   _store = {};
+  _ss = {};
+  _tracked = {};
   arcanaSession = null;
   arcanaSessionPromise = null;
   logs.length = 0;
   app._googleLoggingIn = false;
   app._oauthJustSignedIn = false;
+  app._oauthPendingRole = '';
+  app._oauthSignupWelcomeRole = '';
+  app._oauthExistingRoleNotice = '';
+  app.authMode = 'login';
+  app.registerRole = '';
   app.state.users = [];
   app.state.currentUser = null;
   app.adminUserId = null;
   app.toast = function (m) { logs.push('toast:' + m); };
 }
 function authCalls(name) { return fake.calls.filter(function (c) { return c.kind === 'auth' && c.name === name; }); }
+function rpcCalls(name) { return fake.calls.filter(function (c) { return c.kind === 'rpc' && (!name || c.name === name); }); }
 function upsertsOf(table) { return fake.calls.filter(function (c) { return c.kind === 'upsert' && c.table === table; }); }
 function runTimers() { var list = pendingTimers.splice(0); for (var i = 0; i < list.length; i++) { try { list[i](); } catch (e) {} } }
 app.toast = function (m) { logs.push('toast:' + m); };
@@ -316,6 +364,180 @@ app.confirmSocialLogin().then(function (r3) {
   globalThis.__done = true;
 });
 """,
+    "회원가입 탭 유형 미선택 구글 클릭 차단": r"""
+reset();
+app.switchAuthMode('register');
+app.registerRole = '';
+app.updateGoogleAuthButton();
+globalThis.__done = false;
+app.startGoogleLogin().then(function () {
+  globalThis.__res = {
+    oauthCalls: authCalls('signInWithOAuth').length,
+    toasts: logs.slice(),
+    pending: sessionStorage.getItem('arcana_oauth_pending_role'),
+    counselorAttention: document.getElementById('roleCounselorBtn').classList.contains('is-need-attention'),
+    clientAttention: document.getElementById('roleClientBtn').classList.contains('is-need-attention'),
+    scrolled: document.getElementById('roleCounselorBtn')._scrolled,
+    btnText: document.getElementById('googleOAuthLabel').textContent,
+    awaitClass: document.getElementById('googleOAuthBtn').classList.contains('is-register-await'),
+    stepHidden: document.getElementById('googleRoleStepNote').classList.contains('hidden')
+  };
+  globalThis.__done = true;
+});
+""",
+    "회원가입 탭 타로 상담사 선택 문구·저장": r"""
+reset();
+app.switchAuthMode('register');
+app.selectRegisterRole('counselor');
+globalThis.__done = false;
+app.startGoogleLogin().then(function () {
+  var raw = sessionStorage.getItem('arcana_oauth_pending_role');
+  var parsed = null;
+  try { parsed = JSON.parse(raw); } catch (e) {}
+  globalThis.__res = {
+    label: document.getElementById('googleOAuthLabel').textContent,
+    aria: document.getElementById('googleOAuthBtn').getAttribute('aria-label'),
+    counselorClass: document.getElementById('googleOAuthBtn').classList.contains('is-register-counselor'),
+    stepHidden: document.getElementById('googleRoleStepNote').classList.contains('hidden'),
+    oauthCalls: authCalls('signInWithOAuth').length,
+    pending: parsed && parsed.role
+  };
+  globalThis.__done = true;
+});
+""",
+    "회원가입 탭 일반 내담자 선택 문구·저장": r"""
+reset();
+app.switchAuthMode('register');
+app.selectRegisterRole('client');
+globalThis.__done = false;
+app.startGoogleLogin().then(function () {
+  var raw = sessionStorage.getItem('arcana_oauth_pending_role');
+  var parsed = null;
+  try { parsed = JSON.parse(raw); } catch (e) {}
+  globalThis.__res = {
+    label: document.getElementById('googleOAuthLabel').textContent,
+    aria: document.getElementById('googleOAuthBtn').getAttribute('aria-label'),
+    clientClass: document.getElementById('googleOAuthBtn').classList.contains('is-register-client'),
+    stepHidden: document.getElementById('googleRoleStepNote').classList.contains('hidden'),
+    oauthCalls: authCalls('signInWithOAuth').length,
+    pending: parsed && parsed.role
+  };
+  globalThis.__done = true;
+});
+""",
+    "로그인 탭 기존 문구 유지·유형 저장 안 함": r"""
+reset();
+app.switchAuthMode('login');
+app.selectRegisterRole('counselor');
+sessionStorage.setItem('arcana_oauth_pending_role', JSON.stringify({ role: 'client', at: Date.now() }));
+globalThis.__done = false;
+app.startGoogleLogin().then(function () {
+  globalThis.__res = {
+    label: document.getElementById('googleOAuthLabel').textContent,
+    stepHidden: document.getElementById('googleRoleStepNote').classList.contains('hidden'),
+    oauthCalls: authCalls('signInWithOAuth').length,
+    pending: sessionStorage.getItem('arcana_oauth_pending_role'),
+    registerClass: document.getElementById('googleOAuthBtn').classList.contains('is-register-counselor')
+  };
+  globalThis.__done = true;
+});
+""",
+    "신규 구글 가입(타로 상담사) RPC 로 counselor 전환": r"""
+reset();
+app.switchAuthMode('register');
+app.selectRegisterRole('counselor');
+var nowIso = new Date().toISOString();
+var freshUser = { id: 'eeeeeeee-1111-4111-8111-eeeeeeeeeeee', is_anonymous: false, email: 'newcounselor@gmail.com', created_at: nowIso, app_metadata: { provider: 'google', providers: ['google'] }, user_metadata: { full_name: '구글상담사', name: '구글상담사', email: 'newcounselor@gmail.com' } };
+fake.oauthSession = { user: freshUser, access_token: 'a', refresh_token: 'r' };
+fake.profilesRows = [{ id: freshUser.id, email: freshUser.email, nickname: '구글상담사', role: 'client', coins: 0, created_at: nowIso }];
+fake.onRpc = function (name, args) {
+  if (name === 'arcana_set_my_initial_role') { fake.profilesRows[0].role = 'counselor'; return { data: { ok: true, role: 'counselor' }, error: null }; }
+  return { data: null, error: null };
+};
+globalThis.__done = false;
+app.startGoogleLogin().then(function () {
+  window.location.hash = '#access_token=a&refresh_token=r&token_type=bearer';
+  return app.consumeOAuthCallback();
+}).then(function (s) { return app.applyAccountSession(s); }).then(function (u) {
+  var rc = rpcCalls('arcana_set_my_initial_role');
+  globalThis.__res = {
+    role: u ? u.role : null,
+    rpcCount: rc.length,
+    rpcRoleArg: rc.length ? rc[0].args.p_role : null,
+    welcome: app._oauthSignupWelcomeRole,
+    pendingLeft: sessionStorage.getItem('arcana_oauth_pending_role'),
+    upserts: upsertsOf('profiles').length
+  };
+  globalThis.__done = true;
+});
+""",
+    "기존 회원이 회원가입 탭에서 상담사 고르고 구글 로그인 → 역할 유지": r"""
+reset();
+app.switchAuthMode('register');
+app.selectRegisterRole('counselor');
+var oldUser = { id: 'ffffffff-1111-4111-8111-ffffffffffff', is_anonymous: false, email: 'oldclient@gmail.com', created_at: '2026-12-19T03:25:23.000Z', app_metadata: { provider: 'google', providers: ['google'] }, user_metadata: { full_name: '기존내담자', name: '기존내담자', email: 'oldclient@gmail.com' } };
+fake.oauthSession = { user: oldUser, access_token: 'a', refresh_token: 'r' };
+fake.profilesRows = [{ id: oldUser.id, email: oldUser.email, nickname: '기존내담자', role: 'client', coins: 0, created_at: '2026-12-19T03:25:23.000Z' }];
+globalThis.__done = false;
+app.startGoogleLogin().then(function () {
+  window.location.hash = '#access_token=a&refresh_token=r&token_type=bearer';
+  return app.consumeOAuthCallback();
+}).then(function (s) { return app.applyAccountSession(s); }).then(function (u) {
+  globalThis.__res = {
+    role: u ? u.role : null,
+    rpcCount: rpcCalls('arcana_set_my_initial_role').length,
+    notice: app._oauthExistingRoleNotice,
+    welcome: app._oauthSignupWelcomeRole,
+    upserts: upsertsOf('profiles').length
+  };
+  globalThis.__done = true;
+});
+""",
+    "관리자 계정은 신규여도 역할 유지(RPC 0)": r"""
+reset();
+app.switchAuthMode('register');
+app.selectRegisterRole('counselor');
+var nowIso2 = new Date().toISOString();
+var adminUser = { id: '3ee8d750-9b43-4b54-9097-5a09a1818242', is_anonymous: false, email: 'ddakdagury80@gmail.com', created_at: nowIso2, app_metadata: { provider: 'google', providers: ['google', 'email'] }, user_metadata: { full_name: '오건중', name: '오건중', email: 'ddakdagury80@gmail.com' } };
+fake.oauthSession = { user: adminUser, access_token: 'a', refresh_token: 'r' };
+fake.profilesRows = [{ id: adminUser.id, email: adminUser.email, nickname: '유진', role: 'admin', coins: 150, created_at: nowIso2 }];
+globalThis.__done = false;
+app.startGoogleLogin().then(function () {
+  window.location.hash = '#access_token=a&refresh_token=r&token_type=bearer';
+  return app.consumeOAuthCallback();
+}).then(function (s) { return app.applyAccountSession(s); }).then(function (u) {
+  globalThis.__res = {
+    role: u ? u.role : null,
+    rpcCount: rpcCalls('arcana_set_my_initial_role').length,
+    notice: app._oauthExistingRoleNotice,
+    adminUserId: app.adminUserId,
+    upserts: upsertsOf('profiles').length
+  };
+  globalThis.__done = true;
+});
+""",
+    "신규 여도 RPC 거부면 client 유지": r"""
+reset();
+app.switchAuthMode('register');
+app.selectRegisterRole('counselor');
+var nowIso3 = new Date().toISOString();
+var freshUser2 = { id: 'abababab-1111-4111-8111-abababababab', is_anonymous: false, email: 'newclient@gmail.com', created_at: nowIso3, app_metadata: { provider: 'google', providers: ['google'] }, user_metadata: { full_name: '구글신규', name: '구글신규', email: 'newclient@gmail.com' } };
+fake.oauthSession = { user: freshUser2, access_token: 'a', refresh_token: 'r' };
+fake.profilesRows = [{ id: freshUser2.id, email: freshUser2.email, nickname: '구글신규', role: 'client', coins: 0, created_at: nowIso3 }];
+fake.rpcResult = { data: { ok: false, reason: 'too_old' }, error: null };
+globalThis.__done = false;
+app.startGoogleLogin().then(function () {
+  window.location.hash = '#access_token=a&refresh_token=r&token_type=bearer';
+  return app.consumeOAuthCallback();
+}).then(function (s) { return app.applyAccountSession(s); }).then(function (u) {
+  globalThis.__res = {
+    role: u ? u.role : null,
+    rpcCount: rpcCalls('arcana_set_my_initial_role').length,
+    welcome: app._oauthSignupWelcomeRole
+  };
+  globalThis.__done = true;
+});
+""",
 }
 
 STATIC_TESTS = r"""
@@ -358,6 +580,29 @@ STATIC_TESTS = r"""
   check('confirmSocialLogin 은 여전히 차단(로컬 회원 추가 없음)',
     String(app.confirmSocialLogin).indexOf('준비 중') >= 0 && String(app.confirmSocialLogin).indexOf('save(') === -1);
   check('테스트 운영 중 안내 문구가 들어 있다', html.indexOf('현재 구글 로그인은 테스트 운영 중이에요. 일반 이메일 가입을 이용해 주세요.') >= 0);
+
+  // ── 회원가입 탭 구글 가입 유형 안내 ──
+  check('회원가입 탭 3단계 버튼 문구가 모두 있다',
+    html.indexOf('위에서 유형 먼저 선택 후 구글 가입') >= 0
+    && html.indexOf('구글로 타로 상담사 바로 가입하기') >= 0
+    && html.indexOf('구글로 일반 내담자 바로 가입하기') >= 0);
+  check('유형 미선택 차단 안내 문구가 있다',
+    String(app.startGoogleLogin).indexOf("먼저 위에서 '타로 상담사' 또는 '일반 내담자'를 골라 주세요.") >= 0);
+  check('단계 안내 한 줄(① 유형 → ② 구글)이 마크업에 있다',
+    html.indexOf('① 위에서 유형 고르기 → ② 구글 버튼 누르기 (비밀번호 없이 끝)') >= 0);
+  check('임시 가입 유형 키(arcana_oauth_pending_role)를 sessionStorage 에 썼다 지운다',
+    html.indexOf("OAUTH_PENDING_ROLE_KEY = 'arcana_oauth_pending_role'") >= 0
+    && String(app.consumeOAuthCallback).indexOf('readOAuthPendingRole') >= 0
+    && String(app.consumeOAuthCallback).indexOf('clearOAuthPendingRole') >= 0
+    && String(app.applyAccountSession).indexOf('takeOAuthPendingRole') >= 0);
+  check('신규 상담사 역할 전환은 서버 RPC(arcana_set_my_initial_role)로만 요청한다',
+    String(app.applyAccountSession).indexOf("rpc('arcana_set_my_initial_role'") >= 0
+    && String(app.applyAccountSession).indexOf('isFreshSignupAccount') >= 0);
+  check('구글 버튼 문구에 유형별 CSS 클래스가 있다',
+    html.indexOf('.auth-google-btn.is-register-await') >= 0
+    && html.indexOf('.auth-google-btn.is-register-counselor') >= 0
+    && html.indexOf('.auth-google-btn.is-register-client') >= 0
+    && html.indexOf('.reg-role-card.is-need-attention') >= 0);
 })();
 """
 
@@ -435,6 +680,46 @@ s = r['모의 계정 생성 경로(openSocialModal/confirmSocialLogin)는 계속
 checks.append(('openSocialModal 은 계속 차단(준비 중 안내, false)', bool(s) and s['r1'] is False and s['r2'] is False, s))
 checks.append(('confirmSocialLogin 은 계속 차단(false, 프로필 생성 0회)', bool(s) and s['r3'] is False and s['upserts'] == 0, s))
 checks.append(('confirmSocialLogin 안내에 준비 중 문구', bool(s) and any('준비 중' in t for t in s['toasts']), s))
+
+s = r['회원가입 탭 유형 미선택 구글 클릭 차단']
+checks.append(('유형 없이 구글 버튼을 누르면 signInWithOAuth 를 부르지 않는다', bool(s) and s['oauthCalls'] == 0, s))
+checks.append(('유형 먼저 고르라는 안내 토스트가 뜬다', bool(s) and any("먼저 위에서 '타로 상담사' 또는 '일반 내담자'를 골라 주세요." in t for t in s['toasts']), s))
+checks.append(('두 유형 카드가 잠깐 강조되고 그 위치로 스크롤한다', bool(s) and s['counselorAttention'] and s['clientAttention'] and s['scrolled'] >= 1, s))
+checks.append(('미선택 상태 버튼 문구는 "위에서 유형 먼저 선택 후 구글 가입"', bool(s) and s['btnText'] == '위에서 유형 먼저 선택 후 구글 가입' and s['awaitClass'], s))
+checks.append(('회원가입 탭에서 단계 안내가 보인다', bool(s) and s['stepHidden'] is False, s))
+checks.append(('차단됐으니 임시 가입 유형을 저장하지 않는다', bool(s) and s['pending'] is None, s))
+
+s = r['회원가입 탭 타로 상담사 선택 문구·저장']
+checks.append(('타로 상담사 선택 시 버튼 문구가 바뀐다', bool(s) and s['label'] == '구글로 타로 상담사 바로 가입하기' and s['aria'] == '구글로 타로 상담사 바로 가입하기', s))
+checks.append(('타로 상담사 선택 시 금박·보라 강조 클래스가 붙는다', bool(s) and s['counselorClass'], s))
+checks.append(('타로 상담사 선택 시 signInWithOAuth 를 부른다', bool(s) and s['oauthCalls'] == 1, s))
+checks.append(('타로 상담사를 임시 키에 저장한다', bool(s) and s['pending'] == 'counselor', s))
+
+s = r['회원가입 탭 일반 내담자 선택 문구·저장']
+checks.append(('일반 내담자 선택 시 버튼 문구가 바뀐다', bool(s) and s['label'] == '구글로 일반 내담자 바로 가입하기' and s['aria'] == '구글로 일반 내담자 바로 가입하기', s))
+checks.append(('일반 내담자 선택 시 흰색·금박 클래스가 붙는다', bool(s) and s['clientClass'], s))
+checks.append(('일반 내담자 선택 시 signInWithOAuth 를 부른다', bool(s) and s['oauthCalls'] == 1, s))
+checks.append(('일반 내담자를 임시 키에 저장한다', bool(s) and s['pending'] == 'client', s))
+
+s = r['로그인 탭 기존 문구 유지·유형 저장 안 함']
+checks.append(('로그인 탭에서는 기존 문구 "구글 계정으로 바로 시작하기" 그대로', bool(s) and s['label'] == '구글 계정으로 바로 시작하기', s))
+checks.append(('로그인 탭에서는 유형 없이도 바로 signInWithOAuth 를 부른다', bool(s) and s['oauthCalls'] == 1, s))
+checks.append(('로그인 탭에서는 단계 안내를 숨기고 임시 유형도 지운다', bool(s) and s['stepHidden'] is True and s['pending'] is None and s['registerClass'] is False, s))
+
+s = r['신규 구글 가입(타로 상담사) RPC 로 counselor 전환']
+checks.append(('신규 가입(5분 이내)이 타로 상담사를 고르면 RPC 로 counselor 가 된다', bool(s) and s['role'] == 'counselor' and s['rpcCount'] == 1 and s['rpcRoleArg'] == 'counselor', s))
+checks.append(('전환 뒤 상담사 가입 환영 표시가 서고 임시 키는 비워진다', bool(s) and s['welcome'] == 'counselor' and s['pendingLeft'] is None, s))
+
+s = r['기존 회원이 회원가입 탭에서 상담사 고르고 구글 로그인 → 역할 유지']
+checks.append(('기존 회원은 타로 상담사를 골라도 client 역할을 그대로 유지한다', bool(s) and s['role'] == 'client' and s['rpcCount'] == 0, s))
+checks.append(('기존 회원 안내 문구에 기존 유형(일반 내담자) 유지가 적힌다', bool(s) and '기존 유형(일반 내담자)' in (s.get('notice') or ''), s))
+
+s = r['관리자 계정은 신규여도 역할 유지(RPC 0)']
+checks.append(('관리자는 pending 과 무관하게 admin 유지·RPC 0회', bool(s) and s['role'] == 'admin' and s['rpcCount'] == 0 and s['adminUserId'] == '3ee8d750-9b43-4b54-9097-5a09a1818242', s))
+checks.append(('관리자에게는 기존 유형(관리자) 유지 안내가 적힌다', bool(s) and '기존 유형(관리자)' in (s.get('notice') or ''), s))
+
+s = r['신규 여도 RPC 거부면 client 유지']
+checks.append(('서버 RPC 가 거부하면 client 로 남는다', bool(s) and s['role'] == 'client' and s['rpcCount'] == 1, s))
 
 for (name, ok, extra) in checks:
     rows.append({"name": name, "ok": bool(ok), "extra": "" if ok else str(extra)})
