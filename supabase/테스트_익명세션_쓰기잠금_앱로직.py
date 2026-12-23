@@ -106,6 +106,14 @@ var fake = {
       });
     },
     signInWithPassword: function () { fake.calls.push({ kind: 'auth', name: 'signInWithPassword' }); return Promise.resolve({ data: null, error: { message: 'no' } }); },
+    signUp: function (opts) {
+      fake.calls.push({ kind: 'auth', name: 'signUp', opts: opts });
+      if (fake.signUpError) return Promise.resolve({ data: null, error: fake.signUpError });
+      var user = { id: 'bbbbbbbb-1111-4111-8111-bbbbbbbbbbbb', email: opts && opts.email, is_anonymous: false, app_metadata: { provider: 'email' }, user_metadata: (opts && opts.options && opts.options.data) || {} };
+      var session = { access_token: 'signed-up-token', user: user };
+      fake.session = session;
+      return Promise.resolve({ data: { user: user, session: session }, error: null });
+    },
     signOut: function () { fake.calls.push({ kind: 'auth', name: 'signOut' }); fake.session = null; return Promise.resolve({}); },
     onAuthStateChange: function () {}
   }
@@ -135,6 +143,7 @@ function reset() {
   fake.session = null;
   fake.anonSession = null;
   fake.anonError = null;
+  fake.signUpError = null;
   _store = {};
   arcanaSession = null;
   arcanaSessionPromise = null;
@@ -247,7 +256,7 @@ setRoomOwnerKey('room-mine', 'owner-key-abcdefghij');
 app.markRoomWaitingOnExit();
 globalThis.__res = { withoutKey: withoutKey, withKey: fake.fetchCalls.length, body: fake.fetchCalls.length ? fake.fetchCalls[fake.fetchCalls.length - 1].body : null };
 """,
-    "가입하면 이 기기 익명 세션 id 를 프로필 id 로": r"""
+    "가입하면 서버 Auth 계정 id와 역할로 프로필 저장": r"""
 reset();
 fake.anonSession = __ANON__;
 app.state.users = structuredClone(DEFAULT_STATE.users);
@@ -255,7 +264,7 @@ document.getElementById = function (id) {
   var el = fakeEl();
   if (id === 'regNickname') el.value = '새상담사';
   if (id === 'regEmail') el.value = 'new@arcanalave.kr';
-  if (id === 'regPassword') el.value = '1234';
+  if (id === 'regPassword') el.value = 'secret123';
   if (id === 'regSpecialty') el.value = '연애';
   if (id === 'regBank') el.value = '카카오뱅크 1234';
   return el;
@@ -265,7 +274,15 @@ globalThis.__done = false;
 app.handleRegister({ preventDefault: function () {} }).then(function () {
   var me = app.getCurrentUser();
   var up = fake.calls.filter(function (c) { return c.kind === 'upsert' && c.table === 'profiles'; });
-  globalThis.__res = { id: me ? me.id : null, role: me ? me.role : null, upsert: up.length ? up[0].rows[0] : null };
+  var su = fake.calls.filter(function (c) { return c.kind === 'auth' && c.name === 'signUp'; });
+  globalThis.__res = {
+    id: me ? me.id : null,
+    role: me ? me.role : null,
+    upsert: up.length ? up[0].rows[0] : null,
+    signUp: su.length > 0,
+    meta: su.length ? (su[0].opts.options || {}).data || null : null,
+    hasPassword: JSON.stringify(app.state).indexOf('secret123') !== -1
+  };
   globalThis.__done = true;
 });
 """,
@@ -378,9 +395,12 @@ check.append(("열쇠 없는 기기는 null 로 보냄(서버가 거절)", bool(
 s = r["폰 닫을 때 — 주인 기기만 상태 전환 요청"]
 check.append(("폰을 닫을 때 열쇠 없는 기기는 요청하지 않음", bool(s) and s["withoutKey"] == 0, s))
 check.append(("폰을 닫을 때 주인 기기는 열쇠와 함께 요청", bool(s) and s["withKey"] == 1 and (s["body"] or {}).get("p_owner_key") == "owner-key-abcdefghij", s))
-s = r["가입하면 이 기기 익명 세션 id 를 프로필 id 로"]
-check.append(("가입 프로필 id = 이 기기 익명 세션 id", bool(s) and s["id"] == "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", s))
+s = r["가입하면 서버 Auth 계정 id와 역할로 프로필 저장"]
+check.append(("가입은 Supabase Auth signUp 으로 함", bool(s) and s["signUp"], s))
+check.append(("가입 프로필 id = Supabase Auth user.id", bool(s) and s["id"] == "bbbbbbbb-1111-4111-8111-bbbbbbbbbbbb", s))
 check.append(("가입한 상담사 역할이 그대로 저장", bool(s) and s["role"] == "counselor" and (s["upsert"] or {}).get("role") == "counselor", s))
+check.append(("signUp 메타데이터에 역할을 보냄", bool(s) and (s["meta"] or {}).get("role") == "counselor", s))
+check.append(("비밀번호는 기기에 저장하지 않음", bool(s) and s["hasPassword"] is False, s))
 s = r["관리자 세션이면 익명 id 를 쓰지 않음"]
 check.append(("관리자 세션이면 익명 id 를 쓰지 않음", bool(s) and s["id"] == "" and s["signIn"] == 0, s))
 s = r["상담하기 — 서버 함수, 준비 전이면 예전 방식"]

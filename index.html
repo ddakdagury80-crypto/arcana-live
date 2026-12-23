@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261223173056" />
+  <meta name="arcana-build" content="20261223173656" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1864,7 +1864,8 @@
 
           <div>
             <label class="block text-xs font-semibold text-[#6B5E70] mb-1">비밀번호</label>
-            <input id="regPassword" type="password" required minlength="4" placeholder="4자리 이상 비밀번호" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none focus:border-[#B76E79]" />
+            <input id="regPassword" type="password" required minlength="6" placeholder="6자 이상 비밀번호" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm outline-none focus:border-[#B76E79]" />
+            <p class="text-[10px] text-[#6B5E70] mt-1 keep-all">비밀번호는 6자 이상이어야 하며, 다른 기기에서도 같은 이메일·비밀번호로 로그인할 수 있어요.</p>
           </div>
 
           <div id="counselorExtraFields" class="space-y-2.5 p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 hidden">
@@ -4205,6 +4206,13 @@
           chats: cleanChats
         };
         merged.users = applyDemoFlags(merged.users);
+        // 비밀번호는 이제 서버(Supabase Auth)가 보관한다. 예전에 이 기기에 평문으로 남은 비밀번호는 지운다.
+        merged.users = (merged.users || []).map(function (u) {
+          if (!u || typeof u !== 'object' || u.password === undefined) return u;
+          const copy = Object.assign({}, u);
+          delete copy.password;
+          return copy;
+        });
         return merged;
       } catch (err) {
         return structuredClone(DEFAULT_STATE);
@@ -4412,33 +4420,169 @@
         if (hint) hint.classList.toggle('hidden', Boolean(next));
       },
 
+      // Supabase Auth 오류를 사용자가 바로 이해할 수 있는 한국어 문장으로 바꾼다.
+      authErrorMessage(error, fallback) {
+        const raw = String((error && (error.message || error.error_description)) || error || '').trim();
+        const code = String((error && (error.code || error.error_code)) || '').toLowerCase();
+        const low = raw.toLowerCase();
+        if (code === 'invalid_credentials' || low.indexOf('invalid login credentials') !== -1) {
+          return '이메일 또는 비밀번호가 올바르지 않습니다.';
+        }
+        if (code === 'email_not_confirmed' || low.indexOf('email not confirmed') !== -1) {
+          return '이메일 확인이 아직 안 됐어요. 가입할 때 받은 메일의 확인 링크를 눌러 주세요.';
+        }
+        if (code === 'user_already_exists' || code === 'email_exists' || low.indexOf('already registered') !== -1 || low.indexOf('already been registered') !== -1) {
+          return '이미 가입된 이메일입니다.';
+        }
+        if (code === 'weak_password' || low.indexOf('at least 6 characters') !== -1 || low.indexOf('password should be') !== -1) {
+          return '비밀번호는 6자 이상으로 정해 주세요.';
+        }
+        if (code === 'email_address_invalid' || low.indexOf('unable to validate email') !== -1 || low.indexOf('invalid email') !== -1 || low.indexOf('invalid format') !== -1) {
+          return '이메일 주소 형식을 확인해 주세요.';
+        }
+        if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || low.indexOf('rate limit') !== -1 || low.indexOf('too many requests') !== -1) {
+          return '요청이 너무 많아요. 잠시 뒤에 다시 시도해 주세요.';
+        }
+        if (low.indexOf('failed to fetch') !== -1 || low.indexOf('network') !== -1 || code === 'request_timeout') {
+          return '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+        }
+        return fallback || raw || '알 수 없는 오류가 났어요. 잠시 뒤 다시 시도해 주세요.';
+      },
+
+      // 내 프로필 한 행을 서버(profiles)에서 읽는다. (RLS: 본인 행만 읽을 수 있음)
+      async fetchMyProfile(userId) {
+        if (!supabaseClient || !userId) return null;
+        try {
+          const q = supabaseClient.from('profiles').select('*').eq('id', userId);
+          const res = (q && typeof q.maybeSingle === 'function') ? await q.maybeSingle() : await q;
+          if (res && res.error) return null;
+          const data = res ? res.data : null;
+          if (Array.isArray(data)) return data[0] || null;
+          return data || null;
+        } catch (err) {
+          return null;
+        }
+      },
+
+      // profiles 행(또는 Auth 메타데이터)을 앱에서 쓰는 회원 모양으로 바꾼다.
+      // role 은 'client'·'counselor'·'admin' 중 하나만 인정한다.
+      buildUserFromProfile(profile, authUser) {
+        const row = profile || {};
+        const meta = (authUser && authUser.user_metadata) || {};
+        const email = row.email || (authUser && authUser.email) || '';
+        const rawRole = String(row.role || meta.role || 'client').toLowerCase();
+        const role = rawRole === 'admin' ? 'admin' : (rawRole === 'counselor' ? 'counselor' : 'client');
+        const nickname = String(row.nickname || meta.nickname || meta.full_name || meta.name || (email ? email.split('@')[0] : '회원')).trim() || '회원';
+        return {
+          id: row.id || (authUser && authUser.id) || '',
+          name: nickname,
+          email,
+          role,
+          coins: Number(row.coins ?? 0),
+          specialty: row.specialty || (role === 'counselor' ? (meta.specialty || '') : ''),
+          bank: row.bank || '',
+          totalReceivedCoins: row.received_coins != null ? Number(row.received_coins) : 0,
+          settlementPendingWon: row.settlement_pending_won != null ? Math.round(Number(row.settlement_pending_won)) : 0,
+          settlementRequestedWon: row.settlement_requested_won != null ? Math.round(Number(row.settlement_requested_won)) : 0
+        };
+      },
+
+      // 로그인한 Auth 계정의 profiles 행을 확보한다. 행이 없으면 Auth 메타데이터로 하나 만든다.
+      // (역할은 'client'/'counselor'만 — 관리자 승격은 서버 트리거가 막고 있다)
+      async ensureMyProfile(authUser) {
+        if (!authUser || !authUser.id) return null;
+        const found = await this.fetchMyProfile(authUser.id);
+        if (found) return found;
+        const meta = authUser.user_metadata || {};
+        const role = meta.role === 'counselor' ? 'counselor' : 'client';
+        const nickname = String(meta.nickname || meta.full_name || meta.name || (authUser.email ? authUser.email.split('@')[0] : '회원')).trim() || '회원';
+        const email = authUser.email || '';
+        if (supabaseClient) {
+          try {
+            await supabaseClient.from('profiles').upsert([{
+              id: authUser.id,
+              email,
+              nickname,
+              role,
+              coins: 0,
+              specialty: role === 'counselor' ? (meta.specialty || '') : '',
+              bank: role === 'counselor' ? (meta.bank || '') : ''
+            }], { onConflict: 'id' });
+          } catch (err) {}
+        }
+        const again = await this.fetchMyProfile(authUser.id);
+        return again || { id: authUser.id, email, nickname, role, coins: 0, specialty: '', bank: '' };
+      },
+
+      // 서버에서 읽은 회원을 이 기기의 회원 목록에 넣거나 최신 값으로 바꾼다. (비밀번호는 저장하지 않는다)
+      rememberLocalUser(user) {
+        if (!user || !user.id) return null;
+        const clean = Object.assign({}, user);
+        delete clean.password;
+        const idx = this.state.users.findIndex(u => u && u.id === clean.id);
+        if (idx >= 0) {
+          this.state.users[idx] = Object.assign({}, this.state.users[idx], clean);
+          delete this.state.users[idx].password;
+        } else {
+          this.state.users.push(clean);
+        }
+        this.save();
+        return this.state.users[idx >= 0 ? idx : this.state.users.length - 1];
+      },
+
+      // 이메일 로그인 — Supabase Auth(signInWithPassword)로 서버에서 실제 인증한다.
+      // 어떤 기기·브라우저에서도 같은 이메일·비밀번호면 본인 계정(내담자·상담사·관리자)으로 들어간다.
       async handleEmailLogin(e) {
-        e.preventDefault();
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
         const email = document.getElementById('loginEmail').value.trim().toLowerCase();
         const pw = document.getElementById('loginPassword').value.trim();
 
-        await this.loadUsersFromCloud();
-        const found = this.state.users.find(u => (u.email || '').toLowerCase() === email);
-        if (!found) {
-          this.toast('등록된 이메일이 없습니다. 정식 회원가입을 먼저 진행해 주세요.');
+        if (!email || !pw) {
+          this.toast('이메일과 비밀번호를 모두 입력해 주세요.');
           return;
         }
-        if (found.demo) {
-          // 체험 계정에는 비밀번호가 없습니다. 화면 아래 '체험 모드' 버튼으로만 들어갑니다.
+        // 체험 계정에는 비밀번호가 없습니다. 화면 아래 '체험 모드' 버튼으로만 들어갑니다.
+        const foundDemo = (this.state.users || []).find(u => u && u.demo && (u.email || '').toLowerCase() === email);
+        if (foundDemo) {
           this.toast('체험 계정은 이메일 로그인 대신 아래 "체험 모드" 버튼으로 입장해 주세요.');
           return;
         }
-        if (found.role === 'admin') {
-          // 관리자 계정은 일반 로그인 대신 Supabase Auth 관리자 로그인으로만 들어간다.
-          this.toast('관리자 계정은 관리자 로그인으로만 접속할 수 있습니다.');
-          this.openAdminLoginModal();
+        if (!supabaseClient || !supabaseClient.auth || typeof supabaseClient.auth.signInWithPassword !== 'function') {
+          this.toast('지금은 서버 로그인을 할 수 없어요. 잠시 뒤 다시 시도해 주세요.');
           return;
         }
-        if (found.password && found.password !== pw) {
-          this.toast('비밀번호를 다시 확인해 주세요.');
-          return;
+
+        try {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pw });
+          if (error || !data || !data.user) {
+            const msg = this.authErrorMessage(error, '이메일 또는 비밀번호가 올바르지 않습니다.');
+            if (msg.indexOf('올바르지 않습니다') !== -1) {
+              // 예전 방식(이 기기 localStorage에만 비밀번호를 두던 계정)으로 가입한 분께 드리는 안내
+              this.toast(msg + " 예전 기기 저장 방식 계정이면 같은 이메일로 '정식 회원가입'에서 다시 만들어 주세요.");
+            } else {
+              this.toast(msg);
+            }
+            return;
+          }
+
+          const authUser = data.user;
+          rememberArcanaSession(data.session || null);
+          const profile = await this.ensureMyProfile(authUser);
+          const user = this.buildUserFromProfile(profile, authUser);
+          const pwEl = document.getElementById('loginPassword');
+          if (pwEl) pwEl.value = '';
+          this.rememberLocalUser(user);
+
+          if (user.role === 'admin') {
+            this.adminUserId = authUser.id;
+            this.loginAsUser(user);
+            await this.openAdminConsole();
+            return;
+          }
+          this.loginAsUser(user);
+        } catch (err) {
+          this.toast('로그인 중 문제가 생겼어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
         }
-        this.loginAsUser(found);
       },
 
       // ── 체험 모드 ───────────────────────────────────────────────
@@ -4482,8 +4626,10 @@
         this.toast('🧪 체험 모드로 입장했습니다. 실제 회원 계정이 아닙니다.');
       },
 
+      // 정식 회원가입 — Supabase Auth(signUp)로 진짜 서버 계정을 만든다.
+      // 비밀번호는 서버가 보관하고 이 기기(localStorage)에는 남기지 않는다.
       async handleRegister(e) {
-        e.preventDefault();
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
         const nickname = document.getElementById('regNickname').value.trim();
         const email = document.getElementById('regEmail').value.trim().toLowerCase();
         const pw = document.getElementById('regPassword').value.trim();
@@ -4495,41 +4641,111 @@
           this.toast('가입 유형(일반 내담자 / 타로 상담사)을 먼저 선택해 주세요.');
           return;
         }
-
-        if (!nickname || !email || !pw) return;
-
-        const existing = this.state.users.find(u => (u.email || '').toLowerCase() === email);
-        if (existing) {
-          this.toast('이미 가입된 이메일입니다. 로그인해 주세요.');
-          this.switchAuthMode('login');
-          document.getElementById('loginEmail').value = email;
+        if (!nickname || !email || !pw) {
+          this.toast('닉네임·이메일·비밀번호를 모두 입력해 주세요.');
           return;
         }
-
-        const newUser = {
-          id: (await this.myAnonymousSessionId()) || generateUuid(),
-          name: nickname,
-          email,
-          password: pw,
-          role: role,
-          coins: 0,
-          specialty: role === 'counselor' ? specialty : '',
-          bank: role === 'counselor' ? bank : ''
-        };
-
-        this.state.users.push(newUser);
-        this.save();
-        const syncRes = await this.syncUserToCloud(newUser);
-        if (syncRes && syncRes.ok === false) {
-          // 서버 프로필 저장에 실패하면 가입 완료라고 속이지 않고, 실패 이유를 알린 뒤 되돌린다.
-          this.state.users = this.state.users.filter(u => u.id !== newUser.id);
-          this.save();
-          this.toast('⚠ 회원가입 저장에 실패했어요.' + (syncRes.error ? ' (' + syncRes.error + ')' : '') + ' 잠시 뒤 다시 시도해 주세요.');
+        if (pw.length < 6) {
+          this.toast('비밀번호는 6자 이상으로 정해 주세요.');
           return;
         }
-        this.loginAsUser(newUser);
-        // loginAsUser의 '환영합니다' 문구보다 가입 유형 안내가 마지막에 보이도록 여기서 띄운다.
-        this.toast('✨ ' + nickname + '님, ' + (role === 'counselor' ? '타로 상담사로 가입 완료됐어요!' : '일반 내담자로 가입 완료됐어요!') + ' (시작 코인: 0 MC)');
+        if (!supabaseClient || !supabaseClient.auth || typeof supabaseClient.auth.signUp !== 'function') {
+          this.toast('지금은 회원가입을 할 수 없어요. 잠시 뒤 다시 시도해 주세요.');
+          return;
+        }
+        if (this._registering) return;
+        this._registering = true;
+        try {
+          const { data, error } = await supabaseClient.auth.signUp({
+            email: email,
+            password: pw,
+            options: {
+              data: {
+                nickname: nickname,
+                role: role,
+                specialty: role === 'counselor' ? specialty : '',
+                bank: role === 'counselor' ? bank : ''
+              }
+            }
+          });
+
+          if (error) {
+            const msg = this.authErrorMessage(error, '회원가입을 하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+            if (msg.indexOf('이미 가입된 이메일') !== -1) {
+              this.toast(msg + ' 이메일 로그인으로 들어가 주세요.');
+              this.switchAuthMode('login');
+              const loginEmailEl = document.getElementById('loginEmail');
+              if (loginEmailEl) loginEmailEl.value = email;
+              return;
+            }
+            this.toast(msg);
+            return;
+          }
+
+          const authUser = data && data.user;
+          if (!authUser || !authUser.id) {
+            this.toast('회원가입을 하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+            return;
+          }
+          // 이미 가입된 이메일이면 Supabase가 빈 identities 로 돌려주기도 한다.
+          if (!data.session && Array.isArray(authUser.identities) && authUser.identities.length === 0) {
+            this.toast('이미 가입된 이메일입니다. 이메일 로그인으로 들어가 주세요.');
+            this.switchAuthMode('login');
+            const loginEmailEl2 = document.getElementById('loginEmail');
+            if (loginEmailEl2) loginEmailEl2.value = email;
+            return;
+          }
+          // 메일 확인이 켜져 있어 바로 세션이 없는 경우에는 확인 메일을 안내한다.
+          if (!data.session) {
+            this.toast('📧 ' + email + '로 가입 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 이메일 로그인을 해 주세요.');
+            return;
+          }
+
+          // 서버 Auth 계정이 만들어졌다. 실제 user.id로 profiles 행을 저장한다.
+          // (handle_new_user 트리거가 이미 행을 만들었다면 그 행을 최신 값으로 맞춘다)
+          const newUser = {
+            id: authUser.id,
+            name: nickname,
+            email: email,
+            role: role,
+            coins: 0,
+            specialty: role === 'counselor' ? specialty : '',
+            bank: role === 'counselor' ? bank : ''
+          };
+          let saveError = null;
+          try {
+            const saved = await supabaseClient.from('profiles').upsert([{
+              id: newUser.id,
+              email: newUser.email,
+              nickname: newUser.name,
+              role: newUser.role,
+              coins: 0,
+              specialty: newUser.specialty,
+              bank: newUser.bank
+            }], { onConflict: 'id' });
+            if (saved && saved.error) saveError = saved.error;
+          } catch (err) {
+            saveError = err;
+          }
+
+          if (saveError) {
+            // 프로필 저장에 실패하면 가입 완료라고 속이지 않고 안내한다. (로그인 세션도 정리)
+            try { await supabaseClient.auth.signOut(); } catch (err) {}
+            rememberArcanaSession(null);
+            this.toast('⚠ 회원가입 저장에 실패했어요. 잠시 뒤 같은 이메일·비밀번호로 로그인해 보시거나 다시 시도해 주세요.');
+            return;
+          }
+
+          rememberArcanaSession(data.session);
+          this.rememberLocalUser(newUser);
+          this.loginAsUser(newUser);
+          // loginAsUser의 '환영합니다' 문구보다 가입 유형 안내가 마지막에 보이도록 여기서 띄운다.
+          this.toast('✨ ' + nickname + '님, ' + (role === 'counselor' ? '타로 상담사로 가입 완료됐어요!' : '일반 내담자로 가입 완료됐어요!') + ' (시작 코인: 0 MC)');
+        } catch (err) {
+          this.toast('회원가입 중 문제가 생겼어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+        } finally {
+          this._registering = false;
+        }
       },
 
       openSocialModal(provider) {
@@ -6313,7 +6529,9 @@
               bank: '정산 계좌 등록 예정'
             };
             this.state.users.push(recoveredUser);
-            this.syncUserToCloud(recoveredUser);
+            // 이 자리는 방 주인 이름을 화면에 보여 주려고 이 기기에서만 만드는 표시용 회원이다.
+            // 서버(profiles)에 쓰지 않는다 — 일반 로그인 세션은 남의 프로필을 쓸 수 없어 403이 나고,
+            // 실제 회원 프로필은 본인이 로그인·가입할 때 만들어진다.
           }
         });
 
@@ -10998,21 +11216,26 @@
 
         await this.loadUsersFromCloud();
 
-        // 관리자 세션 복구: 남아 있는 Auth 세션이 실제 관리자인지 서버에서 다시 확인한다.
+        // 세션 복구: 남아 있는 Auth 세션을 서버에서 다시 확인한다.
+        //  · 익명 세션: 내담자·상담사 기기의 자동 세션 — 지우지 않고 그대로 쓴다.
+        //  · 실제 이메일 계정 세션: profiles에서 최신 정보를 불러와 로그인 상태를 유지한다.
         if (supabaseClient && supabaseClient.auth) {
           try {
             const { data } = await supabaseClient.auth.getSession();
             const session = data ? data.session : null;
             if (session && session.user) {
-              const profile = await this.fetchAdminProfile(session.user.id);
-              if (profile && profile.role === 'admin') {
-                this.adminUserId = session.user.id;
-              } else if (isAnonymousSession(session)) {
+              rememberArcanaSession(session);
+              if (isAnonymousSession(session)) {
                 // 일반 내담자·상담사 기기의 익명 세션은 지우지 않고 그대로 쓴다.
-                rememberArcanaSession(session);
               } else {
-                await supabaseClient.auth.signOut();
-                this.adminUserId = null;
+                const accountProfile = await this.ensureMyProfile(session.user);
+                const accountUser = this.buildUserFromProfile(accountProfile, session.user);
+                if (accountUser.id) {
+                  this.rememberLocalUser(accountUser);
+                  this.state.currentUser = accountUser.id;
+                  this.save();
+                  if (accountUser.role === 'admin') this.adminUserId = session.user.id;
+                }
               }
             }
             supabaseClient.auth.onAuthStateChange((event, sess) => {
