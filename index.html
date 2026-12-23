@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261224030416" />
+  <meta name="arcana-build" content="20261224030859" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1101,6 +1101,12 @@
 
     #authScreen .reg-role-icon { font-size: 21px; line-height: 1; flex: 0 0 auto; }
     #authScreen .reg-role-text { flex: 1 1 auto; min-width: 0; }
+    #authScreen .reg-role-head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
 
     #authScreen .reg-role-title {
       display: block;
@@ -1116,6 +1122,7 @@
       font-weight: 600;
       color: #b9b6d4;
       word-break: keep-all;
+      line-height: 1.45;
     }
 
     #authScreen .reg-role-check {
@@ -2169,18 +2176,22 @@
               <button type="button" id="roleClientBtn" aria-pressed="false" onclick="app.selectRegisterRole('client')" class="reg-role-card reg-role-card--client">
                 <span class="reg-role-icon" aria-hidden="true">🙋</span>
                 <span class="reg-role-text">
-                  <span class="reg-role-title">일반 내담자</span>
+                  <span class="reg-role-head">
+                    <span class="reg-role-title">일반 내담자</span>
+                    <span class="reg-role-check">✓ 선택됨</span>
+                  </span>
                   <span class="reg-role-desc">타로 상담을 신청하고 받아요</span>
                 </span>
-                <span class="reg-role-check">✓ 선택됨</span>
               </button>
               <button type="button" id="roleCounselorBtn" aria-pressed="false" onclick="app.selectRegisterRole('counselor')" class="reg-role-card reg-role-card--counselor">
                 <span class="reg-role-icon" aria-hidden="true">🎙️</span>
                 <span class="reg-role-text">
-                  <span class="reg-role-title">타로 상담사</span>
+                  <span class="reg-role-head">
+                    <span class="reg-role-title">타로 상담사</span>
+                    <span class="reg-role-check">✓ 선택됨</span>
+                  </span>
                   <span class="reg-role-desc">내 상담방을 열고 수익을 정산해요</span>
                 </span>
-                <span class="reg-role-check">✓ 선택됨</span>
               </button>
             </div>
             <p id="roleSelectHint" class="text-[11px] font-semibold text-[#964F5B] mt-1.5 keep-all">가입 유형을 꼭 선택해 주세요. 선택 전에는 가입을 진행할 수 없어요.</p>
