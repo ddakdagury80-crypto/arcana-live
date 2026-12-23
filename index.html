@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261223172848" />
+  <meta name="arcana-build" content="20261223173056" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -4527,8 +4527,9 @@
           this.toast('⚠ 회원가입 저장에 실패했어요.' + (syncRes.error ? ' (' + syncRes.error + ')' : '') + ' 잠시 뒤 다시 시도해 주세요.');
           return;
         }
-        this.toast('✨ ' + nickname + '님, ' + (role === 'counselor' ? '타로 상담사로 가입 완료됐어요!' : '일반 내담자로 가입 완료됐어요!') + ' (시작 코인: 0 MC)');
         this.loginAsUser(newUser);
+        // loginAsUser의 '환영합니다' 문구보다 가입 유형 안내가 마지막에 보이도록 여기서 띄운다.
+        this.toast('✨ ' + nickname + '님, ' + (role === 'counselor' ? '타로 상담사로 가입 완료됐어요!' : '일반 내담자로 가입 완료됐어요!') + ' (시작 코인: 0 MC)');
       },
 
       openSocialModal(provider) {
