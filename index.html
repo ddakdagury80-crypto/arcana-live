@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261224035825" />
+  <meta name="arcana-build" content="20261224040700" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2253,7 +2253,7 @@
             로그인하고 입장하기
           </button>
           <button type="button" id="userPasswordResetBtn" onclick="app.sendUserPasswordReset()" class="w-full text-[12px] font-bold text-[#964F5B] underline py-1">비밀번호를 잊으셨나요?</button>
-          <p class="auth-reassure-note">🔒 상담 기록은 나만 볼 수 있어요</p>
+          <p class="auth-reassure-note">🔒 본인 계정으로 로그인해 안전하게 이용하세요</p>
         </form>
 
         <form id="registerForm" onsubmit="app.handleRegister(event)" class="space-y-3 hidden">
@@ -11656,6 +11656,9 @@
         const viewHeight = box.clientHeight || 0;
         const nearBottom = (prevScrollHeight - prevScrollTop - viewHeight) < 40;
 
+        // 보안: 채팅·공지·질문·표 상태 안내 등 서버에서 오는 모든 문자열은 HTML이 아니라
+        // '글자'로만 넣는다. (저장형 XSS 차단 — <img onerror=...> 같은 값도 태그가 아니라 글자로 보인다.)
+        const escChat = (v) => this.speakerEscape(v);
         const html = list.length === 0
           ? '<p class="text-center text-[#6B5E70] py-6">아직 채팅이 없습니다. 첫 메시지를 남겨보세요.</p>'
           : list.map(m => {
@@ -11665,7 +11668,7 @@
             return (
               '<div class="text-center py-1">' +
                 '<span class="inline-block px-3 py-1 rounded-full bg-[#FDF4F7] border border-[#B76E79]/20 text-[11px] font-semibold text-[#964F5B] keep-all">' +
-                  m.text +
+                  escChat(m.text) +
                 '</span>' +
               '</div>'
             );
@@ -11673,17 +11676,13 @@
 
           if (m.msgType === 'question') {
             const isMineQuestion = myName && m.sender === myName;
-            const safeQuestionText = String(m.text || '')
-              .replace(/&/g, '&amp;')
-              .replace(/</g, '&lt;')
-              .replace(/>/g, '&gt;')
-              .replace(/"/g, '&quot;');
+            const safeQuestionText = escChat(m.text);
             return (
               '<div class="rounded-xl border-2 border-[#B76E79] bg-[#FDF4F7] px-3 py-2 keep-all">' +
                 '<div class="flex items-center gap-1.5 text-[10px] font-bold text-[#964F5B] mb-1">' +
                   '<span>❓ 질문</span>' +
-                  '<span class="text-[#6B5E70] font-semibold">' + (isMineQuestion ? '내 질문' : m.sender) + '</span>' +
-                  '<span class="ml-auto text-[#6B5E70] font-semibold">' + m.time + '</span>' +
+                  '<span class="text-[#6B5E70] font-semibold">' + (isMineQuestion ? '내 질문' : escChat(m.sender)) + '</span>' +
+                  '<span class="ml-auto text-[#6B5E70] font-semibold">' + escChat(m.time) + '</span>' +
                 '</div>' +
                 '<p class="text-xs sm:text-sm font-semibold text-[#2D2430] whitespace-pre-wrap break-words">' + safeQuestionText + '</p>' +
               '</div>'
@@ -11695,16 +11694,19 @@
           const roleTag = isCounselorMsg
             ? '<span class="ml-1 px-1.5 py-0.2 rounded bg-[#FDF4F7] text-[#964F5B] text-[10px] font-bold">리더</span>'
             : '';
+          const safeText = escChat(m.text);
+          const safeSender = escChat(m.sender);
+          const safeTime = escChat(m.time);
 
           if (isMine) {
             return (
               '<div class="flex flex-col items-end">' +
                 '<div class="flex items-center gap-1 text-[10px] text-[#6B5E70] mb-0.5">' +
-                  '<span>' + m.time + '</span>' +
-                  '<span class="font-bold text-[#964F5B]">' + m.sender + '</span>' +
+                  '<span>' + safeTime + '</span>' +
+                  '<span class="font-bold text-[#964F5B]">' + safeSender + '</span>' +
                 '</div>' +
                 '<div class="max-w-[82%] px-3 py-2 rounded-2xl rounded-tr-sm rose-gold-btn text-xs keep-all">' +
-                  m.text +
+                  safeText +
                 '</div>' +
               '</div>'
             );
@@ -11713,12 +11715,12 @@
           return (
             '<div class="flex flex-col items-start">' +
               '<div class="flex items-center gap-1 text-[10px] text-[#6B5E70] mb-0.5">' +
-                '<span class="font-bold text-[#2D2430]">' + m.sender + '</span>' +
+                '<span class="font-bold text-[#2D2430]">' + safeSender + '</span>' +
                 roleTag +
-                '<span>' + m.time + '</span>' +
+                '<span>' + safeTime + '</span>' +
               '</div>' +
               '<div class="max-w-[82%] px-3 py-2 rounded-2xl rounded-tl-sm bg-white border border-[#B76E79]/20 text-[#2D2430] text-xs keep-all">' +
-                m.text +
+                safeText +
               '</div>' +
             '</div>'
           );
