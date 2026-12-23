@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261223173656" />
+  <meta name="arcana-build" content="20261223173928" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -6495,7 +6495,6 @@
                   id,
                   name,
                   email: row.email || existing.email || '',
-                  password: existing.password || '',
                   role: inferredRole,
                   coins: Number(row.coins ?? existing.coins ?? 0),
                   specialty: row.specialty || existing.specialty || '',
@@ -6522,7 +6521,6 @@
               id: isValidUuid(room.hostId) ? room.hostId : generateUuid(),
               name: hostName,
               email: 'counselor_' + Date.now().toString().slice(-4) + '@arcanalave.kr',
-              password: '',
               role: 'counselor',
               coins: 0,
               specialty: room.category || '종합 타로',
