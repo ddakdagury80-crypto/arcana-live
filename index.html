@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261221092223" />
+  <meta name="arcana-build" content="20261223172456" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1759,11 +1759,13 @@
         <div class="auth-demo mt-3 pt-3 border-t border-[#B76E79]/15">
           <p class="text-[11px] text-center text-[#6B5E70] mb-2">가입 없이 화면만 둘러보는 <strong class="text-[#964F5B]">체험 모드</strong></p>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="app.enterDemoMode('counselor')" class="py-2.5 px-3 rounded-xl bg-white border border-[#B76E79]/25 text-[#2D2430] text-xs font-bold shadow-sm active:scale-[0.98] transition">
-              🧪 상담사 체험
+            <button type="button" onclick="app.enterDemoMode('counselor')" class="py-2.5 px-3 rounded-xl bg-white border border-[#B76E79]/25 text-[#2D2430] text-xs font-bold shadow-sm active:scale-[0.98] transition leading-snug">
+              <span class="block">🧪 상담사 체험</span>
+              <span class="block text-[10px] font-semibold text-[#6B5E70] mt-0.5">(연습용 · 계정 저장 안 됨)</span>
             </button>
-            <button type="button" onclick="app.enterDemoMode('client')" class="py-2.5 px-3 rounded-xl bg-white border border-[#B76E79]/25 text-[#2D2430] text-xs font-bold shadow-sm active:scale-[0.98] transition">
-              🧪 내담자 체험
+            <button type="button" onclick="app.enterDemoMode('client')" class="py-2.5 px-3 rounded-xl bg-white border border-[#B76E79]/25 text-[#2D2430] text-xs font-bold shadow-sm active:scale-[0.98] transition leading-snug">
+              <span class="block">🧪 내담자 체험</span>
+              <span class="block text-[10px] font-semibold text-[#6B5E70] mt-0.5">(연습용 · 계정 저장 안 됨)</span>
             </button>
           </div>
           <p class="text-[10px] text-[#6B5E70] mt-2 keep-all leading-relaxed">
@@ -1774,15 +1776,16 @@
 
         <form id="registerForm" onsubmit="app.handleRegister(event)" class="space-y-3 hidden">
           <div>
-            <label class="block text-xs font-semibold text-[#6B5E70] mb-1">가입 유형</label>
+            <label class="block text-xs font-semibold text-[#6B5E70] mb-1">가입 유형 <span class="text-[#964F5B]">(필수 선택)</span></label>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="roleClientBtn" onclick="app.selectRegisterRole('client')" class="py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]">
+              <button type="button" id="roleClientBtn" aria-pressed="false" onclick="app.selectRegisterRole('client')" class="py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#6B5E70]">
                 🙋 일반 내담자
               </button>
-              <button type="button" id="roleCounselorBtn" onclick="app.selectRegisterRole('counselor')" class="py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#6B5E70]">
+              <button type="button" id="roleCounselorBtn" aria-pressed="false" onclick="app.selectRegisterRole('counselor')" class="py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#6B5E70]">
                 🎙️ 타로 상담사
               </button>
             </div>
+            <p id="roleSelectHint" class="text-[11px] font-semibold text-[#964F5B] mt-1">가입 유형을 꼭 선택해 주세요.</p>
           </div>
 
           <div>
@@ -2491,12 +2494,14 @@
       </div>
 
       <div>
-        <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center justify-between mb-2 gap-2 flex-wrap">
           <h3 class="text-xs font-bold text-[#2D2430]">👥 회원 목록 및 코인 관리</h3>
           <button type="button" onclick="app.refreshAdminUsers()" class="soft-pill-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#964F5B]">
             회원 DB 새로고침
           </button>
         </div>
+        <p id="adminUserSummary" class="text-[11px] text-[#6B5E70] mb-2"></p>
+        <div id="adminUserFilterBar" class="flex flex-wrap gap-1.5 mb-2.5"></div>
         <div id="adminUsersBox" class="space-y-2 text-xs"></div>
       </div>
     </div>
@@ -4199,7 +4204,10 @@
 
     const app = {
       state: loadState(),
-      registerRole: 'client',
+      // 가입 유형은 처음에 아무것도 선택하지 않은 상태로 시작한다. (반드시 본인이 고르게)
+      registerRole: '',
+      adminUserFilter: 'all',
+      _serverRoomIds: null,
       socialProvider: 'kakao',
       selectedChargeAmount: 100,
       selectedBgStyle: DARK_ROOM_BG_PRESETS.opal,
@@ -4317,15 +4325,27 @@
       },
 
       selectRegisterRole(role) {
-        this.registerRole = role;
-        const isCounselor = role === 'counselor';
+        const next = (role === 'counselor' || role === 'client') ? role : '';
+        this.registerRole = next;
+        const isCounselor = next === 'counselor';
+        const isClient = next === 'client';
         document.getElementById('counselorExtraFields').classList.toggle('hidden', !isCounselor);
-        document.getElementById('roleClientBtn').className = !isCounselor
-          ? 'py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]'
-          : 'py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#6B5E70]';
-        document.getElementById('roleCounselorBtn').className = isCounselor
-          ? 'py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B]'
-          : 'py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#6B5E70]';
+        const clientBtn = document.getElementById('roleClientBtn');
+        const counselorBtn = document.getElementById('roleCounselorBtn');
+        if (clientBtn) {
+          clientBtn.className = isClient
+            ? 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-[#B76E79] bg-[#FDF4F7] text-[#964F5B] ring-2 ring-[#D4AF37]/60 shadow-sm'
+            : 'py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#6B5E70]';
+          if (typeof clientBtn.setAttribute === 'function') clientBtn.setAttribute('aria-pressed', isClient ? 'true' : 'false');
+        }
+        if (counselorBtn) {
+          counselorBtn.className = isCounselor
+            ? 'py-2.5 px-3 rounded-xl text-xs font-bold border-2 border-[#D4AF37] bg-gradient-to-br from-[#FBF1D0] via-[#F4E3F2] to-[#E8DDF7] text-[#5B3E8E] ring-2 ring-[#8E6CC0]/60 shadow-[0_4px_14px_rgba(142,108,192,0.30)]'
+            : 'py-2.5 px-3 rounded-xl text-xs font-bold border border-[#B76E79]/25 bg-white text-[#6B5E70]';
+          if (typeof counselorBtn.setAttribute === 'function') counselorBtn.setAttribute('aria-pressed', isCounselor ? 'true' : 'false');
+        }
+        const hint = document.getElementById('roleSelectHint');
+        if (hint) hint.classList.toggle('hidden', Boolean(next));
       },
 
       async handleEmailLogin(e) {
@@ -4365,6 +4385,18 @@
         return Boolean(u && u.demo);
       },
 
+      // 체험 모드이거나 서버(rooms 표)에 없는 로컬 데모 방인지 확인한다.
+      // 이런 방은 room_chats INSERT가 RLS에 막혀 403이 나므로 서버 저장을 시도하지 않는다.
+      isLocalDemoRoom(roomId) {
+        if (!roomId) return false;
+        if (this.isDemoUser()) return true;
+        const room = (this.state.rooms || []).find(r => r && r.id === roomId);
+        if (room && (room.localOnly || room.demo)) return true;
+        if (this._serverRoomIds && typeof this._serverRoomIds.has === 'function'
+          && this._serverRoomIds.size > 0 && !this._serverRoomIds.has(roomId)) return true;
+        return false;
+      },
+
       // 이 기기의 익명 세션 id. 새로 가입하는 회원의 프로필 id 로 쓴다.
       // 이렇게 해 두면 서버가 '이 기기 = 이 프로필'을 확인할 수 있고, 나중에 카카오·구글
       // 계정을 붙일 때(linkIdentity)도 같은 id 가 그대로 유지된다.
@@ -4394,6 +4426,12 @@
         const specialty = document.getElementById('regSpecialty').value.trim() || '종합 타로';
         const bank = document.getElementById('regBank').value.trim() || '정산 계좌 등록 예정';
 
+        const role = this.registerRole === 'counselor' ? 'counselor' : (this.registerRole === 'client' ? 'client' : '');
+        if (!role) {
+          this.toast('가입 유형(일반 내담자 / 타로 상담사)을 먼저 선택해 주세요.');
+          return;
+        }
+
         if (!nickname || !email || !pw) return;
 
         const existing = this.state.users.find(u => (u.email || '').toLowerCase() === email);
@@ -4409,16 +4447,23 @@
           name: nickname,
           email,
           password: pw,
-          role: this.registerRole,
+          role: role,
           coins: 0,
-          specialty: this.registerRole === 'counselor' ? specialty : '',
-          bank: this.registerRole === 'counselor' ? bank : ''
+          specialty: role === 'counselor' ? specialty : '',
+          bank: role === 'counselor' ? bank : ''
         };
 
         this.state.users.push(newUser);
         this.save();
-        await this.syncUserToCloud(newUser);
-        this.toast('✨ ' + nickname + '님, 회원가입이 완료되었습니다. (시작 코인: 0 MC)');
+        const syncRes = await this.syncUserToCloud(newUser);
+        if (syncRes && syncRes.ok === false) {
+          // 서버 프로필 저장에 실패하면 가입 완료라고 속이지 않고, 실패 이유를 알린 뒤 되돌린다.
+          this.state.users = this.state.users.filter(u => u.id !== newUser.id);
+          this.save();
+          this.toast('⚠ 회원가입 저장에 실패했어요.' + (syncRes.error ? ' (' + syncRes.error + ')' : '') + ' 잠시 뒤 다시 시도해 주세요.');
+          return;
+        }
+        this.toast('✨ ' + nickname + '님, ' + (role === 'counselor' ? '타로 상담사로 가입 완료됐어요!' : '일반 내담자로 가입 완료됐어요!') + ' (시작 코인: 0 MC)');
         this.loginAsUser(newUser);
       },
 
@@ -6123,7 +6168,7 @@
       },
 
       async syncUserToCloud(user) {
-        if (!supabaseClient || !user) return;
+        if (!supabaseClient || !user) return { ok: true, skipped: true };
         try {
           const dbId = isValidUuid(user.id) ? user.id : generateUuid();
           if (dbId !== user.id) {
@@ -6132,7 +6177,7 @@
             if (this.state.currentUser === oldId) this.state.currentUser = dbId;
             this.save();
           }
-          await supabaseClient.from('profiles').upsert([{
+          const { error } = await supabaseClient.from('profiles').upsert([{
             id: dbId,
             email: user.email || (dbId + '@arcanalave.kr'),
             nickname: user.name,
@@ -6141,7 +6186,13 @@
             specialty: user.specialty || '',
             bank: user.bank || ''
           }], { onConflict: 'id' });
-        } catch (err) {}
+          if (error) {
+            return { ok: false, error: String(error.message || error) };
+          }
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: String((err && err.message) || err) };
+        }
       },
 
       async loadUsersFromCloud() {
@@ -6279,6 +6330,7 @@
             .map(normalizeRoomRow)
             .filter(r => r.id !== 'room-1' && r.id !== 'room-2');
           this.state.rooms = cloudRooms;
+          this._serverRoomIds = new Set(cloudRooms.map(r => r.id));
           this.save();
           this.setDbStatus('[' + hostName + '] ✅ 공용DB 방 ' + cloudRooms.length + '개');
           this.renderLobby();
@@ -7502,6 +7554,8 @@
 
         // 체험 모드: 방을 서버에 만들지 않고 이 브라우저에만 열었다 닫는다.
         if (user.demo) {
+          newRoom.localOnly = true;
+          newRoom.demo = true;
           this.state.rooms.unshift(newRoom);
           this.state.chats[newRoom.id] = [
             { sender: '시스템', senderRole: 'system', msgType: 'notice', text: user.name + ' 리더가 \'' + title + '\' 방을 열었습니다.', time: '방금 전' }
@@ -8344,6 +8398,10 @@
             });
           } catch (err) {}
         }
+
+        // 체험 모드·서버에 없는 로컬(데모) 방은 room_chats에 넣을 수 없다(RLS 403).
+        // 화면에는 위에서 이미 로컬로 보여 주었으므로 서버 INSERT는 시도하지 않는다.
+        if (this.isLocalDemoRoom(roomId)) return;
 
         if (supabaseClient) {
           // 서버에 저장하기 전에 '로그인한 기기'인지 먼저 확인한다. (익명 세션 자동 확보)
@@ -10616,12 +10674,12 @@
           ? reqs.map(r => (
               '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex flex-wrap items-center justify-between gap-2">' +
                 '<div>' +
-                  '<span class="font-bold text-[#2D2430]">' + r.userName + '</span>' +
-                  '<span class="text-[#6B5E70] ml-1.5">입금자: <strong>' + r.depositorName + '</strong> · ' + r.coins + ' MC (' + Number(r.krw || r.coins * 100).toLocaleString() + '원)</span>' +
+                  '<span class="font-bold text-[#2D2430]">' + this.speakerEscape(r.userName) + '</span>' +
+                  '<span class="text-[#6B5E70] ml-1.5">입금자: <strong>' + this.speakerEscape(r.depositorName) + '</strong> · ' + Number(r.coins || 0) + ' MC (' + Number(r.krw || r.coins * 100).toLocaleString() + '원)</span>' +
                 '</div>' +
                 (r.status === 'approved'
                   ? '<span class="px-2.5 py-1 rounded-full bg-[#F7F3FC] text-[#6B5E70] font-bold">지급 완료</span>'
-                  : '<button type="button" onclick="app.approveChargeRequest(\'' + r.id + '\')" class="rose-gold-btn px-3 py-1 rounded-lg font-bold">충전 승인 (+' + r.coins + ' MC)</button>') +
+                  : '<button type="button" onclick="app.approveChargeRequest(' + escapeAttr(JSON.stringify(String(r.id == null ? '' : r.id))) + ')" class="rose-gold-btn px-3 py-1 rounded-lg font-bold">충전 승인 (+' + Number(r.coins || 0) + ' MC)</button>') +
               '</div>'
             )).join('')
           : '<p class="text-[#6B5E70]">대기 중인 문코인 충전 신청 내역이 없습니다.</p>';
@@ -10641,12 +10699,12 @@
               return (
                 '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex items-center justify-between gap-2">' +
                   '<div>' +
-                    '<span class="font-bold text-[#2D2430]">' + s.counselorName + '</span>' +
+                    '<span class="font-bold text-[#2D2430]">' + this.speakerEscape(s.counselorName) + '</span>' +
                     '<span class="text-[#6B5E70] ml-1.5">' + detail + '</span>' +
                   '</div>' +
                   (s.status === 'approved'
                     ? '<span class="px-2.5 py-1 rounded-full bg-[#F7F3FC] text-[#6B5E70] font-bold">지급 완료</span>'
-                    : '<button type="button" onclick="app.approveSettlement(\'' + s.id + '\')" class="rose-gold-btn px-3 py-1 rounded-lg font-bold">정산 승인</button>') +
+                    : '<button type="button" onclick="app.approveSettlement(' + escapeAttr(JSON.stringify(String(s.id == null ? '' : s.id))) + ')" class="rose-gold-btn px-3 py-1 rounded-lg font-bold">정산 승인</button>') +
                 '</div>'
               );
             }).join('')
@@ -10662,34 +10720,101 @@
                     '<p class="font-bold text-[#2D2430]">' + this.speakerEscape(r.title || '(이름 없는 방)') + '</p>' +
                     '<p class="text-[11px] text-[#6B5E70]">리더: <strong>' + this.speakerEscape(r.hostName) + '</strong> · ' + (this.roomIsAway(r) ? '부재중' : (this.roomIsCounseling(r) ? '상담 중' : '대기중')) + '</p>' +
                   '</div>' +
-                  '<button type="button" onclick="app.deleteRoomAsAdmin(\'' + r.id + '\')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 font-bold">🗑️ 방 닫기</button>' +
+                  '<button type="button" onclick="app.deleteRoomAsAdmin(' + escapeAttr(JSON.stringify(String(r.id == null ? '' : r.id))) + ')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 font-bold">🗑️ 방 닫기</button>' +
                 '</div>'
               )).join('')
             : '<p class="text-[#6B5E70]">지금 열려 있는 상담방이 없습니다.</p>';
         }
 
         const usersBox = document.getElementById('adminUsersBox');
-        usersBox.innerHTML = this.state.users.map(u => {
-          const isCeo = u.role === 'admin';
-          const roleBadge =
-            u.role === 'admin' ? '👑 대표 관리자' :
-            u.role === 'counselor' ? '🎙️ 타로 상담사' : '🙋 일반 내담자';
-          return (
-            '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex flex-wrap items-center justify-between gap-2">' +
-              '<div>' +
-                '<p class="font-bold text-[#2D2430]">' + u.name + ' <span class="text-[11px] font-semibold text-[#964F5B]">(' + roleBadge + ')</span></p>' +
-                '<p class="text-[11px] text-[#6B5E70]">' + (u.email || '-') + ' · 보유 <strong>' + u.coins + ' MC</strong></p>' +
-              '</div>' +
-              '<div class="flex items-center gap-1.5 flex-wrap">' +
-                '<button type="button" onclick="app.adjustUserCoins(\'' + u.id + '\', 100)" class="soft-pill-btn px-2.5 py-1 rounded-lg font-bold">+100 MC</button>' +
-                '<button type="button" onclick="app.adjustUserCoins(\'' + u.id + '\', -50)" class="soft-pill-btn px-2.5 py-1 rounded-lg font-bold">-50 MC</button>' +
-                (isCeo
-                  ? '<span class="px-2.5 py-1 rounded-lg bg-[#FDF4F7] text-[#964F5B] font-bold">대표 보호</span>'
-                  : '<button type="button" onclick="app.deleteUser(\'' + u.id + '\')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 font-bold">🗑️ 삭제</button>') +
-              '</div>' +
-            '</div>'
+        if (usersBox) {
+          const allUsers = Array.isArray(this.state.users) ? this.state.users : [];
+          const roleKeyOf = (u) => (u && u.role === 'admin' ? 'admin' : (u && u.role === 'counselor' ? 'counselor' : 'client'));
+          const roleRank = { admin: 0, counselor: 1, client: 2 };
+          const counts = { all: allUsers.length, admin: 0, counselor: 0, client: 0 };
+          allUsers.forEach(u => { counts[roleKeyOf(u)] += 1; });
+          const activeFilter = (this.adminUserFilter === 'counselor' || this.adminUserFilter === 'client' || this.adminUserFilter === 'admin')
+            ? this.adminUserFilter : 'all';
+
+          // 회원 목록 위 요약 숫자
+          const summaryEl = document.getElementById('adminUserSummary');
+          if (summaryEl) {
+            summaryEl.innerHTML =
+              '<span class="font-bold text-[#5B3E8E]">🎙️ 상담사 ' + counts.counselor + '명</span>' +
+              ' · <span class="font-bold text-[#51677A]">🙋 내담자 ' + counts.client + '명</span>' +
+              (counts.admin ? ' · <span class="font-bold text-[#B03A2E]">👑 관리자 ' + counts.admin + '명</span>' : '');
+          }
+
+          // 보기 필터 버튼 — '상담사'는 금박·보라색으로 한눈에 띄게 강조한다.
+          const filterBar = document.getElementById('adminUserFilterBar');
+          if (filterBar) {
+            const chip = (key, label, clsOn, clsOff) =>
+              '<button type="button" data-admin-user-filter="' + key + '" onclick="app.setAdminUserFilter(\'' + key + '\')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition active:scale-[0.97] ' +
+                (activeFilter === key ? clsOn : clsOff) + '">' + label + ' (' + (key === 'all' ? counts.all : counts[key]) + ')</button>';
+            filterBar.innerHTML =
+              chip('all', '전체', 'bg-[#FDF4F7] text-[#964F5B] border-[#B76E79] ring-2 ring-[#B76E79]/30 shadow-sm', 'bg-white text-[#6B5E70] border-[#B76E79]/25') +
+              chip('counselor', '🎙️ 상담사', 'bg-gradient-to-r from-[#FBF1D0] to-[#E8DDF7] text-[#5B3E8E] border-2 border-[#D4AF37] ring-2 ring-[#D4AF37]/50 shadow-sm', 'bg-[#FBF7EA] text-[#5B3E8E] border-2 border-[#D4AF37]/60 shadow-sm') +
+              chip('client', '🙋 내담자', 'bg-[#EAF1F8] text-[#3F5566] border-[#8FA9BF] ring-2 ring-[#8FA9BF]/30 shadow-sm', 'bg-white text-[#51677A] border-[#B76E79]/25') +
+              (counts.admin ? chip('admin', '👑 관리자', 'bg-[#FDECEC] text-[#B03A2E] border-[#C0392B] ring-2 ring-[#C0392B]/30 shadow-sm', 'bg-white text-[#B03A2E] border-[#B76E79]/25') : '');
+          }
+
+          // 전체 보기에서도 관리자 → 상담사 → 내담자 순으로 상담사가 위쪽에 먼저 모인다.
+          const sorted = allUsers.slice().sort((a, b) =>
+            (roleRank[roleKeyOf(a)] - roleRank[roleKeyOf(b)]) ||
+            String(a.name || '').localeCompare(String(b.name || ''), 'ko')
           );
-        }).join('');
+          const visible = activeFilter === 'all' ? sorted : sorted.filter(u => roleKeyOf(u) === activeFilter);
+
+          if (!visible.length) {
+            usersBox.innerHTML = '<p class="text-[#6B5E70]">' + (activeFilter === 'all' ? '표시할 회원이 없습니다.' : '해당 유형의 회원이 없습니다.') + '</p>';
+          } else {
+            usersBox.innerHTML = visible.map(u => {
+              const roleKey = roleKeyOf(u);
+              const isCeo = roleKey === 'admin';
+              const cardCls = roleKey === 'admin'
+                ? 'border border-[#D4AF37]/60 border-l-4 border-l-[#C0392B] bg-gradient-to-r from-[#FFF7EC] to-white'
+                : roleKey === 'counselor'
+                  ? 'border border-[#D4AF37]/50 border-l-4 border-l-[#8E6CC0] bg-gradient-to-r from-[#FBF5E3] to-white'
+                  : 'border border-[#B76E79]/15 border-l-4 border-l-[#A9BED1] bg-white';
+              const badgeCls = roleKey === 'admin'
+                ? 'bg-[#FDECEC] text-[#B03A2E] border-[#E0B4A8]'
+                : roleKey === 'counselor'
+                  ? 'bg-gradient-to-r from-[#FBF1D0] to-[#EFE4FA] text-[#5B3E8E] border-[#D4AF37]'
+                  : 'bg-[#EAF1F8] text-[#51677A] border-[#C7D6E4]';
+              const badgeText = roleKey === 'admin' ? '👑 관리자' : (roleKey === 'counselor' ? '🎙️ 상담사' : '🙋 내담자');
+              const demoMark = u.demo
+                ? ' <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F7F3FC] text-[#6B5E70] border border-[#B76E79]/20">🧪 체험</span>'
+                : '';
+              const safeName = this.speakerEscape(u.name || '(이름 없음)');
+              const safeEmail = this.speakerEscape(u.email || '-');
+              const idArg = escapeAttr(JSON.stringify(String(u.id == null ? '' : u.id)));
+              const coins = Number(u.coins || 0);
+              return (
+                '<div class="p-3 rounded-2xl flex flex-wrap items-center justify-between gap-2 ' + cardCls + '" data-admin-user-role="' + roleKey + '">' +
+                  '<div class="min-w-0">' +
+                    '<p class="font-bold text-[#2D2430] flex items-center gap-1.5 flex-wrap">' +
+                      '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ' + badgeCls + '">' + badgeText + '</span>' +
+                      '<span class="break-all">' + safeName + '</span>' + demoMark +
+                    '</p>' +
+                    '<p class="text-[11px] text-[#6B5E70] break-all mt-1">' + safeEmail + ' · 보유 <strong>' + coins + ' MC</strong></p>' +
+                  '</div>' +
+                  '<div class="flex items-center gap-1.5 flex-wrap">' +
+                    '<button type="button" onclick="app.adjustUserCoins(' + idArg + ', 100)" class="soft-pill-btn px-2.5 py-1 rounded-lg font-bold">+100 MC</button>' +
+                    '<button type="button" onclick="app.adjustUserCoins(' + idArg + ', -50)" class="soft-pill-btn px-2.5 py-1 rounded-lg font-bold">-50 MC</button>' +
+                    (isCeo
+                      ? '<span class="px-2.5 py-1 rounded-lg bg-[#FDF4F7] text-[#964F5B] font-bold">대표 보호</span>'
+                      : '<button type="button" onclick="app.deleteUser(' + idArg + ')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 font-bold">🗑️ 삭제</button>') +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('');
+          }
+        }
+      },
+
+      setAdminUserFilter(filter) {
+        this.adminUserFilter = (filter === 'counselor' || filter === 'client' || filter === 'admin') ? filter : 'all';
+        this.renderAdminConsole();
       },
 
       adjustUserCoins(userId, delta) {
