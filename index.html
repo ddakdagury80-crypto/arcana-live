@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261224032306" />
+  <meta name="arcana-build" content="20261224034151" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2252,6 +2252,7 @@
           <button type="submit" class="w-full rose-gold-btn py-3 rounded-xl text-sm font-bold">
             로그인하고 입장하기
           </button>
+          <button type="button" id="userPasswordResetBtn" onclick="app.sendUserPasswordReset()" class="w-full text-[11px] font-bold text-[#964F5B] underline py-1">비밀번호를 잊으셨나요?</button>
           <p class="auth-reassure-note">🔒 상담 기록은 나만 볼 수 있어요</p>
         </form>
 
@@ -2322,14 +2323,9 @@
         </form>
 
         <div class="auth-social mt-4 pt-4 border-t border-[#B76E79]/15">
-          <p class="text-[11px] text-center text-[#6B5E70] mb-2.5">원탭 소셜 동의 로그인</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="app.openSocialModal('kakao')" class="py-2.5 px-3 rounded-xl bg-[#FEE500] text-[#2D2430] text-xs font-bold shadow-sm active:scale-[0.98] transition">
-              💛 카카오 원터치
-            </button>
-            <button type="button" onclick="app.openSocialModal('google')" class="py-2.5 px-3 rounded-xl bg-white border border-[#B76E79]/25 text-[#2D2430] text-xs font-bold shadow-sm active:scale-[0.98] transition">
-              🔴 구글 원터치
-            </button>
+          <div class="rounded-xl bg-[#FDF4F7] border border-dashed border-[#B76E79]/35 px-3 py-2.5 text-center">
+            <p class="text-[11px] font-bold text-[#2D2430] keep-all">카카오·구글 원터치 로그인은 <span class="text-[#964F5B]">준비 중</span>이에요.</p>
+            <p class="text-[11px] text-[#6B5E70] mt-0.5 keep-all">지금은 위의 <strong class="font-bold text-[#964F5B]">이메일 가입</strong>을 이용해 주세요.</p>
           </div>
         </div>
 
@@ -2462,7 +2458,8 @@
       <ol id="speakerQueueList" class="space-y-0.5 text-xs text-[#2D2430]"><li class="text-[#6B5E70]">아직 신청한 사람이 없어요.</li></ol>
       <div id="speakerQueueAdminBar" class="hidden mt-3 flex items-center gap-2">
         <button type="button" onclick="app.callNextSpeaker()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-[11px] font-bold text-[#964F5B]">다음 내담자 부르기</button>
-        <button type="button" onclick="app.clearSpeakerQueue()" class="soft-pill-btn px-3 py-1.5 rounded-xl text-[11px] font-bold text-[#6B5E70]">줄 비우기</button>
+        <button type="button" id="clearSpeakerQueueBtn" onclick="app.clearSpeakerQueue()" class="hidden soft-pill-btn px-3 py-1.5 rounded-xl text-[11px] font-bold text-[#6B5E70]">줄 비우기</button>
+        <span id="queueAdminOnlyHint" class="hidden text-[10px] font-semibold text-[#6B5E70]">줄 비우기는 대표 관리자만</span>
       </div>
     </div>
 
@@ -2498,7 +2495,8 @@
             <span class="text-[11px] text-[#6B5E70]">정산 신청됨 (지급 대기)</span>
             <span id="counselorRequestedWon" class="text-xs font-bold text-[#6B5E70]">0원</span>
           </div>
-          <p class="text-[10.5px] text-[#6B5E70] text-right mb-2 keep-all">원천징수 3.3% 제외 실수령 예상액: 약 <span id="counselorRequestedNetWon" class="font-bold">0원</span></p>
+          <p class="text-[10.5px] text-[#6B5E70] text-right mb-1 keep-all">원천징수 3.3% 제외 실수령 예상액: 약 <span id="counselorRequestedNetWon" class="font-bold">0원</span></p>
+          <p class="text-[10.5px] text-[#6B5E70] text-right mb-2 keep-all">입금 계좌: <span id="counselorBankInfo" class="font-semibold text-[#2D2430]">정산 계좌 정보 없음</span></p>
           <button type="button" id="counselorSettlementBtn" onclick="app.requestSettlement()" class="w-full rose-gold-btn py-2 rounded-xl text-xs font-bold">정산 신청</button>
           <p id="counselorSettlementTaxNote" class="text-[10.5px] text-[#2D2430] mt-2 keep-all leading-relaxed rounded-xl bg-[#FDF4F7] border border-[#B76E79]/25 px-2.5 py-2">
             ※ 플랫폼 수수료 <strong class="font-bold text-[#964F5B]">5.0%</strong>가 적용된 예상 금액이에요. 사업자등록 후 프리랜서 정산 시 원천징수 <strong class="font-bold text-[#964F5B]">3.3%</strong>(소득세 3% + 지방소득세 0.3%)가 별도 공제될 수 있어요.
@@ -2605,7 +2603,7 @@
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-[#964F5B] border border-[#B76E79]/25 whitespace-nowrap">연애·재회</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-300 whitespace-nowrap">● 상담 중</span>
               </div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFFDF7] text-[#2D2430] border border-[#D4AF37]/40 whitespace-nowrap">🪙 50 MC</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFFDF7] text-[#2D2430] border border-[#D4AF37]/40 whitespace-nowrap">🪙 참고 상담료 50 MC</span>
             </div>
             <div class="relative z-10 min-w-0">
               <p id="cardArtPreviewLabel" class="text-[11px] text-[#6B5E70] mb-1">일러스트·영상 미리보기</p>
@@ -2644,8 +2642,9 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-[#6B5E70] mb-1">상담료 (MC / 1MC=100원)</label>
+          <label class="block text-xs font-semibold text-[#6B5E70] mb-1">참고 상담료 (MC / 1MC=100원 · 입장 무료)</label>
           <input id="roomPriceInput" type="number" min="10" step="10" value="50" required class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#B76E79]/25 text-sm font-semibold outline-none" />
+          <p class="text-[10.5px] text-[#6B5E70] mt-1 keep-all">입장 시 자동 차감되지 않아요. 상담 중 내담자가 '상담 코인 후원'을 보내면 5.0% 수수료를 뺀 금액이 정산 예정금으로 쌓입니다.</p>
         </div>
 
         <p class="md:col-span-2 text-[11px] text-[#6B5E70]">카드 뒷면·스프레드·방 배경은 위 <span class="font-bold text-[#964F5B]">⚙ 상담사 설정</span>에서 미리 정해 둔 대로 방이 열립니다.</p>
@@ -2660,6 +2659,7 @@
       <div>
         <h2 class="text-base font-bold text-[#2D2430]">✨ 실시간 1:1 타로 리딩룸</h2>
         <p class="text-[11px] text-[#6B5E70]">새 상담실 실시간 반영 · 화면을 아래로 당겨 새로고침</p>
+        <p class="text-[11px] font-semibold text-[#964F5B] keep-all">입장 무료 · 상담 중 후원(MC)으로 상담사에게 정산돼요</p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button type="button" onclick="app.refreshRoomsFromCloud(true)" class="soft-pill-btn px-2.5 py-1 rounded-lg text-[11px] font-bold">
@@ -2841,7 +2841,7 @@
               <button type="button" onclick="app.openCoinChargeModal()" class="text-[11px] font-bold text-[#964F5B] underline">코인 충전 신청</button>
             </div>
             <p class="text-[11px] text-[#6B5E70] mb-2 keep-all">
-              문코인은 상담 전용입니다. 양도·선물·현금교환이 불가하고 상담에 쓰이면 소멸합니다.
+              <strong class="font-bold text-[#964F5B]">입장은 무료</strong>예요. 상담료는 자동 차감되지 않고, 아래 후원(MC)으로만 정산돼요. 문코인은 상담 전용이며 양도·선물·현금교환이 불가하고 상담에 쓰이면 소멸합니다.
             </p>
             <p class="text-[11px] text-[#6B5E70] mb-3 keep-all">
               1 MC = 100원 기준 · 후원 코인은 상담사에게 <span class="font-bold text-[#964F5B]">원화 정산 예정금</span>으로 적립 (수수료 5.0%)
@@ -2851,6 +2851,7 @@
               <button type="button" onclick="app.sendTipCoins(30)" class="soft-pill-btn py-2 rounded-xl text-xs font-bold">+30 MC</button>
               <button type="button" onclick="app.sendTipCoins(50)" class="rose-gold-btn py-2 rounded-xl text-xs font-bold">+50 MC</button>
             </div>
+            <button type="button" id="roomFeeGuideBtn" onclick="app.sendChargeGuideNotice()" class="hidden w-full soft-pill-btn py-2 rounded-xl text-[11px] font-bold text-[#964F5B]">📋 참고 상담료 안내 보내기</button>
           </div>
           <div class="p-3 rounded-xl bg-[#FDF4F7] border border-[#B76E79]/20 text-[11px] text-[#2D2430]">
             카드를 클릭하면 확대 보기 및 정·역방향 해설을 확인할 수 있습니다.
@@ -2896,11 +2897,12 @@
   <!-- 5. 대표 관리자 로그인 모달 (Supabase Auth · 서버에서 권한 확인) -->
   <div id="keepRoomModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/40 p-4">
     <div class="opal-glass max-w-xs w-full rounded-3xl p-5 text-center">
-      <h3 class="text-sm font-bold text-[#2D2430] mb-2">방을 유지하시겠습니까?</h3>
-      <p class="text-xs text-[#6B5E70] mb-4 keep-all leading-relaxed">예를 누르면 방은 그대로 남고, 아니오를 누르면 상담방이 삭제됩니다.</p>
-      <div class="flex gap-2">
-        <button type="button" onclick="app.confirmKeepRoom(true)" class="flex-1 rose-gold-btn py-2.5 rounded-xl text-xs font-bold">예</button>
-        <button type="button" onclick="app.confirmKeepRoom(false)" class="flex-1 soft-pill-btn py-2.5 rounded-xl text-xs font-bold">아니오</button>
+      <h3 id="keepRoomTitle" class="text-sm font-bold text-[#2D2430] mb-2">상담방에서 나가시겠어요?</h3>
+      <p id="keepRoomDesc" class="text-xs text-[#6B5E70] mb-4 keep-all leading-relaxed">방을 유지하면 상담방과 대화가 그대로 남고, 상담을 종료하면 방이 닫히고 대화도 삭제되며 되돌릴 수 없어요.</p>
+      <div id="keepRoomActions" class="flex flex-col gap-2">
+        <button type="button" onclick="app.confirmKeepRoom(true)" class="flex-1 rose-gold-btn py-2.5 rounded-xl text-xs font-bold">방 유지하고 나가기</button>
+        <button type="button" onclick="app.confirmKeepRoom(false)" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-red-50 text-red-600 border border-red-200">상담 종료하고 방 닫기</button>
+        <button type="button" onclick="app.closeKeepRoomModal()" class="flex-1 soft-pill-btn py-2 rounded-xl text-[11px] font-bold">취소</button>
       </div>
     </div>
   </div>
@@ -3002,7 +3004,10 @@
       </div>
 
       <div class="mb-5">
-        <h3 class="text-xs font-bold text-[#2D2430] mb-2">🪙 문코인 충전 입금 확인 & 승인 (1 MC = 100원)</h3>
+        <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+          <h3 class="text-xs font-bold text-[#2D2430]">🪙 문코인 충전 입금 확인 & 승인 (1 MC = 100원)</h3>
+          <button type="button" onclick="app.refreshAdminRequests()" class="soft-pill-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#964F5B] shrink-0">신청 내역 새로고침</button>
+        </div>
         <div id="chargeRequestListBox" class="space-y-2 text-xs"></div>
       </div>
 
@@ -5255,46 +5260,25 @@
       },
 
       openSocialModal(provider) {
-        this.socialProvider = provider;
-        document.getElementById('socialModalTitle').textContent =
-          provider === 'kakao' ? '💛 카카오 원터치 로그인' : '🔴 구글 원터치 로그인';
-        const modal = document.getElementById('socialModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
+        // 카카오·구글 OAuth 가 준비되기 전까지는 모의 계정(가짜 이메일)을 만들지 않도록 막는다.
+        const label = provider === 'kakao' ? '카카오' : '구글';
+        this.toast('💛 ' + label + ' 원터치 로그인은 준비 중이에요. 지금은 이메일 가입·이메일 로그인을 이용해 주세요.');
+        return false;
       },
 
       closeSocialModal() {
         const modal = document.getElementById('socialModal');
+        if (!modal) return;
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       },
 
       async confirmSocialLogin() {
-        const agreed = document.getElementById('socialAgreeCheck').checked;
-        if (!agreed) {
-          this.toast('필수 약관 동의 후 진행할 수 있습니다.');
-          return;
-        }
-        const nick = document.getElementById('socialNicknameInput').value.trim() || '오팔내담자';
-        const role = document.getElementById('socialRoleSelect').value;
-        const email = this.socialProvider + '_' + Date.now() + '@social.arcanalave.kr';
-
-        const user = {
-          id: (await this.myAnonymousSessionId()) || generateUuid(),
-          name: nick,
-          email,
-          password: '',
-          role,
-          coins: 0,
-          specialty: role === 'counselor' ? '연애·속마음·운세' : '',
-          bank: role === 'counselor' ? '소셜 간편 정산 등록' : ''
-        };
-
-        this.state.users.push(user);
-        this.save();
-        await this.syncUserToCloud(user);
+        // 어떤 경로로도 소셜 모의 계정(@social.arcanalave.kr)을 새로 만들지 않는다.
+        // (이미 DB에 있는 기존 계정은 지우지 않는다)
+        this.toast('카카오·구글 원터치 로그인은 준비 중이에요. 이메일 가입을 이용해 주세요.');
         this.closeSocialModal();
-        this.loginAsUser(user);
+        return false;
       },
 
       // ── 관리자 인증 (Supabase Auth) ────────────────────────────────
@@ -5409,7 +5393,13 @@
           if (b) b.value = '';
           this.closeSetPasswordModal();
           window.alert('비밀번호를 저장했어요. 이제 이메일과 새 비밀번호로 로그인하세요.');
-          this.openAdminLoginModal();
+          if (this._adminPasswordReset) {
+            this._adminPasswordReset = false;
+            this.openAdminLoginModal();
+          } else {
+            // 일반 회원이 재설정한 경우: 관리자 로그인 창이 아니라 일반 이메일 로그인으로 돌려놓는다.
+            try { this.switchAuthMode('login'); } catch (err) {}
+          }
         } catch (err) {
           this.showSetPasswordError('저장하지 못했습니다: ' + (err && err.message ? err.message : err));
         } finally {
@@ -5426,10 +5416,35 @@
             redirectTo: window.location.origin + window.location.pathname + '?reset=1'
           });
           if (error) throw error;
+          this._adminPasswordReset = true;
           this.showAdminLoginError('');
           window.alert('재설정 링크를 ' + email + ' 로 보냈습니다.\n메일의 링크를 누르면 새 비밀번호를 정할 수 있습니다.');
         } catch (err) {
           this.showAdminLoginError('메일을 보내지 못했습니다: ' + (err && err.message ? err.message : err));
+        }
+      },
+
+      // 일반 이메일 로그인 폼 아래 '비밀번호를 잊으셨나요?' — 입력한 이메일로 재설정 링크를 보낸다.
+      async sendUserPasswordReset() {
+        const emailEl = document.getElementById('loginEmail');
+        const email = (((emailEl && emailEl.value) || '').trim()).toLowerCase();
+        if (!email || email.indexOf('@') === -1) {
+          this.toast('이메일을 먼저 입력해 주세요. 가입한 이메일로 재설정 링크를 보내 드려요.');
+          try { if (emailEl && typeof emailEl.focus === 'function') emailEl.focus(); } catch (err) {}
+          return;
+        }
+        if (!supabaseClient || !supabaseClient.auth) {
+          this.toast('지금은 비밀번호 재설정 메일을 보낼 수 없어요. 잠시 뒤 다시 시도해 주세요.');
+          return;
+        }
+        try {
+          const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+            redirectTo: window.location.origin + window.location.pathname + '?reset=1'
+          });
+          if (error) throw error;
+          this.toast('📧 재설정 링크를 ' + email + '로 보냈어요. 메일의 링크를 누르면 새 비밀번호를 정할 수 있어요.');
+        } catch (err) {
+          this.toast('메일을 보내지 못했어요: ' + (err && err.message ? err.message : err));
         }
       },
 
@@ -5474,6 +5489,12 @@
         const staffNow = this.getCurrentUser();
         const isStaffNow = Boolean(this.adminUserId) || Boolean(staffNow && (staffNow.role === 'counselor' || staffNow.role === 'admin'));
         if (bar) bar.classList.toggle('hidden', !isStaffNow);
+        // 줄 비우기는 DB 정책상 대표 관리자만 가능하다. 일반 상담사에게는 버튼을 숨기고 안내만 보여 준다.
+        const isAdminNow = Boolean(this.adminUserId) || Boolean(staffNow && staffNow.role === 'admin');
+        const clearQueueBtn = document.getElementById('clearSpeakerQueueBtn');
+        if (clearQueueBtn) clearQueueBtn.classList.toggle('hidden', !isAdminNow);
+        const adminOnlyHint = document.getElementById('queueAdminOnlyHint');
+        if (adminOnlyHint) adminOnlyHint.classList.toggle('hidden', isAdminNow || !isStaffNow);
         if (list) list.innerHTML = this.speakerQueueRowsHtml(rows, false);
         // 상담사·관리자: 앱 아이콘 숫자·탭 제목·미니 동그라미 배지·상단 알림
         if (isStaffNow) {
@@ -5670,19 +5691,22 @@
         return this.currentRoomId ? (getRoomOwnerKey(this.currentRoomId) || null) : null;
       },
 
-      async setSpeakerStatus(id, status) {
-        if (!supabaseClient || !id) return;
+      async setSpeakerStatus(id, status, roomIdOverride) {
+        if (!supabaseClient || !id) return false;
         const rows = Array.isArray(this.speakerQueue) ? this.speakerQueue : [];
         const targetRow = rows.find(r => r && String(r.id) === String(id)) || null;
+        const calledRoomId = status === 'called'
+          ? (roomIdOverride || this.currentRoomId || (targetRow && targetRow.room_id) || null)
+          : null;
         const targetRoomId = status === 'called'
-          ? (this.currentRoomId || (targetRow && targetRow.room_id) || null)
+          ? calledRoomId
           : ((targetRow && targetRow.room_id) || this.currentRoomId || null);
         try {
           const patch = { status: status };
           if (status === 'called') {
             patch.counselor = this.staffNameInRoom();
             patch.called_at = new Date().toISOString();
-            patch.room_id = this.currentRoomId || null;
+            patch.room_id = calledRoomId;
           } else if (status === 'done') {
             patch.called_at = new Date().toISOString();
           }
@@ -5704,7 +5728,7 @@
           await this.loadSpeakerQueue();
         } catch (err) {
           window.alert('바꾸지 못했습니다: ' + (err && err.message ? err.message : err));
-          return;
+          return false;
         }
         // 방 상태를 실제 상담 상태에 맞춘다.
         //  - [상담하기]: 즉시 '상담 중' + 60초 핑
@@ -5714,12 +5738,41 @@
         } else if (status === 'done') {
           if (targetRoomId) await this.syncRoomStatusWithQueue(targetRoomId, id);
         }
+        return true;
+      },
+
+      // 본인(상담사·관리자)이 열어 둔 상담방 목록. state.rooms 순서는 최신 방이 앞이다.
+      myOpenRoomsForQueue(user) {
+        const me = user || this.getCurrentUser();
+        if (!me) return [];
+        return (this.state.rooms || []).filter(room =>
+          room && room.id && (
+            (room.hostId && room.hostId === me.id) ||
+            (room.hostName && room.hostName === me.name)
+          )
+        );
       },
 
       async callNextSpeaker() {
         const next = (this.speakerQueue || []).find(r => r.status === 'waiting');
         if (!next) { window.alert('기다리는 내담자가 없어요.'); return; }
-        await this.setSpeakerStatus(next.id, 'called');
+        // 로비에서 부를 때 room_id 를 비워 두면 내담자가 엉뚱한 첫 번째 방으로 끌려가므로,
+        // 본인 상담방을 확실히 정해서 넘긴다.
+        let targetRoomId = this.currentRoomId || '';
+        if (!targetRoomId) {
+          const myRooms = this.myOpenRoomsForQueue(this.getCurrentUser());
+          if (myRooms.length === 0) {
+            window.alert('먼저 내 상담방을 열어 주세요.');
+            this.toast('먼저 내 상담방을 열어 주세요.');
+            return;
+          }
+          targetRoomId = myRooms[0].id;
+          if (myRooms.length > 1) {
+            this.toast('내 상담방이 ' + myRooms.length + '개라 가장 최근에 연 "' + (myRooms[0].title || '내 상담방') + '"으로 안내했어요.');
+          }
+        }
+        const ok = await this.setSpeakerStatus(next.id, 'called', targetRoomId);
+        if (!ok) return;
         this.speakQueueBot(this.pickBotLine([
           next.nickname + '님, 들어오실 차례예요!',
           next.nickname + '님, 이제 상담 시작할게요. 들어와 주세요!'
@@ -5729,10 +5782,19 @@
 
       async clearSpeakerQueue() {
         if (!supabaseClient) return;
+        const hadRows = (this.speakerQueue || []).some(r => r && r.status !== 'done');
         if (!window.confirm('오늘 줄을 전부 비울까요?')) return;
         try {
-          const { error } = await supabaseClient.from('speaker_queue').delete().eq('session_key', this.speakerSessionKey());
+          const { data, error } = await supabaseClient
+            .from('speaker_queue')
+            .delete()
+            .eq('session_key', this.speakerSessionKey())
+            .select('id');
           if (error) throw error;
+          // DB 정책상 지울 수 있는 사람은 대표 관리자뿐이다. 일반 상담사가 누르면 지워진 행이 0개다.
+          if (hadRows && Array.isArray(data) && data.length === 0) {
+            this.toast('줄 비우기는 대표 관리자만 할 수 있어요.');
+          }
           await this.loadSpeakerQueue();
         } catch (err) {
           window.alert('비우지 못했습니다: ' + (err && err.message ? err.message : err));
@@ -5967,6 +6029,9 @@
         // 🔘 작게 줄이기도 상담사·관리자만 보인다.
         const miniBtn = document.getElementById('roomMiniBtn');
         if (miniBtn) miniBtn.classList.toggle('hidden', isClient);
+        // 📋 참고 상담료 안내 보내기도 상담사·관리자만 보인다.
+        const feeGuideBtn = document.getElementById('roomFeeGuideBtn');
+        if (feeGuideBtn) feeGuideBtn.classList.toggle('hidden', isClient);
         this.renderStaffAlertControls();
         // ✏️ 방 이름 바꾸기 버튼·인라인 폼은 상담사·관리자 전용이다. 내담자에게는 반드시 숨긴다.
         const renameBtn = document.getElementById('roomRenameBtn');
@@ -6961,55 +7026,200 @@
         }
       },
 
-      submitCoinChargeRequest(e) {
+      // 충전 신청 — 실제 회원은 서버(charge_requests 표)에 저장해 대표 관리자 콘솔에 바로 보이게 한다.
+      // (체험 모드·서버 회원이 아닌 경우에만 이 기기에 연습용으로 남긴다)
+      async submitCoinChargeRequest(e) {
         e.preventDefault();
         const user = this.getCurrentUser();
         if (!user) return;
         const depositor = document.getElementById('chargeDepositorInput').value.trim();
-        if (!depositor) return;
-
-        const amount = this.selectedChargeAmount || 100;
-        const krw = amount * 100;
-        if (!Array.isArray(this.state.chargeRequests)) {
-          this.state.chargeRequests = [];
+        if (!depositor) {
+          this.toast('실제 입금자명을 적어 주세요.');
+          return;
         }
 
-        this.state.chargeRequests.unshift({
-          id: 'chg-' + Date.now(),
-          userId: user.id,
-          userName: user.name,
-          depositorName: depositor,
-          coins: amount,
-          krw,
-          status: 'pending',
-          createdAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
-        });
-        this.save();
-        this.closeCoinChargeModal();
-        this.toast('✨ ' + amount + ' MC (' + krw.toLocaleString() + '원) 충전 신청이 접수되었습니다.');
+        const amount = Math.round(Number(this.selectedChargeAmount || 100));
+        const krw = amount * 100;
+
+        if (this.isDemoUser() || !supabaseClient || !isValidUuid(user.id)) {
+          if (!Array.isArray(this.state.chargeRequests)) {
+            this.state.chargeRequests = [];
+          }
+          this.state.chargeRequests.unshift({
+            id: 'chg-' + Date.now(),
+            userId: user.id,
+            userName: user.name,
+            depositorName: depositor,
+            coins: amount,
+            krw,
+            status: 'pending',
+            createdAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+          });
+          this.save();
+          this.closeCoinChargeModal();
+          this.toast('🧪 체험 모드: ' + amount + ' MC (' + krw.toLocaleString() + '원) 충전 신청이 이 기기에만 기록되었어요.');
+          return;
+        }
+
+        try {
+          const { error } = await supabaseClient.from('charge_requests').insert([{
+            user_id: user.id,
+            nickname: user.name || '회원',
+            amount_won: krw,
+            coins: amount,
+            depositor_name: depositor,
+            status: 'pending'
+          }]);
+          if (error) throw error;
+          this.closeCoinChargeModal();
+          this.toast('✨ ' + amount + ' MC (' + krw.toLocaleString() + '원) 충전 신청이 접수되었습니다. 입금 확인 후 지급됩니다.');
+        } catch (err) {
+          this.toast('충전 신청을 접수하지 못했어요: ' + (err && err.message ? err.message : err));
+        }
       },
 
-      approveChargeRequest(reqId) {
-        if (!Array.isArray(this.state.chargeRequests)) return;
-        const req = this.state.chargeRequests.find(r => r.id === reqId);
-        if (!req || req.status === 'approved') return;
+      normalizeChargeRequestRow(row) {
+        return {
+          id: row.id,
+          userId: row.user_id,
+          userName: row.nickname || '(이름 없음)',
+          depositorName: row.depositor_name || '',
+          coins: Number(row.coins || 0),
+          krw: Number(row.amount_won || 0),
+          status: row.status || 'pending',
+          createdAt: row.created_at || '',
+          approvedAt: row.approved_at || '',
+          approvedBy: row.approved_by || '',
+          rejectedAt: row.rejected_at || ''
+        };
+      },
 
-        req.status = 'approved';
-        const targetUser = this.state.users.find(u => u.id === req.userId || u.name === req.userName);
-        if (targetUser) {
-          targetUser.coins = Math.round((Number(targetUser.coins || 0) + Number(req.coins || 0)) * 10) / 10;
-          this.syncUserToCloud(targetUser);
+      normalizeSettlementRequestRow(row) {
+        return {
+          id: row.id,
+          kind: 'request',
+          counselorId: row.counselor_id,
+          counselorName: row.counselor_name || '(이름 없음)',
+          bankInfo: row.bank_info || '',
+          grossCoins: Number(row.amount_won || 0) / 100,
+          feeRate: 0.05,
+          netCoins: Number(row.net_won != null ? row.net_won : row.amount_won || 0) / 100,
+          grossWon: Number(row.amount_won || 0),
+          feeWon: Number(row.fee_won || 0),
+          netWon: Number(row.net_won != null ? row.net_won : row.amount_won || 0),
+          status: row.status === 'paid' ? 'approved' : (row.status || 'pending'),
+          createdAt: row.created_at || '',
+          paidAt: row.paid_at || ''
+        };
+      },
+
+      // 관리자 콘솔: 서버의 충전 신청 목록(관리자는 전체, 일반 회원은 본인 것)을 불러온다.
+      async loadChargeRequestsFromCloud() {
+        if (!supabaseClient) return false;
+        try {
+          const { data, error } = await supabaseClient
+            .from('charge_requests')
+            .select('*')
+            .order('created_at', { ascending: false });
+          if (error) return false;
+          if (Array.isArray(data)) {
+            this.state.chargeRequests = data.map(r => this.normalizeChargeRequestRow(r));
+            this.save();
+          }
+          return true;
+        } catch (err) {
+          return false;
         }
+      },
 
-        this.save();
+      // 관리자 콘솔: 서버의 상담사 정산 신청 목록을 불러온다.
+      async loadSettlementRequestsFromCloud() {
+        if (!supabaseClient) return false;
+        try {
+          const { data, error } = await supabaseClient
+            .from('settlement_requests')
+            .select('*')
+            .order('created_at', { ascending: false });
+          if (error) return false;
+          if (Array.isArray(data)) {
+            this.state.settlements = data.map(r => this.normalizeSettlementRequestRow(r));
+            this.save();
+          }
+          return true;
+        } catch (err) {
+          return false;
+        }
+      },
+
+      async refreshAdminRequests(silent) {
+        await Promise.all([this.loadChargeRequestsFromCloud(), this.loadSettlementRequestsFromCloud()]);
         this.renderAdminConsole();
+        if (!silent) this.toast('충전·정산 신청 내역을 최신 DB와 맞췄습니다.');
+      },
 
-        const me = this.getCurrentUser();
-        if (me) {
-          document.getElementById('lobbyCoinBalance').textContent = me.coins;
-          document.getElementById('roomCoinBalance').textContent = me.coins;
+      // 충전 승인 — 서버 함수(arcana_approve_charge_request)가 관리자 확인 + 코인 적립을 원자적으로 처리한다.
+      async approveChargeRequest(reqId) {
+        const req = (this.state.chargeRequests || []).find(r => String(r.id) === String(reqId));
+        if (!req || req.status === 'approved' || req.status === 'rejected') return;
+        if (!window.confirm(req.userName + '님에게 ' + Number(req.coins || 0) + ' MC (' + Number(req.krw || 0).toLocaleString() + '원) 충전을 승인할까요?\n실제 입금을 확인한 뒤 눌러 주세요.')) return;
+        if (!supabaseClient || typeof supabaseClient.rpc !== 'function') {
+          this.toast('서버 연결이 없어 승인할 수 없어요.');
+          return;
         }
-        this.toast('🪙 ' + req.userName + '님에게 ' + req.coins + ' MC 충전 승인 완료!');
+        try {
+          const { data, error } = await supabaseClient.rpc('arcana_approve_charge_request', { p_request_id: reqId });
+          if (error) throw new Error(error.message || '승인 실패');
+          const out = Array.isArray(data) ? data[0] : data;
+          if (out && out.ok === false) {
+            if (out.reason === 'already_processed') {
+              this.toast('이미 처리된 충전 신청이에요. 목록을 새로 맞출게요.');
+              await this.refreshAdminRequests(true);
+              return;
+            }
+            throw new Error(out.reason || '승인할 수 없습니다.');
+          }
+          await this.loadChargeRequestsFromCloud();
+          await this.loadUsersFromCloud();
+          this.renderAdminConsole();
+          const me = this.getCurrentUser();
+          if (me) {
+            const lobbyCoin = document.getElementById('lobbyCoinBalance');
+            const roomCoin = document.getElementById('roomCoinBalance');
+            if (lobbyCoin) lobbyCoin.textContent = me.coins;
+            if (roomCoin) roomCoin.textContent = me.coins;
+          }
+          this.toast('🪙 ' + req.userName + '님에게 ' + req.coins + ' MC 충전 승인 완료!');
+        } catch (err) {
+          this.toast('충전 승인에 실패했습니다: ' + (err && err.message ? err.message : err));
+        }
+      },
+
+      async rejectChargeRequest(reqId) {
+        const req = (this.state.chargeRequests || []).find(r => String(r.id) === String(reqId));
+        if (!req || req.status !== 'pending') return;
+        if (!window.confirm(req.userName + '님의 ' + Number(req.coins || 0) + ' MC 충전 신청을 거절할까요?')) return;
+        if (!supabaseClient || typeof supabaseClient.rpc !== 'function') {
+          this.toast('서버 연결이 없어 거절할 수 없어요.');
+          return;
+        }
+        try {
+          const { data, error } = await supabaseClient.rpc('arcana_reject_charge_request', { p_request_id: reqId });
+          if (error) throw new Error(error.message || '거절 실패');
+          const out = Array.isArray(data) ? data[0] : data;
+          if (out && out.ok === false) {
+            if (out.reason === 'already_processed') {
+              this.toast('이미 처리된 충전 신청이에요. 목록을 새로 맞출게요.');
+              await this.refreshAdminRequests(true);
+              return;
+            }
+            throw new Error(out.reason || '거절할 수 없습니다.');
+          }
+          await this.loadChargeRequestsFromCloud();
+          this.renderAdminConsole();
+          this.toast('충전 신청을 거절했습니다.');
+        } catch (err) {
+          this.toast('충전 거절에 실패했습니다: ' + (err && err.message ? err.message : err));
+        }
       },
 
       async syncUserToCloud(user) {
@@ -8124,9 +8334,9 @@
                 '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/90 text-[#964F5B] border border-[#B76E79]/25">' + room.category + '</span>' +
                 statusBadge +
               '</div>' +
-              '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFDF7] text-[#2D2430] border border-[#D4AF37]/40">🪙 ' + room.price + ' MC</span>' +
+              '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFDF7] text-[#2D2430] border border-[#D4AF37]/40">🪙 참고 상담료 ' + room.price + ' MC</span>' +
             '</div>';
-          const leaderLine = '리더: <strong class="' + (hasCardArt ? 'text-white' : 'text-[#2D2430]') + '">' + room.hostName + '</strong> · ' + (room.uprightOnly ? '정방향 전용 모드' : '정·역방향 모드');
+          const leaderLine = '리더: <strong class="' + (hasCardArt ? 'text-white' : 'text-[#2D2430]') + '">' + room.hostName + '</strong> · ' + (room.uprightOnly ? '정방향 전용 모드' : '정·역방향 모드') + ' · 입장 무료';
           // 일러스트·영상 위 글자는 가로 박스나 블러 없이 글자 그림자만으로 또렷하게 읽힌다.
           const artTextShadow = 'text-shadow: 0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75);';
           const safeTitle = escapeAttr(room.title);
@@ -8752,7 +8962,7 @@
         document.getElementById('roomView').classList.remove('hidden');
 
         document.getElementById('currentRoomTitle').textContent = room.title;
-        document.getElementById('currentRoomMeta').textContent = '리더: ' + room.hostName + ' · ' + room.category + ' · ' + room.price + ' MC';
+        document.getElementById('currentRoomMeta').textContent = '리더: ' + room.hostName + ' · ' + room.category + ' · 참고 상담료 ' + room.price + ' MC (입장 무료 · 후원으로 정산)';
         this.closeRoomRenameForm();
         document.getElementById('roomCoinBalance').textContent = user.coins;
         document.getElementById('roomLiveUprightOnly').checked = !!room.uprightOnly;
@@ -9469,6 +9679,24 @@
         if (!modal) {
           this.exitRoomToLobby(false);
           return;
+        }
+        const isClient = this.isClientUser();
+        const title = document.getElementById('keepRoomTitle');
+        const desc = document.getElementById('keepRoomDesc');
+        const actions = document.getElementById('keepRoomActions');
+        if (title) title.textContent = '상담방에서 나가시겠어요?';
+        if (desc) {
+          desc.textContent = isClient
+            ? '나가도 상담방과 대화 내용은 그대로 남아요. 상담사가 다시 부르면 안내해 드려요.'
+            : '방을 유지하면 상담방과 대화가 그대로 남고, 상담을 종료하면 방이 닫히고 대화도 삭제되며 되돌릴 수 없어요.';
+        }
+        if (actions) {
+          actions.innerHTML = isClient
+            ? '<button type="button" onclick="app.closeKeepRoomModal()" class="flex-1 soft-pill-btn py-2.5 rounded-xl text-xs font-bold">취소</button>' +
+              '<button type="button" onclick="app.confirmKeepRoom(true)" class="flex-1 rose-gold-btn py-2.5 rounded-xl text-xs font-bold">나가기</button>'
+            : '<button type="button" onclick="app.confirmKeepRoom(true)" class="flex-1 rose-gold-btn py-2.5 rounded-xl text-xs font-bold">방 유지하고 나가기</button>' +
+              '<button type="button" onclick="app.confirmKeepRoom(false)" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-red-50 text-red-600 border border-red-200">상담 종료하고 방 닫기</button>' +
+              '<button type="button" onclick="app.closeKeepRoomModal()" class="flex-1 soft-pill-btn py-2 rounded-xl text-[11px] font-bold">취소</button>';
         }
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -11420,6 +11648,26 @@
         });
       },
 
+      // 방 안에서 상담사가 '참고 상담료 안내'를 채팅 공지로 보낸다. (실제 차감이 아니라 후원 안내)
+      async sendChargeGuideNotice() {
+        if (this.isClientUser()) {
+          this.toast('상담료 안내는 상담사만 보낼 수 있어요.');
+          return;
+        }
+        const room = (this.state.rooms || []).find(r => r.id === this.currentRoomId);
+        const user = this.getCurrentUser();
+        if (!room || !user) return;
+        const price = Number(room.price || 0);
+        await this.pushChatMessage({
+          sender: '시스템',
+          senderRole: 'system',
+          msgType: 'notice',
+          text: '💡 참고 상담료 안내: 이 상담의 참고 상담료는 ' + price + ' MC(1 MC = 100원)예요. 입장은 무료이고 자동 차감되지 않아요. 상담 중 "상담 코인 후원"으로 후원하시면 상담사에게 정산됩니다.',
+          time: this.formatNowTime()
+        }, true);
+        this.toast('📋 참고 상담료 안내를 채팅에 보냈어요.');
+      },
+
       async sendTipCoins(amount) {
         const user = this.getCurrentUser();
         const room = this.state.rooms.find(r => r.id === this.currentRoomId);
@@ -11561,6 +11809,8 @@
         if (pendingNet) pendingNet.textContent = Number(this.netAfterWithholdingTax(pendingWon)).toLocaleString() + '원';
         const requestedNet = document.getElementById('counselorRequestedNetWon');
         if (requestedNet) requestedNet.textContent = Number(this.netAfterWithholdingTax(requestedWon)).toLocaleString() + '원';
+        const bankEl = document.getElementById('counselorBankInfo');
+        if (bankEl) bankEl.textContent = String(user.bank || '').trim() || '정산 계좌 정보 없음';
         const btn = document.getElementById('counselorSettlementBtn');
         if (btn) {
           const pending = Math.round(user.settlementPendingWon || 0);
@@ -11570,33 +11820,79 @@
         }
       },
 
-      requestSettlement() {
+      // 정산 신청 — 서버 함수(arcana_request_settlement)가 예정금→신청됨 전환과 신청 행 저장을 한 번에 처리한다.
+      // (서버 함수가 아직 없을 때만 예전처럼 이 기기에서만 처리한다)
+      async requestSettlement() {
         const user = this.getCurrentUser();
         if (!user) return;
-        const amount = Math.round(user.settlementPendingWon || 0);
+        const amount = Math.round(Number(user.settlementPendingWon || 0));
         if (amount <= 0) {
           this.toast('정산 신청할 예정금이 없습니다.');
           return;
         }
-        // 정산 예정금을 '정산 신청됨'으로 옮겨 잠근다. 대표가 승인하면 원화로 지급된다.
-        user.settlementPendingWon = 0;
-        user.settlementRequestedWon = Math.round(Number(user.settlementRequestedWon || 0) + amount);
-        this.state.settlements.unshift({
-          id: 'st-' + Date.now(),
-          kind: 'request',
-          counselorId: user.id,
-          counselorName: user.name,
-          grossCoins: amount / 100,
-          feeRate: 0.05,
-          netCoins: amount / 100,
-          grossWon: amount,
-          feeWon: 0,
-          netWon: amount,
-          status: 'pending'
-        });
+
+        let usedServer = false;
+        if (!this.isDemoUser() && supabaseClient && typeof supabaseClient.rpc === 'function' && isValidUuid(user.id)) {
+          try {
+            const { data, error } = await supabaseClient.rpc('arcana_request_settlement', {
+              p_amount_won: amount,
+              p_bank_info: user.bank || ''
+            });
+            if (error) {
+              const msg = String(error.message || '');
+              const missing = error.code === 'PGRST202' || /could not find the function|does not exist/i.test(msg);
+              if (!missing) {
+                this.toast('정산 신청에 실패했습니다: ' + (msg || '알 수 없는 오류'));
+                return;
+              }
+            } else {
+              const out = Array.isArray(data) ? data[0] : data;
+              if (out && out.ok === false) {
+                if (out.reason === 'insufficient_pending') {
+                  this.toast('정산 예정금이 바뀌었어요. 최신 금액을 다시 확인해 주세요.');
+                  await this.loadUsersFromCloud();
+                  this.renderCounselorSettlementCard();
+                  return;
+                }
+                this.toast('정산 신청에 실패했습니다: ' + (out.reason || '알 수 없는 오류'));
+                return;
+              }
+              if (out) {
+                user.settlementPendingWon = out.pending_won != null ? Math.round(Number(out.pending_won)) : Math.max(0, amount - amount);
+                user.settlementRequestedWon = out.requested_won != null ? Math.round(Number(out.requested_won)) : Math.round(Number(user.settlementRequestedWon || 0) + amount);
+                if (out.bank_info) user.bank = out.bank_info;
+                usedServer = true;
+              }
+            }
+          } catch (err) {
+            this.toast('정산 신청에 실패했습니다: ' + (err && err.message ? err.message : err));
+            return;
+          }
+        }
+
+        if (!usedServer) {
+          // 서버 함수가 없는 때의 예전 방식 (이 기기에서만).
+          user.settlementPendingWon = 0;
+          user.settlementRequestedWon = Math.round(Number(user.settlementRequestedWon || 0) + amount);
+          this.state.settlements.unshift({
+            id: 'st-' + Date.now(),
+            kind: 'request',
+            counselorId: user.id,
+            counselorName: user.name,
+            bankInfo: user.bank || '',
+            grossCoins: amount / 100,
+            feeRate: 0.05,
+            netCoins: amount / 100,
+            grossWon: amount,
+            feeWon: 0,
+            netWon: amount,
+            status: 'pending'
+          });
+          this.syncUserToCloud(user);
+          this.syncSettlementFieldsToCloud(user);
+        }
+
         this.save();
-        this.syncUserToCloud(user);
-        this.syncSettlementFieldsToCloud(user);
         this.renderCounselorSettlementCard();
         this.toast('정산 ' + amount.toLocaleString() + '원의 지급 신청이 접수되었습니다. 대표 확인 후 원화로 지급됩니다.');
       },
@@ -11631,14 +11927,41 @@
         await this.refreshRoomsFromCloud(false);
         await this.loadDepositAccountFromCloud();
         await this.loadUsersFromCloud();
+        await this.loadChargeRequestsFromCloud();
+        await this.loadSettlementRequestsFromCloud();
         this.renderAdminConsole();
+        // 콘솔이 열려 있는 동안 충전·정산 신청 목록을 서버와 주기적으로 맞춘다.
+        this.startAdminConsoleAutoRefresh();
+      },
+
+      startAdminConsoleAutoRefresh() {
+        this.stopAdminConsoleAutoRefresh();
+        this._adminConsoleTimer = setInterval(() => {
+          const modal = document.getElementById('adminConsoleModal');
+          if (!modal || modal.classList.contains('hidden')) return;
+          if (this._adminRefreshBusy) return;
+          this._adminRefreshBusy = true;
+          Promise.all([this.loadChargeRequestsFromCloud(), this.loadSettlementRequestsFromCloud()])
+            .then(() => { this._adminRefreshBusy = false; this.renderAdminConsole(); })
+            .catch(() => { this._adminRefreshBusy = false; });
+        }, 8000);
+      },
+
+      stopAdminConsoleAutoRefresh() {
+        if (this._adminConsoleTimer) {
+          clearInterval(this._adminConsoleTimer);
+          this._adminConsoleTimer = null;
+        }
+        this._adminRefreshBusy = false;
       },
 
       async refreshAdminUsers() {
         await this.refreshRoomsFromCloud(false);
         await this.loadUsersFromCloud();
+        await this.loadChargeRequestsFromCloud();
+        await this.loadSettlementRequestsFromCloud();
         this.renderAdminConsole();
-        this.toast('회원 목록이 최신 DB와 동기화되었습니다.');
+        this.toast('회원·충전·정산 목록이 최신 DB와 동기화되었습니다.');
       },
 
       async refreshAdminRooms() {
@@ -11671,7 +11994,9 @@
       },
 
       closeAdminConsole() {
+        this.stopAdminConsoleAutoRefresh();
         const modal = document.getElementById('adminConsoleModal');
+        if (!modal) return;
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       },
@@ -11687,30 +12012,46 @@
         const chargeBox = document.getElementById('chargeRequestListBox');
         const reqs = Array.isArray(this.state.chargeRequests) ? this.state.chargeRequests : [];
         chargeBox.innerHTML = reqs.length
-          ? reqs.map(r => (
-              '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex flex-wrap items-center justify-between gap-2">' +
-                '<div>' +
-                  '<span class="font-bold text-[#2D2430]">' + this.speakerEscape(r.userName) + '</span>' +
-                  '<span class="text-[#6B5E70] ml-1.5">입금자: <strong>' + this.speakerEscape(r.depositorName) + '</strong> · ' + Number(r.coins || 0) + ' MC (' + Number(r.krw || r.coins * 100).toLocaleString() + '원)</span>' +
-                '</div>' +
-                (r.status === 'approved'
-                  ? '<span class="px-2.5 py-1 rounded-full bg-[#F7F3FC] text-[#6B5E70] font-bold">지급 완료</span>'
-                  : '<button type="button" onclick="app.approveChargeRequest(' + escapeAttr(JSON.stringify(String(r.id == null ? '' : r.id))) + ')" class="rose-gold-btn px-3 py-1 rounded-lg font-bold">충전 승인 (+' + Number(r.coins || 0) + ' MC)</button>') +
-              '</div>'
-            )).join('')
-          : '<p class="text-[#6B5E70]">대기 중인 문코인 충전 신청 내역이 없습니다.</p>';
+          ? reqs.map(r => {
+              const coins = Number(r.coins || 0);
+              const krw = Number(r.krw != null ? r.krw : coins * 100);
+              const status = r.status || 'pending';
+              const idKey = escapeAttr(JSON.stringify(String(r.id == null ? '' : r.id)));
+              const statusHtml = status === 'approved'
+                ? '<span class="px-2.5 py-1 rounded-full bg-[#F7F3FC] text-[#6B5E70] font-bold">지급 완료</span>'
+                : (status === 'rejected'
+                    ? '<span class="px-2.5 py-1 rounded-full bg-red-50 text-red-600 border border-red-200 font-bold">거절됨</span>'
+                    : '<div class="flex items-center gap-1.5 flex-wrap">' +
+                        '<button type="button" onclick="app.approveChargeRequest(' + idKey + ')" class="rose-gold-btn px-3 py-1 rounded-lg font-bold">충전 승인 (+' + coins + ' MC)</button>' +
+                        '<button type="button" onclick="app.rejectChargeRequest(' + idKey + ')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 font-bold">거절</button>' +
+                      '</div>');
+              return (
+                '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex flex-wrap items-center justify-between gap-2">' +
+                  '<div>' +
+                    '<span class="font-bold text-[#2D2430]">' + this.speakerEscape(r.userName) + '</span>' +
+                    '<span class="text-[#6B5E70] ml-1.5">입금자: <strong>' + this.speakerEscape(r.depositorName) + '</strong> · ' + coins + ' MC (' + krw.toLocaleString() + '원)</span>' +
+                  '</div>' +
+                  statusHtml +
+                '</div>'
+              );
+            }).join('')
+          : '<p class="text-[#6B5E70]">문코인 충전 신청 내역이 없습니다.</p>';
 
         const settleBox = document.getElementById('settlementListBox');
-        settleBox.innerHTML = this.state.settlements.length
-          ? this.state.settlements.map(s => {
+        const settleReqs = Array.isArray(this.state.settlements) ? this.state.settlements : [];
+        settleBox.innerHTML = settleReqs.length
+          ? settleReqs.map(s => {
               const grossWon = s.grossWon != null ? Math.round(s.grossWon) : Math.round(s.grossCoins * 100);
               const netWon = s.netWon != null ? Math.round(s.netWon) : Math.round(s.netCoins * 100);
               const feeWon = s.feeWon != null ? Math.round(s.feeWon) : grossWon - netWon;
               const isRequest = s.kind === 'request';
               // 원천징수 3.3%를 뺀 실수령 예상액도 함께 보여 준다.
               const netAfterTax = this.netAfterWithholdingTax(netWon);
+              const bankHtml = s.bankInfo
+                ? '<br>입금 계좌: <strong class="text-[#2D2430]">' + this.speakerEscape(s.bankInfo) + '</strong>'
+                : (isRequest ? '<br>입금 계좌: <span class="text-[#964F5B]">계좌 정보 없음</span>' : '');
               const detail = isRequest
-                ? '정산 신청 예정금 ' + Number(netWon).toLocaleString() + '원 (원화 지급 · 원천징수 3.3% 제외 시 약 ' + Number(netAfterTax).toLocaleString() + '원)'
+                ? '정산 신청 ' + Number(netWon).toLocaleString() + '원 (원화 지급 · 원천징수 3.3% 제외 시 약 ' + Number(netAfterTax).toLocaleString() + '원)' + bankHtml
                 : '후원 총액 ' + Number(grossWon).toLocaleString() + '원 → 실지급 ' + Number(netWon).toLocaleString() + '원 (수수료 ' + Number(feeWon).toLocaleString() + '원 · 5.0% · 원천징수 3.3% 제외 시 약 ' + Number(netAfterTax).toLocaleString() + '원)';
               return (
                 '<div class="p-3 rounded-2xl bg-white border border-[#B76E79]/20 flex items-center justify-between gap-2">' +
@@ -11720,7 +12061,7 @@
                   '</div>' +
                   (s.status === 'approved'
                     ? '<span class="px-2.5 py-1 rounded-full bg-[#F7F3FC] text-[#6B5E70] font-bold">지급 완료</span>'
-                    : '<button type="button" onclick="app.approveSettlement(' + escapeAttr(JSON.stringify(String(s.id == null ? '' : s.id))) + ')" class="rose-gold-btn px-3 py-1 rounded-lg font-bold">정산 승인</button>') +
+                    : '<button type="button" onclick="app.approveSettlement(' + escapeAttr(JSON.stringify(String(s.id == null ? '' : s.id))) + ')" class="rose-gold-btn px-3 py-1 rounded-lg font-bold whitespace-nowrap">지급 완료 처리</button>') +
                 '</div>'
               );
             }).join('')
@@ -11809,7 +12150,8 @@
                     '<button type="button" onclick="app.adjustUserCoins(' + idArg + ', -50)" class="soft-pill-btn px-2.5 py-1 rounded-lg font-bold">-50 MC</button>' +
                     (isCeo
                       ? '<span class="px-2.5 py-1 rounded-lg bg-[#FDF4F7] text-[#964F5B] font-bold">대표 보호</span>'
-                      : '<button type="button" onclick="app.deleteUser(' + idArg + ')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 font-bold">🗑️ 삭제</button>') +
+                      : '<button type="button" onclick="app.setUserRole(' + idArg + ', \'' + (roleKey === 'counselor' ? 'client' : 'counselor') + '\')" class="soft-pill-btn px-2.5 py-1 rounded-lg font-bold">' + (roleKey === 'counselor' ? '내담자로 전환' : '상담사로 전환') + '</button>' +
+                        '<button type="button" onclick="app.deleteUser(' + idArg + ')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 font-bold">🗑️ 삭제</button>') +
                   '</div>' +
                 '</div>'
               );
@@ -11826,7 +12168,10 @@
       adjustUserCoins(userId, delta) {
         const target = this.state.users.find(u => u.id === userId);
         if (!target) return;
-        target.coins = Math.max(0, Math.round((target.coins + delta) * 10) / 10);
+        const before = Number(target.coins || 0);
+        const after = Math.max(0, Math.round((before + delta) * 10) / 10);
+        if (!window.confirm(target.name + '님 코인을 ' + (delta > 0 ? '+' : '') + delta + ' MC 조정할까요?\n보유 ' + before + ' MC → ' + after + ' MC')) return;
+        target.coins = after;
         this.save();
         this.syncUserToCloud(target);
         this.renderAdminConsole();
@@ -11844,6 +12189,7 @@
           this.toast('대표 관리자 계정은 삭제할 수 없습니다.');
           return;
         }
+        if (!window.confirm('정말 이 회원(' + target.name + ')을 삭제할까요? 되돌릴 수 없습니다.')) return;
         this.state.users = this.state.users.filter(u => u.id !== userId);
         this.save();
         if (supabaseClient && isValidUuid(userId)) {
@@ -11855,21 +12201,91 @@
         this.toast(target.name + ' 회원 계정이 삭제되었습니다.');
       },
 
-      approveSettlement(settlementId) {
-        const item = this.state.settlements.find(s => s.id === settlementId);
+      // 관리자 콘솔: 회원 역할을 상담사 ↔ 내담자로 전환한다. (서버 함수 arcana_admin_set_user_role)
+      async setUserRole(userId, nextRole) {
+        const target = this.state.users.find(u => u.id === userId);
+        if (!target) return;
+        const role = nextRole === 'counselor' ? 'counselor' : 'client';
+        if (target.role === 'admin') {
+          this.toast('대표 관리자 계정의 역할은 바꿀 수 없습니다.');
+          return;
+        }
+        if (target.role === role) return;
+        const label = role === 'counselor' ? '상담사' : '내담자';
+        const desc = role === 'counselor'
+          ? '상담방을 열고 정산을 신청할 수 있게 됩니다.'
+          : '상담방 입장·코인 충전·후원만 가능해지고 상담사 기능은 숨겨집니다.';
+        if (!window.confirm('"' + target.name + '" 회원을 ' + label + '로 전환할까요?\n' + desc)) return;
+        if (target.demo || !supabaseClient || typeof supabaseClient.rpc !== 'function' || !isValidUuid(userId)) {
+          target.role = role;
+          this.save();
+          this.renderAdminConsole();
+          this.toast(target.name + '님을 ' + label + '로 전환했습니다. (체험 계정은 이 기기에만 적용)');
+          return;
+        }
+        try {
+          const { data, error } = await supabaseClient.rpc('arcana_admin_set_user_role', {
+            p_user_id: userId,
+            p_role: role
+          });
+          if (error) throw new Error(error.message || '역할 변경 실패');
+          const out = Array.isArray(data) ? data[0] : data;
+          if (out && out.ok === false) {
+            const reasonMsg = out.reason === 'protected_admin'
+              ? '대표 관리자 계정은 바꿀 수 없습니다.'
+              : (out.reason === 'invalid_role' ? '상담사·내담자로만 바꿀 수 있습니다.' : (out.reason || '역할을 바꿀 수 없습니다.'));
+            throw new Error(reasonMsg);
+          }
+          await this.loadUsersFromCloud();
+          this.renderAdminConsole();
+          this.toast(target.name + '님을 ' + label + '로 전환했습니다.');
+        } catch (err) {
+          this.toast('역할을 바꾸지 못했습니다: ' + (err && err.message ? err.message : err));
+        }
+      },
+
+      // 상담사 정산 지급 완료 — 서버 함수(arcana_pay_settlement_request)가 신청됨 금액 차감과 상태 변경을 처리한다.
+      async approveSettlement(settlementId) {
+        const item = (this.state.settlements || []).find(s => String(s.id) === String(settlementId));
         if (!item || item.status === 'approved') return;
+        const netWon = item.netWon != null ? Math.round(item.netWon) : Math.round((item.netCoins || 0) * 100);
+        if (!window.confirm(item.counselorName + '님에게 정산 ' + Number(netWon).toLocaleString() + '원을 지급 완료 처리할까요?\n실제 입금(계좌이체) 후 눌러 주세요.')) return;
+
+        if (isValidUuid(String(settlementId)) && supabaseClient && typeof supabaseClient.rpc === 'function') {
+          try {
+            const { data, error } = await supabaseClient.rpc('arcana_pay_settlement_request', { p_request_id: settlementId });
+            if (error) throw new Error(error.message || '지급 완료 처리 실패');
+            const out = Array.isArray(data) ? data[0] : data;
+            if (out && out.ok === false) {
+              if (out.reason === 'already_processed') {
+                this.toast('이미 지급 처리된 정산 신청이에요. 목록을 새로 맞출게요.');
+                await this.refreshAdminRequests(true);
+                return;
+              }
+              throw new Error(out.reason || '지급 완료 처리할 수 없습니다.');
+            }
+            await this.loadSettlementRequestsFromCloud();
+            await this.loadUsersFromCloud();
+            this.renderAdminConsole();
+            this.toast(item.counselorName + '님 정산 ' + Number(netWon).toLocaleString() + '원 지급 완료 처리했습니다.');
+            return;
+          } catch (err) {
+            this.toast('지급 완료 처리에 실패했습니다: ' + (err && err.message ? err.message : err));
+            return;
+          }
+        }
+
+        // 서버 함수가 적용되기 전의 예전 방식 (이 기기에서만)
         item.status = 'approved';
-        // 상담사가 신청한 정산 요청이면, 지급 완료로 신청됨 금액을 정리한다.
         if (item.kind === 'request' && item.counselorId) {
           const counselor = this.state.users.find(u => u.id === item.counselorId);
           if (counselor) {
-            counselor.settlementRequestedWon = Math.max(0, Math.round(Number(counselor.settlementRequestedWon || 0) - Math.round(item.netWon)));
+            counselor.settlementRequestedWon = Math.max(0, Math.round(Number(counselor.settlementRequestedWon || 0) - netWon));
             this.syncUserToCloud(counselor);
             this.syncSettlementFieldsToCloud(counselor);
             this.renderCounselorSettlementCard();
           }
         }
-        const netWon = item.netWon != null ? Math.round(item.netWon) : Math.round(item.netCoins * 100);
         this.save();
         this.renderAdminConsole();
         this.toast(item.counselorName + '님 정산 ' + Number(netWon).toLocaleString() + '원 지급이 승인되었습니다.');
@@ -11882,6 +12298,7 @@
         }
         const amount = this.state.ceoRevenueCoins;
         const krw = amount * 100;
+        if (!window.confirm('유진 대표 누적 수익 ' + amount + ' MC (' + krw.toLocaleString() + '원)을 전액 출금 신청할까요?')) return;
         this.state.ceoRevenueCoins = 0;
         this.save();
         this.renderAdminConsole();
