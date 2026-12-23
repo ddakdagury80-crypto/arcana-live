@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261224040700" />
+  <meta name="arcana-build" content="20261224043218" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -911,6 +911,63 @@
       color: #2a2200;
       border: 1px solid rgba(254, 229, 0, 0.65);
       box-shadow: 0 6px 18px rgba(254, 229, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    /* 구글 원터치 로그인: 깔끔한 흰색 바탕 + 금박 테두리 (다크 밤하늘 위에서도 또렷하게) */
+    #authScreen .auth-google-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      padding: 12px 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbf6ec 100%);
+      border: 1.5px solid rgba(216, 180, 106, 0.92);
+      color: #2a2438;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      box-shadow: 0 8px 20px rgba(2, 3, 14, 0.4), inset 0 0 0 1px rgba(255, 248, 220, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.16s ease, filter 0.16s ease;
+      cursor: pointer;
+    }
+
+    #authScreen .auth-google-btn:hover {
+      filter: brightness(1.03);
+      box-shadow: 0 10px 24px rgba(2, 3, 14, 0.48), inset 0 0 0 1px rgba(255, 248, 220, 0.55);
+    }
+
+    #authScreen .auth-google-btn:active { transform: scale(0.98); }
+
+    #authScreen .auth-google-btn:disabled { opacity: 0.7; cursor: progress; }
+
+    #authScreen .auth-google-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid rgba(216, 180, 106, 0.55);
+      flex-shrink: 0;
+    }
+
+    #authScreen .auth-google-label { white-space: nowrap; }
+
+    #authScreen #authCard > .auth-social > p.auth-social-note {
+      margin: 8px 0 0;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #b8b5d2;
+      word-break: keep-all;
+    }
+
+    #authScreen #authCard > .auth-social > p.auth-social-note strong {
+      color: #e7c77a;
+      font-weight: 700;
     }
 
     /* 대표 관리자 접속 */
@@ -2323,10 +2380,19 @@
         </form>
 
         <div class="auth-social mt-4 pt-4 border-t border-[#B76E79]/15">
-          <div class="rounded-xl bg-[#FDF4F7] border border-dashed border-[#B76E79]/35 px-3 py-2.5 text-center">
-            <p class="text-[12px] font-bold text-[#2D2430] keep-all">카카오·구글 원터치 로그인은 <span class="text-[#964F5B]">준비 중</span>이에요.</p>
-            <p class="text-[12px] text-[#6B5E70] mt-0.5 keep-all">지금은 위의 <strong class="font-bold text-[#964F5B]">이메일 가입</strong>을 이용해 주세요.</p>
-          </div>
+          <!-- 구글 원터치 로그인: 실제 Supabase Auth OAuth(signInWithOAuth)로 연결 -->
+          <button type="button" id="googleOAuthBtn" onclick="app.startGoogleLogin()" aria-label="구글 계정으로 바로 시작하기" class="auth-google-btn">
+            <span class="auth-google-mark" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="18" height="18" focusable="false" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+              </svg>
+            </span>
+            <span class="auth-google-label">구글 계정으로 바로 시작하기</span>
+          </button>
+          <p class="auth-social-note">카카오 원터치 로그인은 <strong>준비 중</strong>이에요.</p>
         </div>
 
         <!-- 연습용 체험 모드: 실제 회원 계정과 분리된 '화면 둘러보기'. 폼 아래쪽에 접어 두어 정식 회원가입과 헷갈리지 않게 한다. -->
@@ -3229,6 +3295,47 @@
       if (!user) return false;
       if (user.is_anonymous === true) return true;
       return Boolean(user.app_metadata && user.app_metadata.provider === 'anonymous');
+    }
+
+    // ── 구글 원터치 로그인(OAuth) 리디렉션 복귀 처리 ─────────────────────────
+    // 구글 로그인을 마치면 Supabase Auth 가 이 주소로 되돌려 보낸다.
+    //   성공: #access_token=...&refresh_token=...&...
+    //   실패: #error=...&error_code=...&error_description=...
+    // supabase-js 의 자동 URL 감지(detectSessionInUrl)는 꺼 두고(비밀번호 재설정 링크 처리와
+    // 부딪히지 않게), 여기서 토큰과 오류를 직접 읽어 세션을 복구한다.
+    const OAUTH_URL_KEYS = [
+      'access_token', 'refresh_token', 'expires_in', 'expires_at', 'token_type', 'type',
+      'provider_token', 'provider_refresh_token', 'error', 'error_code', 'error_description',
+      'code', 'state'
+    ];
+
+    function readUrlParams(raw) {
+      const out = {};
+      const text = String(raw || '').replace(/^[?#]/, '');
+      if (!text) return out;
+      text.split('&').forEach((part) => {
+        if (!part) return;
+        const at = part.indexOf('=');
+        const key = at >= 0 ? part.slice(0, at) : part;
+        const val = at >= 0 ? part.slice(at + 1) : '';
+        try { out[decodeURIComponent(key.replace(/\+/g, ' '))] = decodeURIComponent(val.replace(/\+/g, ' ')); }
+        catch (err) { out[key] = val; }
+      });
+      return out;
+    }
+
+    // 주소창에 남은 OAuth 토큰·오류 흔적을 지운다. (다른 쿼리 ?v=... 등은 유지)
+    function clearOAuthUrlParams() {
+      try {
+        if (!window.history || typeof window.history.replaceState !== 'function') return;
+        const sp = readUrlParams(window.location.search);
+        const keep = [];
+        Object.keys(sp).forEach((k) => {
+          if (OAUTH_URL_KEYS.indexOf(k) === -1) keep.push(encodeURIComponent(k) + '=' + encodeURIComponent(sp[k]));
+        });
+        const nextPath = (window.location.pathname || '/') + (keep.length ? '?' + keep.join('&') : '');
+        window.history.replaceState(null, '', nextPath);
+      } catch (err) {}
     }
 
     function generateUuid() {
@@ -5281,6 +5388,132 @@
         } finally {
           this._registering = false;
         }
+      },
+
+      // ── 구글 원터치 로그인 (Supabase Auth OAuth) ─────────────────────
+      // 카카오·구글 모의 계정(@social.arcanalave.kr) 생성 경로는 계속 막아 둔다.
+      // 구글만 실제 Supabase OAuth(signInWithOAuth → authorize → accounts.google.com)로 인증한다.
+      async startGoogleLogin() {
+        if (this._googleLoggingIn) return;
+        if (!supabaseClient || !supabaseClient.auth || typeof supabaseClient.auth.signInWithOAuth !== 'function') {
+          this.toast('지금은 구글 로그인을 할 수 없어요. 잠시 뒤 다시 시도해 주세요.');
+          return;
+        }
+        const btn = document.getElementById('googleOAuthBtn');
+        if (btn) btn.disabled = true;
+        this._googleLoggingIn = true;
+        try {
+          const { error } = await supabaseClient.auth.signInWithOAuth({
+            provider: 'google',
+            options: { redirectTo: window.location.origin + window.location.pathname }
+          });
+          if (error) {
+            this._googleLoggingIn = false;
+            if (btn) btn.disabled = false;
+            this.toast(this.googleAuthErrorMessage(error, '구글 로그인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
+          }
+          // 성공하면 브라우저가 구글 로그인 화면으로 이동한다.
+          // (돌아오면 consumeOAuthCallback 이 세션을 복구하고 프로필을 불러 로비에 입장한다)
+        } catch (err) {
+          this._googleLoggingIn = false;
+          if (btn) btn.disabled = false;
+          this.toast(this.googleAuthErrorMessage(err, '구글 로그인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
+        }
+      },
+
+      // 구글 OAuth 오류를 사용자가 바로 이해할 수 있는 한국어 문장으로 바꾼다.
+      googleAuthErrorMessage(error, fallback) {
+        const raw = String((error && (error.message || error.error_description || error.msg)) || error || '').trim();
+        const code = String((error && (error.code || error.error_code)) || '').toLowerCase();
+        const low = raw.toLowerCase();
+        if (code === 'access_denied' || code === 'unauthorized' || low.indexOf('access_denied') !== -1
+          || low.indexOf('access blocked') !== -1 || low.indexOf('not authorized') !== -1
+          || low.indexOf('unauthorized') !== -1 || low.indexOf('not allowed') !== -1
+          || low.indexOf('test users') !== -1 || low.indexOf('testing') !== -1) {
+          return '현재 구글 로그인은 테스트 운영 중이에요. 일반 이메일 가입을 이용해 주세요.';
+        }
+        if (code === 'provider_not_enabled' || low.indexOf('provider is not enabled') !== -1
+          || low.indexOf('unsupported provider') !== -1) {
+          return '지금은 구글 로그인을 사용할 수 없어요. 일반 이메일 가입을 이용해 주세요.';
+        }
+        if (low.indexOf('redirect') !== -1) {
+          return '구글 로그인 연결 주소를 확인하지 못했어요. 잠시 뒤 다시 시도하거나 일반 이메일 가입을 이용해 주세요.';
+        }
+        if (low.indexOf('failed to fetch') !== -1 || low.indexOf('network') !== -1 || code === 'request_timeout') {
+          return '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+        }
+        return fallback || raw || '구글 로그인을 하지 못했어요. 일반 이메일 가입을 이용해 주세요.';
+      },
+
+      // 돌아온 주소(#access_token=... 또는 #error=...)를 확인해 세션을 복구한다.
+      //  · 비밀번호 재설정 링크(type=recovery)는 기존 '새 비밀번호 설정' 흐름이 처리하므로 건드리지 않는다.
+      //  · 성공하면 setSession 으로 세션을 저장하고, 아래 세션 복구 단계가 profiles 를 읽어 로비에 입장시킨다.
+      async consumeOAuthCallback() {
+        try {
+          const hp = readUrlParams(window.location.hash || '');
+          const sp = readUrlParams(window.location.search || '');
+          if (hp.type === 'recovery' || sp.type === 'recovery') return null;
+          const errCode = hp.error || sp.error || hp.error_code || sp.error_code || '';
+          const errDesc = hp.error_description || sp.error_description || '';
+          const accessToken = hp.access_token || sp.access_token || '';
+          const refreshToken = hp.refresh_token || sp.refresh_token || '';
+          const code = sp.code || '';
+          if (!errCode && !errDesc && !accessToken && !code) return null;
+
+          clearOAuthUrlParams();
+
+          if (errCode || errDesc) {
+            const msg = this.googleAuthErrorMessage({ code: errCode, message: errDesc },
+              '구글 로그인을 하지 못했어요. 일반 이메일 가입을 이용해 주세요.');
+            setTimeout(() => { try { this.toast(msg); } catch (err) {} }, 400);
+            return null;
+          }
+          if (!supabaseClient || !supabaseClient.auth) return null;
+
+          let session = null;
+          if (accessToken && refreshToken && typeof supabaseClient.auth.setSession === 'function') {
+            const res = await supabaseClient.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+            if (res && res.error) {
+              const msg = this.googleAuthErrorMessage(res.error, '구글 로그인 정보를 확인하지 못했어요. 다시 시도해 주세요.');
+              setTimeout(() => { try { this.toast(msg); } catch (err) {} }, 400);
+              return null;
+            }
+            session = res && res.data ? res.data.session : null;
+          } else if (code && typeof supabaseClient.auth.exchangeCodeForSession === 'function') {
+            const res = await supabaseClient.auth.exchangeCodeForSession(code);
+            if (res && res.error) {
+              const msg = this.googleAuthErrorMessage(res.error, '구글 로그인 정보를 확인하지 못했어요. 다시 시도해 주세요.');
+              setTimeout(() => { try { this.toast(msg); } catch (err) {} }, 400);
+              return null;
+            }
+            session = res && res.data ? res.data.session : null;
+          }
+          if (session && session.user) {
+            rememberArcanaSession(session);
+            this._oauthJustSignedIn = true;
+            return session;
+          }
+          return null;
+        } catch (err) {
+          const msg = this.googleAuthErrorMessage(err, '구글 로그인을 마무리하지 못했어요. 다시 시도해 주세요.');
+          setTimeout(() => { try { this.toast(msg); } catch (err2) {} }, 400);
+          return null;
+        }
+      },
+
+      // Auth 세션(이메일·구글 OAuth) 하나를 앱 회원으로 바꿔 로그인 상태로 만든다.
+      // profiles 행이 아직 없으면(구글 OAuth 첫 로그인 등) client 역할로 하나 만들어 준다.
+      // (기존 관리자 행 role='admin' 은 그대로 읽기만 하고 건드리지 않는다)
+      async applyAccountSession(session) {
+        if (!session || !session.user || isAnonymousSession(session)) return null;
+        const profile = await this.ensureMyProfile(session.user);
+        const user = this.buildUserFromProfile(profile, session.user);
+        if (!user || !user.id) return null;
+        this.rememberLocalUser(user);
+        this.state.currentUser = user.id;
+        this.save();
+        if (user.role === 'admin') this.adminUserId = session.user.id;
+        return user;
       },
 
       openSocialModal(provider) {
@@ -12516,6 +12749,9 @@
         // 첫 화면을 세우는 동안에는 줄 동기화가 먼저 방으로 끌어들이지 않게 한다.
         // (불린 내담자는 아래 복구 단계에서 한 번만 안내된다)
         this._initializing = true;
+        // 구글 원터치 로그인에서 돌아온 주소(#access_token=... / #error=...)면
+        // 가장 먼저 세션을 복구한다. (그 전에 익명 세션을 새로 만들지 않게)
+        await this.consumeOAuthCallback();
         // 로비 상담방 카드와 상담방 안쪽 배경을 분리하기 전의 동기화 값이 남아 있으면 한 번만 정리한다.
         this.migrateLegacyRoomDecorDefaults();
         // 이 기기에 저장해 둔 기본 카드 덱 그림을 먼저 잡아 둔다. (상담사·관리자 기기만)
@@ -12585,14 +12821,9 @@
               if (isAnonymousSession(session)) {
                 // 일반 내담자·상담사 기기의 익명 세션은 지우지 않고 그대로 쓴다.
               } else {
-                const accountProfile = await this.ensureMyProfile(session.user);
-                const accountUser = this.buildUserFromProfile(accountProfile, session.user);
-                if (accountUser.id) {
-                  this.rememberLocalUser(accountUser);
-                  this.state.currentUser = accountUser.id;
-                  this.save();
-                  if (accountUser.role === 'admin') this.adminUserId = session.user.id;
-                }
+                // 이메일 로그인·구글 원터치 로그인 세션: profiles 에서 최신 정보를 불러온다.
+                // (구글 OAuth 첫 로그인으로 profiles 행이 없으면 client 역할로 하나 만든다)
+                await this.applyAccountSession(session);
               }
             }
             supabaseClient.auth.onAuthStateChange((event, sess) => {
@@ -12600,6 +12831,13 @@
               if (event === 'SIGNED_OUT' || !sess) {
                 app.adminUserId = null;
                 app.closeAdminConsole();
+                return;
+              }
+              // 리디렉션 밖의 경로로 실제 계정 세션이 뒤늦게 들어온 경우에도 프로필을 불러 입장시킨다.
+              if (event === 'SIGNED_IN' && sess.user && !isAnonymousSession(sess) && !app.getCurrentUser()) {
+                app.applyAccountSession(sess).then((user) => {
+                  if (user && user.id) app.loginAsUser(user);
+                }).catch(() => {});
               }
             });
           } catch (err) {}
@@ -12635,6 +12873,11 @@
         this.syncClientRoomByQueue();
         this.maybeShowClientCallPopup();
         this.maybeShowAnnualTaxNotice();
+        // 구글 원터치 로그인으로 막 돌아왔다면 입장 안내를 한 번 보여 준다.
+        if (this._oauthJustSignedIn && current) {
+          this._oauthJustSignedIn = false;
+          this.toast('✨ ' + current.name + '님, 구글 계정으로 로그인했습니다.');
+        }
       }
     };
 
