@@ -1192,7 +1192,7 @@ checks.append(("모든 질문 리딩 첫머리가 '지금 딱 결론부터 말�
                len(ex_conclusion) == 0, ex_conclusion[:5]))
 
 
-# ── 17. 덱별 고유 해석 기준 (유니버설·마르세유·데카메론풍) ─────────────────
+# ── 17. 덱별 고유 해석 기준 (유니버셜·마르세유·본심 카드) ─────────────────
 DECK_SCEN = r"""
 reset();
 setupRoom('counselor');
@@ -1278,6 +1278,10 @@ var empty = [];
 var placeholder = [];
 var uniqShort = {};
 var uniqText = {};
+var sayMissing = [];
+var sayStray = [];
+var saySet = {};
+var sayBrace = [];
 decks.forEach(function (deck) {
   texts[deck] = [];
   for (var i = 0; i < FULL_78_DECK.length; i++) {
@@ -1286,7 +1290,14 @@ decks.forEach(function (deck) {
       var m = app.readingCardPlainMeaning(card, READING_TOPICS[0], deck);
       if (!m || !m.short || !m.text || m.short.length < 5 || m.text.length < 20) empty.push(deck + ':' + card.id + (d ? ':rev' : ':up'));
       if (String(m.text).indexOf('{') >= 0 || String(m.short).indexOf('{') >= 0) placeholder.push(deck + ':' + card.id);
-      texts[deck].push({ id: card.id + (d ? ':rev' : ':up'), short: m.short, text: m.text });
+      if (deck === 'decameron') {
+        if (!m.say || m.say.length < 20) sayMissing.push(card.id + (d ? ':rev' : ':up'));
+        else saySet[m.say] = (saySet[m.say] || 0) + 1;
+        if (String(m.say || '').indexOf('{') >= 0 || String(m.say || '').indexOf('습니다') >= 0) sayBrace.push(card.id);
+      } else if (m.say) {
+        sayStray.push(deck + ':' + card.id);
+      }
+      texts[deck].push({ id: card.id + (d ? ':rev' : ':up'), short: m.short, text: m.text, say: m.say || '' });
     }
   }
   var sSet = {};
@@ -1295,6 +1306,7 @@ decks.forEach(function (deck) {
   uniqShort[deck] = Object.keys(sSet).length;
   uniqText[deck] = Object.keys(tSet).length;
 });
+var sayUniq = Object.keys(saySet).filter(function (k) { return saySet[k] === 1; }).length;
 var crossSame = [];
 for (var j = 0; j < texts.universal.length; j++) {
   if (texts.universal[j].text === texts.marseille[j].text) crossSame.push('universal=marseille:' + texts.universal[j].id);
@@ -1311,7 +1323,8 @@ for (var s in MARSEILLE_MINOR_PLAIN) counts.marseilleMinors += Object.keys(MARSE
 for (var s2 in DECAMERON_MINOR_PLAIN) counts.decameronMinors += Object.keys(DECAMERON_MINOR_PLAIN[s2]).length;
 globalThis.__res = {
   empty: empty, placeholder: placeholder, crossSame: crossSame,
-  uniqShort: uniqShort, uniqText: uniqText, counts: counts
+  uniqShort: uniqShort, uniqText: uniqText, counts: counts,
+  sayMissing: sayMissing, sayStray: sayStray, sayBrace: sayBrace, sayUniq: sayUniq
 };
 """
 
@@ -1347,43 +1360,46 @@ checks.append(("마르세유 카드별 이야기에 원소·수 기준 풀이가
                and "공기 기운이 그 자리에서" in mar_plain
                and "물 기운이 그 자리에서 마음의 온도로 번져요" in mar_plain
                and "수라," in mar_plain, mar_plain[:1200]))
-checks.append(("데카메론풍 리딩은 사람 사이의 본심·온도로 읽는다",
+checks.append(("본심 카드 리딩은 사람 사이의 본심·온도로 읽는다",
                "이야기로 결론부터 말씀드리면" in dec_plain
                and "본심 읽기" in dec_plain
                and "장 가운데" in dec_plain and "이 섞여 있어요" in dec_plain
                and "사람 마음은 결국 오늘 건넨 한마디에서 갈려요" in dec_plain
-               and "과거·현재·미래 스프레드 · 데카메론풍 기준" in dec_plain, dec_plain[:600]))
-checks.append(("데카메론풍 카드별 이야기에 본심·자존심 기준 풀이가 들어간다",
+               and "과거·현재·미래 스프레드 · 본심 카드 기준" in dec_plain, dec_plain[:600]))
+checks.append(("본심 카드 카드별 이야기에 본심·자존심 기준 풀이가 들어간다",
                "이야기의 첫날처럼 규칙도 계산도 없이 마음이 먼저" in dec_plain
                and "하고 싶은 말을 삼켜 속으로만 앓는 장면이라" in dec_plain
                and "마음의 온도가 그 자리에서 한 뼘 올라가요" in dec_plain, dec_plain[:1200]))
 checks.append(("카드 확대 모달의 정·역방향 해설도 덱 기준 문장으로 나온다",
                (d_uni.get('modal') or '').startswith("바보 (The Fool) 정방향:")
                and "정방향 · 마르세유 기준: 마르세유의 바보는" in (d_mar.get('modal') or '')
-               and "정방향 · 데카메론풍 기준: 이야기의 첫날처럼" in (d_dec.get('modal') or '')
+               and "정방향 · 본심 카드 기준: 이야기의 첫날처럼" in (d_dec.get('modal') or '')
                and "역방향 · 마르세유 기준" in (d_mar.get('reversedModal') or '')
-               and "역방향 · 데카메론풍 기준" in (d_dec.get('reversedModal') or ''),
+               and "역방향 · 본심 카드 기준" in (d_dec.get('reversedModal') or ''),
                [d_mar.get('modal'), d_dec.get('modal')]))
 checks.append(("카드 확대 모달의 키워드 줄에도 지금 덱 기준임이 붙는다",
                "마르세유 기준" in (d_mar.get('keywords') or '')
-               and "데카메론풍 기준" in (d_dec.get('keywords') or '')
+               and "본심 카드 기준" in (d_dec.get('keywords') or '')
                and "유니버셜 기준" in (d_uni.get('keywords') or ''), [d_mar.get('keywords'), d_dec.get('keywords')]))
 
 dp = run_scenario(DECK_PLAIN) or {}
-checks.append(("마르세유·데카메론풍도 78장×정·역 156가지 풀이가 모두 표에서 나온다",
+checks.append(("마르세유·본심 카드도 78장×정·역 156가지 풀이가 모두 표에서 나온다",
                dp.get('empty') == [] and dp.get('placeholder') == []
                and dp.get('counts', {}).get('marseilleMajors') == 22 and dp.get('counts', {}).get('marseilleMinors') == 56
                and dp.get('counts', {}).get('decameronMajors') == 22 and dp.get('counts', {}).get('decameronMinors') == 56,
                [dp.get('counts'), (dp.get('empty') or [])[:5], (dp.get('placeholder') or [])[:5]]))
 checks.append(("세 덱의 카드 풀이가 서로 겹치지 않는다(같은 카드라도 덱마다 다른 문장)",
                dp.get('crossSame') == [], (dp.get('crossSame') or [])[:5]))
+checks.append(("본심 카드 156가지 정·역 모두 '이렇게 말해 보세요' 한 줄 코멘트가 서로 다르게 붙는다",
+               dp.get('sayMissing') == [] and dp.get('sayStray') == [] and dp.get('sayBrace') == [] and dp.get('sayUniq') == 156,
+               [len(dp.get('sayMissing') or []), (dp.get('sayMissing') or [])[:5], dp.get('sayUniq'), (dp.get('sayStray') or [])[:3]]))
 checks.append(("덱마다 156가지 풀이 문장이 서로 다르고 한 줄 요약도 겹치지 않는다",
                dp.get('uniqText', {}).get('marseille') == 156 and dp.get('uniqText', {}).get('decameron') == 156
                and dp.get('uniqShort', {}).get('marseille') == 156 and dp.get('uniqShort', {}).get('decameron') == 156,
                [dp.get('uniqText'), dp.get('uniqShort')]))
 
 dex = run_scenario(DECK_EXHAUSTIVE) or {}
-for deck_key, deck_label in [('marseille', '마르세유'), ('decameron', '데카메론풍')]:
+for deck_key, deck_label in [('marseille', '마르세유'), ('decameron', '본심 카드')]:
     d_items = dex.get(deck_key, [])
     d_josa, d_dup, d_cliche, d_stiff, d_rev, d_empty = [], [], [], [], [], []
     for it in d_items:

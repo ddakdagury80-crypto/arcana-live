@@ -298,7 +298,7 @@ app.renderChat();
 var sc = app.buildBeginnerSpeakingScript();
 globalThis.__res = { hidden: beginnerHidden(), html: beginnerHtml(), script: sc };
 """,
-    "덱 전환: 같은 카드라도 유니버셜·마르세유·데카메론풍에 따라 대본이 달라진다": r"""
+    "덱 전환: 같은 카드라도 유니버셜·마르세유·본심 카드에 따라 대본이 달라진다": r"""
 reset();
 setupRoom('counselor');
 drawThree();
@@ -648,14 +648,14 @@ checks.append(("5장 대본에 깨진 값·반복 문장이 없다",
                and duplicate_sentences(es.get("headline", "") + " " + estory + " " + es.get("advice", "")) == [], es))
 
 # ── 6. 덱 전환 ──────────────────────────────────────────────────────────
-f = res["덱 전환: 같은 카드라도 유니버셜·마르세유·데카메론풍에 따라 대본이 달라진다"]
+f = res["덱 전환: 같은 카드라도 유니버셜·마르세유·본심 카드에 따라 대본이 달라진다"]
 checks.append(("덱을 바꾸면 초보 말하기 대본이 즉시 새 덱 기준으로 바뀐다",
                bool(f) and f["u"] != f["m"] and f["m"] != f["d"] and f["d"] != f["u"], None))
-checks.append(("덱마다 기준 문구가 다르다(유니버셜·마르세유·데카메론풍)",
+checks.append(("덱마다 기준 문구가 다르다(유니버셜·마르세유·본심 카드)",
                "유니버셜 기준" in plain(f.get("u", "")) and "유니버셜 카드로 보면" in plain(f.get("u", ""))
                and "마르세유 기준" in plain(f.get("m", "")) and "마르세유 카드로 보면" in plain(f.get("m", ""))
-               and "데카메론풍 기준" in plain(f.get("d", "")) and "데카메론풍 카드로 보면" in plain(f.get("d", "")), None))
-checks.append(("마르세유 대본에는 원소(불·물·공기·흙) 읽기가, 데카메론풍 대본에는 사람 사이의 결 읽기가 들어간다",
+               and "본심 카드 기준" in plain(f.get("d", "")) and "본심 카드로 보면" in plain(f.get("d", "")), None))
+checks.append(("마르세유 대본에는 원소(불·물·공기·흙) 읽기가, 본심 카드 대본에는 사람 사이의 결 읽기가 들어간다",
                any(w in (f.get("ms") or {}).get("headline", "") + (f.get("ms") or {}).get("chips", {}).get("mood", "") for w in ["불", "물", "공기", "흙", "메이저"])
                and any(w in (f.get("ds") or {}).get("headline", "") + (f.get("ds") or {}).get("chips", {}).get("mood", "") for w in ["끌림", "마음", "말과 자존심", "현실 계산", "큰 흐름"]), None))
 checks.append(("같은 덱으로 되돌리면 대본 내용도 처음과 같아진다", bool(f) and f["u"] == f["u2"], None))

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261224050935" />
+  <meta name="arcana-build" content="20261224060605" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2657,11 +2657,11 @@
               <span class="block text-[10px] font-semibold text-[#6B5E70]">장 도달 1701년 78장</span>
             </button>
             <button type="button" onclick="app.setDefaultDeck('decameron')" data-deck="decameron" class="deck-style-opt px-1 py-2 rounded-xl border-2 border-[#B76E79]/25 text-[11px] font-bold text-[#2D2430]">
-              데카메론풍
-              <span class="block text-[10px] font-semibold text-[#6B5E70]">자체 일러스트 78장</span>
+              본심 카드
+              <span class="block text-[10px] font-semibold text-[#6B5E70]">자체 78장 카드</span>
             </button>
           </div>
-          <p class="text-[11px] text-[#6B5E70] mt-1 keep-all">방을 열 때 이 덱 그림으로 시작하고, 상담 중에도 방 안에서 유니버셜·마르세유·데카메론풍 중 골라 바꿀 수 있어요.</p>
+          <p class="text-[11px] text-[#6B5E70] mt-1 keep-all">방을 열 때 이 덱 그림으로 시작하고, 상담 중에도 방 안에서 유니버셜·마르세유·본심 카드 중 골라 바꿀 수 있어요.</p>
         </div>
 
         <div>
@@ -2873,7 +2873,7 @@
             <span class="text-xs font-semibold text-[#6B5E70] mr-0.5 whitespace-nowrap">카드 덱:</span>
             <button type="button" onclick="app.setLiveDeckStyle('universal')" data-deck="universal" aria-pressed="true" class="deck-style-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold border border-[#B76E79] bg-[#FDF4F7] text-[#964F5B] whitespace-nowrap">유니버셜</button>
             <button type="button" onclick="app.setLiveDeckStyle('marseille')" data-deck="marseille" aria-pressed="false" class="deck-style-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430] whitespace-nowrap">마르세유</button>
-            <button type="button" onclick="app.setLiveDeckStyle('decameron')" data-deck="decameron" aria-pressed="false" class="deck-style-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430] whitespace-nowrap">데카메론풍</button>
+            <button type="button" onclick="app.setLiveDeckStyle('decameron')" data-deck="decameron" aria-pressed="false" class="deck-style-btn px-2 py-1 rounded-lg text-[11px] sm:text-xs font-bold border border-[#B76E79]/25 bg-white text-[#2D2430] whitespace-nowrap">본심 카드</button>
             <span class="px-1.5 py-0.5 rounded-md bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B] whitespace-nowrap">상담사·관리자 전용</span>
           </div>
           <span id="deckStyleHint" class="text-[11px] text-[#6B5E70] keep-all"></span>
@@ -3232,20 +3232,29 @@
 
   <!-- 8. 카드 확대 해석 모달 -->
   <div id="cardDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
-    <div class="opal-glass max-w-md w-full rounded-3xl p-5">
-      <div class="flex items-center justify-between mb-3">
+    <div class="opal-glass max-w-md w-full rounded-3xl p-4 sm:p-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-2">
         <span id="detailOrientationBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#FDF4F7] text-[#964F5B]"></span>
         <button type="button" onclick="app.closeCardDetailModal()" class="text-xs font-bold text-[#6B5E70] px-2 py-1">닫기</button>
       </div>
-      <div class="flex flex-col sm:flex-row gap-4 items-center mb-4">
-        <div id="detailCardArtFrame" class="w-32 h-48 rounded-xl border-2 border-[#D4AF37] bg-[#FFFDF8] overflow-hidden shrink-0 flex items-center justify-center"></div>
+      <p id="detailCardGuide" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-[#FDF4F7] border border-[#B76E79]/30 text-[11px] font-semibold text-[#964F5B] leading-relaxed keep-all"></p>
+      <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 items-center mb-3">
+        <div id="detailCardArtFrame" class="w-24 h-36 sm:w-32 sm:h-48 rounded-xl border-2 border-[#D4AF37] bg-[#FFFDF8] overflow-hidden shrink-0 flex items-center justify-center"></div>
         <div class="text-center sm:text-left">
           <p id="detailCardArcana" class="text-[11px] font-semibold text-[#B76E79]"></p>
           <h3 id="detailCardName" class="text-lg font-bold text-[#2D2430] mb-1"></h3>
           <p id="detailCardKeywords" class="text-xs font-semibold text-[#964F5B]"></p>
         </div>
       </div>
-      <div class="p-3.5 rounded-2xl bg-white/90 border border-[#B76E79]/20 text-xs sm:text-sm text-[#2D2430] leading-relaxed keep-all" id="detailCardMeaning"></div>
+      <div id="detailCardCoreBox" class="hidden mb-2 px-3 py-2 rounded-2xl bg-[#FDF4F7] border-2 border-[#B76E79]/45 keep-all">
+        <p class="text-[10px] font-bold text-[#964F5B] mb-0.5">✦ 본심 카드 핵심 한 줄</p>
+        <p id="detailCardCore" class="text-sm font-bold text-[#2D2430] leading-snug"></p>
+      </div>
+      <div class="p-3 rounded-2xl bg-white/90 border border-[#B76E79]/20 text-xs sm:text-sm text-[#2D2430] leading-relaxed keep-all" id="detailCardMeaning"></div>
+      <div id="detailCardSayBox" class="hidden mt-2 px-3 py-2 rounded-2xl bg-[#FDFBF7] border border-[#D4AF37]/55 keep-all">
+        <p class="text-[10px] font-bold text-[#964F5B] mb-0.5">💬 이렇게 말해 보세요</p>
+        <p id="detailCardSay" class="text-xs sm:text-sm leading-relaxed text-[#2D2430]"></p>
+      </div>
     </div>
   </div>
 
@@ -3710,12 +3719,12 @@
     // 카드의 뜻·해석·고정 질문 리딩은 78장 타로 체계 그대로 두고, 그림만 덱 종류에 따라 바꾼다.
     //  · universal : 라이더-웨이트-스미스 78장 (위키미디어 공용)
     //  · marseille : 장 도달(Jean Dodal) 1701년 마르세유 덱 78장 (퍼블릭 도메인, 위키미디어 공용)
-    //  · decameron : 데카메론풍 자체 일러스트 78장 (assets/decameron/*.webp)
+    //  · decameron : 본심 카드 자체 일러스트 78장 (assets/decameron/*.webp)
     const DECAMERON_ART_BASE = 'assets/decameron/';
     const DECK_STYLES = [
       { key: 'universal', label: '유니버셜', desc: '라이더-웨이트-스미스 78장' },
       { key: 'marseille', label: '마르세유', desc: '장 도달 1701년 복원 78장' },
-      { key: 'decameron', label: '데카메론풍', desc: '데카메론풍 자체 일러스트 78장 · 직설 본심 리딩' }
+      { key: 'decameron', label: '본심 카드', desc: '본심 카드 · 직설 본심 리딩 (자체 78장)' }
     ];
     const DECK_STYLE_KEYS = DECK_STYLES.map(d => d.key);
 
@@ -3814,7 +3823,7 @@
 
     function buildFull78Deck() {
       // 메이저 아르카나: 마르세유 덱은 같은 번호의 장 도달 카드(M00~M21)를,
-      // 데카메론풍 덱은 assets/decameron/maj-0.webp~maj-21.webp 를 쓴다.
+      // 본심 카드(decameron) 덱은 assets/decameron/maj-0.webp~maj-21.webp 를 쓴다.
       const deck = MAJOR_ARCANA.map((m, mIdx) => {
         const imgUniversal = COMMONS_FILEPATH + encodeURIComponent(m.file) + '?width=320';
         const marseilleFile = 'Jean Dodal M' + pad2(mIdx) + '.jpg';
@@ -3842,7 +3851,7 @@
           const fileName = suit.filePrefix + rank.code + '.jpg';
           const imgUniversal = COMMONS_FILEPATH + encodeURIComponent(fileName) + '?width=320';
           // 마르세유 덱 마이너: B(완드)·C(컵)·E(소드)·D(펜타클) + 01~14
-          // 데카메론풍 덱 마이너: assets/decameron/min-wands-01.webp~min-pentacles-14.webp
+          // 본심 카드(decameron) 덱 마이너: assets/decameron/min-wands-01.webp~min-pentacles-14.webp
           const marseilleFile = 'Jean Dodal ' + suit.marseillePrefix + rank.code + '.jpg';
           deck.push({
             id: id,
@@ -4502,7 +4511,7 @@
 
     // ── 덱별 고유 해석 기준 ──────────────────────────────────────────────────
     // 유니버설은 위의 라이더-웨이트식 인물·심리 풀이(READING_MAJOR_PLAIN·READING_MINOR_PLAIN)를 그대로 쓰고,
-    // 마르세유는 '원소(불·물·공기·흙) + 수(1~10·코트)' 기준으로, 데카메론풍은 '사람 사이의 본심·온도·자존심·현실 계산'
+    // 마르세유는 '원소(불·물·공기·흙) + 수(1~10·코트)' 기준으로, 본심 카드(decameron)는 '사람 사이의 본심·온도·자존심·현실 계산'
     // 기준으로 78장 정·역 풀이를 따로 둔다. 상담 중 덱을 바꾸면 리딩과 카드 확대 해설이 이 표를 따라 다시 그려진다.
 
     // ① 마르세유 — 메이저 22장 (전통 마르세유 그림·번호의 결)
@@ -4665,7 +4674,7 @@
       Pentacles: { element: '흙', suitName: '동전', upTail: '흙 기운이 그 자리에서 손에 잡히는 것들로 다져져요.', revTail: '흙 기운이 그 자리에서 다져지지 못해 발이 미끄러져요.' }
     };
 
-    // ③ 데카메론풍 — 직설·본심 리딩 (욕망·끌림·자존심·주도권·현실 계산)
+    // ③ 본심 카드(decameron) — 직설·본심 리딩 (욕망·끌림·자존심·주도권·현실 계산)
     //   사람 사이의 속마음과 겉말, 밀당과 계산을 빈틈없이 찔러 주는 상담사 화법.
     const DECAMERON_MAJOR_PLAIN = {
       'maj-0': {
@@ -4848,6 +4857,168 @@
     const MARSEILLE_MINOR_PLAIN = buildDeckMinorPlain(MARSEILLE_RANK_PLAIN, MARSEILLE_SUIT_PLAIN);
     const DECAMERON_MINOR_PLAIN = buildDeckMinorPlain(DECAMERON_RANK_PLAIN, DECAMERON_SUIT_PLAIN);
 
+    // ── 본심 카드 '이렇게 말해 보세요' 한 줄 코멘트 (상담사 말투) ──────────────
+    //   그림을 외우지 않아도 상담사가 그대로 읽어 줄 수 있도록 카드마다 한 줄 코멘트를 둔다.
+    //   메이저 22장은 정·역 44개, 마이너 56장은 수(14)×결(4)을 겹쳐 정·역 112개를 만든다.
+    const DECAMERON_GUIDE_LINE = '본심 카드는 자체 78장이라 그림을 외우지 않아도 돼요. 아래 핵심 한 줄과 말하기 예시를 그대로 읽으시면 자연스러워요.';
+    const DECAMERON_MAJOR_SAY = {
+      'maj-0': {
+        up: '아직 규칙도 계산도 없이 마음이 먼저 나가 버린 자리예요. 손해 볼 줄 모르는 게 아니라 알고도 한번 걸어 보고 싶은 거니까, 상대가 받아 줄 마음이 있는지만 먼저 확인해 보세요.',
+        rev: '마음이 앞서 먼저 다가가 놓고 그다음 수가 비어 있는 자리예요. 오늘은 다음에 건넬 한마디와 보여 줄 행동 하나를 미리 정해 두시면 가벼워 보이지 않아요.'
+      },
+      'maj-1': {
+        up: '하고 싶은 말을 골라서 상대가 듣기 좋게 꺼내는 솜씨가 제법인 자리예요. 다만 그게 꾸민 말인지 진심인지가 관건이니, 상대가 의심하기 전에 진심을 보여 주세요.',
+        rev: '겉으로는 그럴듯하게 굴러가는데 뒤에 뭘 노리는지가 안 보이는 자리예요. 오늘은 꾸미지 않은 한마디로 먼저 속을 열어 보시면 좋아요.'
+      },
+      'maj-2': {
+        up: '조용한데 속으로는 상대의 말투와 연락 간격까지 다 재고 있는 자리예요. 그 감이 맞을 확률이 높으니, 쓸데없이 확인하려 들지 말고 지켜보시는 게 좋아요.',
+        rev: '조용한 게 아니라 숨기고 있는 자리예요. 계속 삼키면 상대는 영문을 몰라 지치니, 오늘은 한 군데만 열어서 꺼내 놓으시면 돼요.'
+      },
+      'maj-3': {
+        up: '말하기 전에 먼저 챙기고 자리까지 다 깔아 주는 여유가 있는 자리예요. 그 온기가 사람을 끌어당기니, 받아 보게 두고 고마움을 표현하는지도 보세요.',
+        rev: '주는 데만 익숙해져서 받는 법을 잊은 자리예요. 오늘은 받고 싶은 것을 하나 골라 직접 말해 보세요. 말 안 하면 상대는 알아주지 못해요.'
+      },
+      'maj-4': {
+        up: '관계의 규칙과 선을 분명히 그어 두고 판을 자기 자리에서 다루는 자리예요. 기준은 세우되 얼굴은 조금 풀어 두시면 더 편해져요.',
+        rev: '선을 긋는 게 아니라 상대를 밀어내고 있는 자리예요. 오늘은 상대 말을 끝까지 듣고 한 번만 양보해 보세요. 그 한 번이 판을 다시 열어요.'
+      },
+      'maj-5': {
+        up: '말로 약속하고 그 약속을 지켜서 믿음을 쌓는 자리예요. 말이 아니라 지키는지로 상대를 재 보시면 돼요.',
+        rev: '형식은 갖췄는데 속은 비어 있는 자리예요. 반복되는 말과 실제 행동이 어긋나는지 보시고, 내가 진짜 믿는 것 하나부터 확인해 보세요.'
+      },
+      'maj-6': {
+        up: '두 갈래 다 매력 있어 보여도 속은 이미 한쪽으로 기울은 자리예요. 고민이 길어 보이는 건 책임질 용기가 아직 안 나서이니, 마음이 가는 쪽으로 한 걸음 놓고 다른 쪽은 깔끔하게 접어 두세요.',
+        rev: '마음은 가 있는데 먼저 말하면 지는 것 같아 입을 닫고 있는 자리예요. 먼저 말하는 쪽이 지는 게 아니라 판을 잡는 거예요. 오늘 한마디 꺼내 보시면 좋아요.'
+      },
+      'maj-7': {
+        up: '한번 정하면 물러서지 않고 곧장 밀고 나가는 자리예요. 방향만 맞으면 판을 가져오니, 속도는 내되 상대 호흡은 한 번씩 확인해 보세요.',
+        rev: '밀고 나가는 힘은 센데 어디로 가는지가 흐려진 자리예요. 반 걸음만 늦추고 상대가 어느 쪽을 원하는지 먼저 물어보세요.'
+      },
+      'maj-8': {
+        up: '상대가 세게 나와도 같이 흥분하지 않고 웃으면서 버티는 힘이 있는 자리예요. 부드러운 얼굴로 원하는 것을 또박또박 다시 말해 보세요.',
+        rev: '겉으로는 참는데 속에서는 이미 끓고 있는 자리예요. 참은 것이 쌓이면 한 번에 터지니, 오늘은 작게라도 불편한 것을 말해 두세요.'
+      },
+      'maj-9': {
+        up: '사람들 사이에서 잠시 빠져나와 혼자 마음을 정리하는 자리예요. 겉말과 본심이 갈리는 시간이니 서둘러 답을 내지 말고, 정리한 다음 결론을 한 문장으로 만들어 던져 보세요.',
+        rev: '혼자가 편해져서 사람을 피하고 문을 닫아 버린 자리예요. 완전히 열 필요 없이 누구든 한 사람에게 문 한 짝만 열어 보세요.'
+      },
+      'maj-10': {
+        up: '오르던 것이 내려가고 내려가던 것이 올라오는 자리예요. 사람 사이의 온도도 같이 뒤집히니, 급하게 움직이지 말고 판이 한 번 돌아간 뒤에 손을 쓰세요.',
+        rev: '판이 이미 기울었는데 예전 자리를 붙잡고 버티는 자리예요. 바뀐 사실 하나를 입 밖으로 인정하는 순간 다음 수가 보여요.'
+      },
+      'maj-11': {
+        up: '좋고 싫음을 떠나 누가 더 줬고 누가 더 받았는지 사실로 재고 결론을 내리는 자리예요. 잴 때는 내 몫도 똑같이 재 보시면 깔끔해요.',
+        rev: '내 입장만 맞다고 재고 있는 자리예요. 상대 자리에서 한 번만 다시 재 보시면 이긴 것 같은데 사람을 잃는 일을 피할 수 있어요.'
+      },
+      'maj-12': {
+        up: '바로 답하지 않고 한발 물러서서 상대를 다시 보는 자리예요. 그 멈춤이 오해를 풀어 주기도 하니, 언제 다시 움직일지는 미리 정해 두세요.',
+        rev: '멈춰 있는 게 아니라 결정을 피하고 있는 자리예요. 오늘 답을 하나 정해 두거나, 못 정하겠으면 정할 날짜라도 정해 두세요.'
+      },
+      'maj-13': {
+        up: '오래 끌던 자리가 끝나고 새 장이 열리는 자리예요. 미련을 붙잡고 있으면 새 사람이 들어올 자리도 없으니, 깔끔하게 접을수록 다음 판이 빨리 열려요.',
+        rev: '이미 끝났다는 걸 알면서도 손을 못 놓고 있는 자리예요. 상대가 돌아올 가능성보다 내가 얼마나 깎이고 있는지를 보시고, 오늘 한 가지를 놓아 보세요.'
+      },
+      'maj-14': {
+        up: '상대 속도에 맞춰 천천히 온도를 올리는 자리예요. 급하게 데우면 빨리 식는다는 걸 아는 거예요. 중간중간 내 몫을 요구하시면 좋아요.',
+        rev: '맞추려다 한쪽으로 너무 쏠린 자리예요. 오늘은 덜어 낼 것을 하나 정해 보세요. 안 주던 것을 안 주는 것도 균형이에요.'
+      },
+      'maj-15': {
+        up: '좋아서가 아니라 놓기 싫어서 붙잡고 있는 자리예요. 붙잡는 이유가 사랑인지 자존심인지 한 번만 스스로 물어보시면 좋아요.',
+        rev: '묶여 있던 것에서 손이 풀리기 시작한 자리예요. 아직 미련이 남아 자꾸 돌아보게 되니, 그럴 때마다 연락을 한 번 덜 하고 상대가 보이는 행동만 보세요.'
+      },
+      'maj-16': {
+        up: '가려 두었던 것이 한 번에 드러나 관계가 흔들리는 자리예요. 아프지만 숨긴 채 버티는 것보다는 나으니, 드러난 뒤에 같은 거짓 없이 다시 세우시면 돼요.',
+        rev: '한 번 흔들렸는데 아무것도 정리하지 않고 덮어 버린 자리예요. 덮어 둔 것은 결국 또 드러나니, 원인 하나를 말하고 다시는 안 할 약속을 구체적으로 해 보세요.'
+      },
+      'maj-17': {
+        up: '한 번 다친 마음이 다시 맑아지고 작은 희망을 붙잡고 있는 자리예요. 좋아 보이는 순간에도 상대가 실제로 움직이는지 확인하시면 좋아요.',
+        rev: '기대가 컸던 만큼 실망도 커서 고개를 숙인 자리예요. 오늘은 기대를 하나만 남기고, 나머지는 내려놓고 지켜보세요.'
+      },
+      'maj-18': {
+        up: '상대의 말과 표정이 따로 놀아서 속이 안 보이는 자리예요. 확인하기 전에는 결론을 내리지 말고, 보이는 행동만 적어 보세요.',
+        rev: '가려져 있던 것이 조금씩 걷히는 자리예요. 아직 확인하지 않은 것을 지레짐작하지 말고, 한 번만 더 직접 물어보시면 좋아요.'
+      },
+      'maj-19': {
+        up: '숨기지 않아도 되는 자리예요. 지금은 솔직한 쪽이 훨씬 매력 있으니, 들뜬 마음에 한 가지 조건만 조용히 챙겨 두세요.',
+        rev: '관계는 나쁘지 않은데 기운이 반쯤 빠진 자리예요. 방심이 제일 큰 틈이니, 오늘 한 번 더 챙기고 고마운 것은 말로 꺼내 보세요.'
+      },
+      'maj-20': {
+        up: '묻어 두었던 이야기를 다시 꺼내 결론을 내야 하는 자리예요. 결론은 짧게 내되, 변명보다 다음 행동으로 확인하시면 돼요.',
+        rev: '해야 할 말을 미루면서 혼자 자책하고 있는 자리예요. 오늘은 한마디만 하고 넘어가세요. 상대의 변명보다 다음 행동을 보시면 돼요.'
+      },
+      'maj-21': {
+        up: '오래 끌던 이야기가 매듭지어지는 자리예요. 마무리를 확인하고 얻은 것과 잃은 것을 챙긴 다음 다음 판으로 넘어가세요.',
+        rev: '거의 다 왔는데 마지막 한마디가 남아 매듭을 못 지은 자리예요. 오늘은 그 한마디부터 꺼내 보세요. 끝을 분명히 말하는 쪽이 다음 판에서도 유리해요.'
+      }
+    };
+    const DECAMERON_RANK_SAY = {
+      '01': { up: '아직 규칙도 순서도 없이 마음이 먼저 튀어나온 첫 장면이에요. ', rev: '마음은 벌써 뛰는데 말 한마디 못 꺼내고 꾹 눌러 둔 첫 장면이에요. ' },
+      '02': { up: '두 사람이 서로 눈치를 재며 한 걸음씩 다가서는 장면이에요. ', rev: '둘 다 눈치만 보며 누가 먼저 말할지 정하지 못한 장면이에요. ' },
+      '03': { up: '한 사람이 먼저 웃으며 판을 열고 주변까지 번지는 장면이에요. ', rev: '셋이 엮였는데 한 사람만 겉도는 장면이에요. ' },
+      '04': { up: '마음을 정한 사람이 문을 닫아 두고 제 자리를 지키는 장면이에요. ', rev: '편한 자리에 눕고 싶어 말을 아끼는 장면이에요. ' },
+      '05': { up: '말이 오가다 서로 기분이 상하고 판이 험해지는 장면이에요. ', rev: '하고 싶은 말을 삼켜 속으로만 앓는 장면이에요. ' },
+      '06': { up: '한 사람이 먼저 손을 내밀어 판이 풀리는 장면이에요. ', rev: '준 것에 비해 못 받았다고 느껴서 서운함만 남는 장면이에요. ' },
+      '07': { up: '속을 감춘 채 겉으로만 살피며 이득부터 따지는 장면이에요. ', rev: '믿고 싶은 마음과 의심이 나란히 들어서 판단이 흔들리는 장면이에요. ' },
+      '08': { up: '두 사람이 오해를 풀고 다시 제자리를 잡아 가는 장면이에요. ', rev: '말은 안 하고 마음만 앞서서 혼자 헛걸음하는 장면이에요. ' },
+      '09': { up: '거의 다 온 것 같은데 마지막 한마디가 남아 문턱에서 멈춘 장면이에요. ', rev: '마지막 한마디를 아껴서 끝내 문을 못 넘은 장면이에요. ' },
+      '10': { up: '한 이야기가 끝나고 제 몫을 다한 자리에서 매듭지어지는 장면이에요. ', rev: '끝을 맺지 못해 다음 장으로 넘어가지 못한 장면이에요. ' },
+      '11': { up: '이제 막 배우기 시작한 풋내기의 장면이에요. ', rev: '서툰 마음에 말이 자꾸 엇나가는 장면이에요. ' },
+      '12': { up: '마음에 불이 붙어 곧장 달려가는 기사의 장면이에요. ', rev: '달리다가 말에 걸려 넘어지고 고삐를 놓친 기사의 장면이에요. ' },
+      '13': { up: '남의 속을 먼저 읽고 다루는 여왕의 장면이에요. ', rev: '남을 챙기다 정작 제 마음을 비워 버린 여왕의 장면이에요. ' },
+      '14': { up: '판을 자기 손에 쥐고 다스리는 왕의 때예요. ', rev: '제 자리를 지키느라 문을 닫아 버린 왕의 때예요. ' }
+    };
+    const DECAMERON_SUIT_SAY = {
+      Wands: {
+        upTail: '눈빛과 말투가 상대에게 먼저 달려가는 걸 보면, 마음보다 끌림이 앞서는 쪽이라고 보시면 돼요.',
+        revTail: '겉은 시큰둥한데 속만 앞서 가는 걸 보면, 아끼는 건지 지는 게 싫어서 참는 건지 헷갈린다고 보시면 돼요.'
+      },
+      Cups: {
+        upTail: '좋아하는 티를 숨기려 해도 표정에서 먼저 새어 나오는 걸 보면, 마음의 온도가 한 뼘 올라간 거라고 보시면 돼요.',
+        revTail: '미련은 남았는데 먼저 다가갈 용기가 안 나오는 걸 보면, 마음의 온도가 식은 채 감춰져 있다고 보시면 돼요.'
+      },
+      Swords: {
+        upTail: '할 말은 다 하고 지는 건 못 참겠다는 마음이 앞서는 걸 보면, 말은 차가운데 속으로는 인정받고 싶어 하는 거라고 보시면 돼요.',
+        revTail: '말이 날카로워지고 사소한 것까지 따져서 이기려 드는 걸 보면, 자존심이 먼저 나서서 그 한마디에 상대 마음이 식는다고 보시면 돼요.'
+      },
+      Pentacles: {
+        upTail: '이 사람이 나에게 무엇을 해 줄 수 있는지가 먼저 눈에 들어온다면, 좋아하는 마음보다 조건과 현실 계산이 또렷하게 읽히는 판이라고 보시면 돼요.',
+        revTail: '손해 보는 줄 알면서도 미련을 못 버리는 걸 보면, 현실 계산이 밀려서 감정이 먼저 앞서 있다고 보시면 돼요.'
+      }
+    };
+    function buildDeckMinorSay(rankSay, suitSay) {
+      const out = {};
+      Object.keys(suitSay).forEach((suitKey) => {
+        const suit = suitSay[suitKey];
+        const table = {};
+        Object.keys(rankSay).forEach((code) => {
+          const rank = rankSay[code];
+          table[code] = {
+            up: { say: rank.up + suit.upTail },
+            rev: { say: rank.rev + suit.revTail }
+          };
+        });
+        out[suitKey] = table;
+      });
+      return out;
+    }
+    const DECAMERON_MINOR_SAY = buildDeckMinorSay(DECAMERON_RANK_SAY, DECAMERON_SUIT_SAY);
+    Object.keys(DECAMERON_MAJOR_SAY).forEach((id) => {
+      if (DECAMERON_MAJOR_PLAIN[id]) {
+        DECAMERON_MAJOR_PLAIN[id].up.say = DECAMERON_MAJOR_SAY[id].up;
+        DECAMERON_MAJOR_PLAIN[id].rev.say = DECAMERON_MAJOR_SAY[id].rev;
+      }
+    });
+    Object.keys(DECAMERON_MINOR_PLAIN).forEach((suitKey) => {
+      Object.keys(DECAMERON_MINOR_PLAIN[suitKey]).forEach((code) => {
+        const sayRow = DECAMERON_MINOR_SAY[suitKey] && DECAMERON_MINOR_SAY[suitKey][code];
+        if (sayRow) {
+          DECAMERON_MINOR_PLAIN[suitKey][code].up.say = sayRow.up.say;
+          DECAMERON_MINOR_PLAIN[suitKey][code].rev.say = sayRow.rev.say;
+        }
+      });
+    });
+
+
     // 덱별 표 묶음: 카드 하나의 정·역 풀이를 어느 표에서 꺼낼지 정한다.
     function deckPlainTables(deckKey) {
       const style = normalizeDeckStyle(deckKey);
@@ -4877,7 +5048,7 @@
       return pickJosa(read, withBatchim, withoutBatchim);
     }
     const MARSEILLE_NUMBER_CORE = ['', '씨앗', '갈림', '모임', '틀', '겨룸', '나눔', '시험', '균형', '문턱', '마무리'];
-    // 데카메론풍 네 가지 결 (수트를 사람 사이의 결로 읽는다)
+    // 본심 카드 네 가지 결 (수트를 사람 사이의 결로 읽는다)
     const DECAMERON_THEME_ORDER = [['wands', '끌림'], ['cups', '마음'], ['swords', '말과 자존심'], ['pentacles', '현실 계산']];
     const DECAMERON_THEME_READ = {
       wands: '끌림이 가장 세게 깔려 있어요. 머리보다 몸이 먼저 움직이고, 욕심인지 진심인지는 그다음에 갈려요. 이 판은 끌리는 쪽이 사실상 주도권을 쥔 거예요.',
@@ -6564,7 +6735,7 @@
         const deckBtn = document.getElementById('clientSpreadDeckBtn');
         const clearBtn = document.getElementById('clientClearBoardBtn');
         const spreadCtrl = document.getElementById('clientSpreadControls');
-        // 카드 덱(유니버설/마르세유/데카메론풍) 선택은 상담사·관리자만 본다.
+        // 카드 덱(유니버셜/마르세유/본심 카드) 선택은 상담사·관리자만 본다.
         const deckBar = document.getElementById('roomDeckStyleBar');
         const guideEl = document.getElementById('spreadGuideText');
         const questionForm = document.getElementById('clientQuestionForm');
@@ -8621,7 +8792,7 @@
         });
         const hint = document.getElementById('deckStyleHint');
         if (hint) {
-          hint.textContent = '지금 덱: ' + deckStyleLabel(style) + (style === 'decameron' ? ' · 직설 본심 리딩' : '') + ' · 상담 중에 바꿔도 이미 뽑힌 카드가 바로 바뀝니다.';
+          hint.textContent = '지금 덱: ' + deckStyleLabel(style) + (style === 'decameron' ? ' · 직설 본심 리딩 (자체 78장)' : '') + ' · 상담 중에 바꿔도 이미 뽑힌 카드가 바로 바뀝니다.';
         }
       },
 
@@ -10613,7 +10784,7 @@
 
       // 카드 한 장의 정·역방향 뜻을 일상어 풀이로 돌려준다.
       // 메이저 22장은 카드별로, 마이너 56장은 수트×숫자·코트별로 풀어 둔 표를 찾는다.
-      // deckKey를 비우면 지금 화면에 쓰는 덱(마르세유는 원소·수, 데카메론풍은 사람 사이의 본심) 기준으로 찾는다.
+      // deckKey를 비우면 지금 화면에 쓰는 덱(마르세유는 원소·수, 본심 카드는 사람 사이의 본심) 기준으로 찾는다.
       readingCardPlainMeaning(card, topic, deckKey) {
         const isRev = !!(card && card.isReversed);
         const tables = deckPlainTables(deckKey || this.deckStyle);
@@ -10643,6 +10814,7 @@
           isReversed: isRev,
           short: part.short,
           text: part.text,
+          say: part.say || '',
           focus: (topic && topic.focus) || '지금의 흐름'
         };
       },
@@ -10877,7 +11049,7 @@
         return opener + '「' + name + '」 카드가 ' + pos + ' 자리에 ' + dirVerb + '. ' + plain.text + ' ' + apply;
       },
 
-      // ── 데카메론풍 기준 리딩 ──────────────────────────────────────────────
+      // ── 본심 카드 기준 리딩 ──────────────────────────────────────────────
       // 같은 카드라도 사람 사이의 본심·온도·자존심·현실 계산으로 읽는다.
 
       decameronCardThemeWord(card) {
@@ -11056,7 +11228,7 @@
         };
       },
 
-      // ── 데카메론풍 첫머리(질문에 대한 답) ─────────────────────────────────
+      // ── 본심 카드 첫머리(질문에 대한 답) ─────────────────────────────────
       buildDecameronAnswerSummary(cards, spreadCount, question, topic) {
         const positions = {
           1: ['핵심 메시지'],
@@ -11160,7 +11332,7 @@
         return lead + ' ' + tail + ' ' + echoed + ' ' + wish;
       },
 
-      // ── 데카메론풍 마무리 조언 ────────────────────────────────────────────
+      // ── 본심 카드 마무리 조언 ────────────────────────────────────────────
       buildDecameronClosing(cards, topic, spreadCount, question) {
         const adviceIdx = spreadCount === 5 ? 2 : (cards.length - 1);
         const card = cards[adviceIdx] || cards[cards.length - 1];
@@ -11214,7 +11386,7 @@
       },
 
       // 질문에 대한 한눈 답 (첫머리) — 결론부터 시원하게, 근거는 카드의 쉬운 말로.
-      // 덱에 따라 풀이 기준이 달라진다(유니버설: 인물·심리 / 마르세유: 원소·수 / 데카메론풍: 사람 사이의 본심).
+      // 덱에 따라 풀이 기준이 달라진다(유니버셜: 인물·심리 / 마르세유: 원소·수 / 본심 카드: 사람 사이의 본심).
       buildReadingAnswerSummary(cards, spreadCount, question, topic) {
         const deck = normalizeDeckStyle(this.deckStyle);
         if (deck === 'marseille') return this.buildMarseilleAnswerSummary(cards, spreadCount, question, topic);
@@ -11378,7 +11550,7 @@
         return map[key] || '지금 흐름 붙잡기';
       },
 
-      // 덱마다 다른 눈(유니버셜: 사람 마음 / 마르세유: 원소·수 / 데카메론풍: 사람 사이 본심)을
+      // 덱마다 다른 눈(유니버셜: 사람 마음 / 마르세유: 원소·수 / 본심 카드: 사람 사이 본심)을
       // 말하기 대본 첫머리에 한 줄로 풀어 준다. 키워드 칩에 쓸 짧은 꼬리표도 함께 돌려준다.
       beginnerScriptDeckLine(cards, deckKey) {
         const deck = normalizeDeckStyle(deckKey);
@@ -11406,11 +11578,11 @@
             if (counts[row[0]] > topCount) { topCount = counts[row[0]]; topKey = row[0]; }
           });
           if (counts.major > topCount) {
-            return { line: '데카메론풍 카드로 보면 사람 사이의 큰 흐름이 이 일을 끌고 가고 있어요. 두 사람이 아무리 속을 재도 판이 먼저 움직인 거예요.', tag: '큰 흐름 우세' };
+            return { line: '본심 카드로 보면 사람 사이의 큰 흐름이 이 일을 끌고 가고 있어요. 두 사람이 아무리 속을 재도 판이 먼저 움직인 거예요.', tag: '큰 흐름 우세' };
           }
           const tags = { wands: '끌림 우세', cups: '마음 우세', swords: '자존심 우세', pentacles: '현실 계산 우세' };
           return {
-            line: '데카메론풍 카드로 보면 ' + (DECAMERON_THEME_READ[topKey] || '사람 사이의 본심을 따라 읽는 카드예요.'),
+            line: '본심 카드로 보면 ' + (DECAMERON_THEME_READ[topKey] || '사람 사이의 본심을 따라 읽는 카드예요.'),
             tag: topKey ? (tags[topKey] || '') : ''
           };
         }
@@ -11895,6 +12067,20 @@
         const deckLabel = deckStyleLabel(this.deckStyle);
         const deckBasis = deckLabel + ' 기준' + (normalizeDeckStyle(this.deckStyle) === 'decameron' ? ' · 직설 본심 리딩' : '');
         const deckNow = normalizeDeckStyle(this.deckStyle);
+        // 본심 카드일 때만 리딩 패널 맨 위에 붙이는 안내 한 줄
+        const bonsimGuideHtml = deckNow === 'decameron'
+          ? '<p class="mb-2 px-3 py-2 rounded-xl bg-[#FDF4F7] border border-[#B76E79]/30 text-[11px] font-semibold text-[#964F5B] leading-relaxed keep-all" data-bonsim-guide="1">' + this.escapeChatText(DECAMERON_GUIDE_LINE) + '</p>'
+          : '';
+        // 본심 카드 카드 상자 안에 붙는 '핵심 한 줄' + '이렇게 말해 보세요' 한 줄 코멘트
+        const bonsimCardBoxHtml = (plain) => {
+          if (deckNow !== 'decameron' || !plain) return '';
+          return '<div class="mt-1.5 px-2.5 py-2 rounded-xl bg-[#FDF4F7] border-2 border-[#B76E79]/45 keep-all">' +
+            '<p class="text-[12px] font-bold text-[#2D2430]">핵심: ' + this.escapeChatText(plain.short) + '</p>' +
+            (plain.say
+              ? '<p class="mt-1 text-[11px] leading-relaxed text-[#2D2430]"><span class="font-bold text-[#964F5B]">💬 이렇게 말해 보세요</span> 「' + this.escapeChatText(plain.say) + '」</p>'
+              : '') +
+          '</div>';
+        };
 
         const revCount = this.drawnCards.filter(c => c.isReversed).length;
         let flow;
@@ -11927,19 +12113,23 @@
             const dir = card.isReversed ? '역방향' : '정방향';
             const plain = this.readingCardPlainMeaning(card, generalTopic);
             const line = '「' + this.readingCardName(card) + '」 카드가 ' + pos + ' 자리에 ' + dir + '으로 놓였어요. ' + plain.text;
+            const bonsimBox = bonsimCardBoxHtml(plain);
+            const pickText = line + (bonsimBox ? ' 핵심: ' + plain.short + (plain.say ? ' 이렇게 말해 보세요: 「' + plain.say + '」' : '') : '');
             const key = 'overall-card-' + (i + 1);
-            pickRows.push({ key: key, label: '카드 요약 · ' + pos, copyLabel: '✦ 카드 요약 · ' + pos, text: line });
+            pickRows.push({ key: key, label: '카드 요약 · ' + pos, copyLabel: '✦ 카드 요약 · ' + pos, text: pickText });
             return '<div class="p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" data-reading-item="' + key + '">' +
               '<div class="flex items-center justify-between gap-2 mb-1">' +
                 '<p class="text-[11px] font-bold text-[#964F5B] min-w-0 break-words keep-all"><span class="mr-1 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>카드 요약</p>' +
                 this.readingPickChipHtml(key, pos + ' 카드 요약 선택') +
               '</div>' +
               '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430]">' + this.escapeChatText(line) + '</p>' +
+              bonsimBox +
             '</div>';
           });
           pickRows.push({ key: 'overall-flow', label: '전체 흐름', copyLabel: '✦ 전체 흐름', text: flow });
           this._overallPickItems = pickRows;
           const html =
+            bonsimGuideHtml +
             '<p class="text-[11px] font-bold text-[#2D2430] mb-1">' + (titles[this.spreadCount] || '') + ' · ' + deckBasis + '</p>' +
             '<div class="space-y-1.5">' + rows.join('') + '</div>' +
             '<div class="mt-2 p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" data-reading-item="overall-flow">' +
@@ -11982,14 +12172,18 @@
         const stories = this.drawnCards.map((card, i) => {
           const pos = positions[i] || (i + 1) + '번째 카드';
           const paragraph = this.buildReadingCardParagraph(card, i, this.drawnCards.length, positions, topic);
+          const bonsimPlain = deckNow === 'decameron' ? this.readingCardPlainMeaning(card, topic, 'decameron') : null;
+          const bonsimBox = bonsimCardBoxHtml(bonsimPlain);
+          const storyText = paragraph + (bonsimBox ? ' 핵심: ' + bonsimPlain.short + (bonsimPlain.say ? ' 이렇게 말해 보세요: 「' + bonsimPlain.say + '」' : '') : '');
           const key = 'overall-card-' + (i + 1);
-          storyItems.push({ key: key, label: '카드별 이야기 · ' + pos, copyLabel: '✦ 카드별 이야기 · ' + pos, text: paragraph });
+          storyItems.push({ key: key, label: '카드별 이야기 · ' + pos, copyLabel: '✦ 카드별 이야기 · ' + pos, text: storyText });
           return '<div class="p-2.5 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20" data-reading-item="' + key + '">' +
             '<div class="flex items-center justify-between gap-2 mb-1">' +
               '<p class="text-[11px] font-bold text-[#964F5B] min-w-0 break-words keep-all"><span class="mr-1 px-1.5 py-0.5 rounded-lg bg-[#FDF4F7] border border-[#B76E79]/25 text-[10px] font-bold text-[#964F5B]">' + pos + '</span>카드 이야기</p>' +
               this.readingPickChipHtml(key, pos + ' 카드 이야기 선택') +
             '</div>' +
             '<p class="text-[12px] leading-relaxed keep-all text-[#2D2430]">' + this.escapeChatText(paragraph) + '</p>' +
+            bonsimBox +
           '</div>';
         }).join('');
 
@@ -12000,6 +12194,7 @@
           .concat([{ key: 'overall-closing', label: '마무리 조언', copyLabel: '✦ 마무리 조언', text: closing }]);
 
         const html =
+          bonsimGuideHtml +
           tabs +
           '<p class="text-[13px] font-bold text-[#2D2430] mb-0.5 keep-all">「' + this.escapeChatText(question.text) + '」에 대한 리딩</p>' +
           '<p class="text-[11px] font-semibold text-[#964F5B] mb-2">질문 주제: ' + topic.label + ' · ' + (titles[this.spreadCount] || '') + ' · ' + deckBasis + '</p>' +
@@ -12098,6 +12293,24 @@
         document.getElementById('detailCardName').textContent = card.nameKo;
         document.getElementById('detailCardKeywords').textContent = card.keywords + ' · ' + deckStyleLabel(this.deckStyle) + ' 기준';
         document.getElementById('detailCardMeaning').textContent = this.cardMeaningForDeck(card, isRev);
+
+        // 본심 카드일 때만: 안내 한 줄 + 핵심 한 줄(요약 라벨) + '이렇게 말해 보세요' 한 줄 코멘트
+        const deckNow = normalizeDeckStyle(this.deckStyle);
+        const isBonsim = deckNow === 'decameron';
+        const decPlain = this.readingCardPlainMeaning({ id: card.id, isReversed: isRev }, null, deckNow);
+        const guideEl = document.getElementById('detailCardGuide');
+        if (guideEl) {
+          guideEl.textContent = DECAMERON_GUIDE_LINE;
+          guideEl.classList.toggle('hidden', !isBonsim);
+        }
+        const coreBoxEl = document.getElementById('detailCardCoreBox');
+        if (coreBoxEl) coreBoxEl.classList.toggle('hidden', !isBonsim);
+        const coreEl = document.getElementById('detailCardCore');
+        if (coreEl) coreEl.textContent = isBonsim ? ('핵심: ' + decPlain.short) : '';
+        const sayBoxEl = document.getElementById('detailCardSayBox');
+        if (sayBoxEl) sayBoxEl.classList.toggle('hidden', !(isBonsim && decPlain.say));
+        const sayEl = document.getElementById('detailCardSay');
+        if (sayEl) sayEl.textContent = (isBonsim && decPlain.say) ? ('「' + decPlain.say + '」') : '';
 
         const frame = document.getElementById('detailCardArtFrame');
         frame.innerHTML = buildCardArtworkHtml(card, isRev, true);
