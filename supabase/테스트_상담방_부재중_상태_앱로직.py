@@ -564,11 +564,11 @@ add("로비 카드 배지에 ● 상담 중 / ○ 부재중 / 대기중 이 모�
     "● 상담 중" in gh and "○ 부재중" in gh and ">대기중<" in gh, gh[:600])
 add("부재중 배지는 차분한 회색 계열 슬레이트 색이다",
     "bg-slate-100 text-slate-500 border border-slate-300 whitespace-nowrap\">○ 부재중" in gh, gh[:600])
-add("내담자 버튼이 ● 현재 상담 중 / ○ 현재 부재중 / ○ 현재 대기 중 (상태 알림) 으로 구분된다",
-    "● 현재 상담 중 (상태 알림)" in gh and "○ 현재 부재중 (상태 알림)" in gh
-    and "○ 현재 대기 중 (상태 알림)" in gh, gh[:600])
+add("내담자 버튼이 ● 현재 상담 중 / ○ 현재 부재중 / ○ 대기 중 · 안내 보기 으로 구분된다",
+    "● 상담 중 · 안내 보기" in gh and "○ 부재중 · 안내 보기" in gh
+    and "○ 대기 중 · 안내 보기" in gh, gh[:600])
 add("부재중 방 버튼은 차분한 회색 계열이다",
-    "bg-slate-100 text-slate-500 border border-slate-300 hover:bg-slate-200\">○ 현재 부재중 (상태 알림)" in gh, gh[:600])
+    "bg-slate-100 text-slate-500 border border-slate-300 hover:bg-slate-200\">○ 부재중 · 안내 보기" in gh, gh[:600])
 
 h = res["상담사 화면 로비 카드에도 부재중 배지가 보인다"]
 hh = (h or {}).get("html", "")

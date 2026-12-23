@@ -493,7 +493,7 @@ checks.append(("동기화 전 내담자 기기에는 카드 3장·덱 75장이 �
 checks.append(("상담사가 초기화하면 내담자 기기의 그린 카드도 0장이 된다", bool(e) and e["drawnAfter"] == 0, e))
 checks.append(("내담자 기기의 덱도 78장으로 되돌아온다", bool(e) and e["deckAfter"] == 78 and e["remaining"] == "남은 카드: 78장", e))
 checks.append(("내담자 화면에 빈 보드 안내가 다시 보인다",
-               bool(e) and "아래 78장 라이더-웨이트 부채꼴 덱에서" in e["boardHtml"], e.get("boardHtml") if e else None))
+               bool(e) and "아래 유니버셜 78장 부채꼴 덱에서" in e["boardHtml"], e.get("boardHtml") if e else None))
 checks.append(("내담자 부채꼴 덱에 78장이 다시 그려진다", bool(e) and e["fanPickCount"] == 78, e))
 checks.append(("내담자의 상세 카드 창도 닫힌다", bool(e) and e["modalHidden"] is True, e))
 
@@ -508,7 +508,7 @@ checks.append(("내담자 화면의 초기화 버튼이 그대로 보인다", bo
 checks.append(("내담자가 초기화하면 카드 0장·덱 78장·부채꼴 덱 78장이 된다",
                bool(g) and g["drawnAfter"] == 0 and g["deckAfter"] == 78 and g["fanPickCount"] == 78, g))
 checks.append(("내담자 화면에 빈 보드 안내가 다시 보인다",
-               bool(g) and "아래 78장 라이더-웨이트 부채꼴 덱에서" in g["boardHtml"], g.get("boardHtml") if g else None))
+               bool(g) and "아래 유니버셜 78장 부채꼴 덱에서" in g["boardHtml"], g.get("boardHtml") if g else None))
 checks.append(("내담자의 초기화도 방 전체에 table_cast로 동기화된다",
                bool(g) and g["savedCardsLen"] == 0 and g["insertMsgType"] == "table_cast" and g["notice"] is True, g))
 

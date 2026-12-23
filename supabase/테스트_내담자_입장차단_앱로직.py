@@ -1018,10 +1018,10 @@ checks.append(("내담자 화면에 enterRoom 호출이 없다",
 checks.append(("내담자 화면 버튼은 notifyRoomStatus 를 부른다",
                bool(a) and "app.notifyRoomStatus('room-on')" in a.get("html", "")
                and "app.notifyRoomStatus('room-off')" in a.get("html", ""), a.get("html", "")[:600]))
-checks.append(("상담 중인 방은 '● 현재 상담 중 (상태 알림)' 버튼",
-               bool(a) and "● 현재 상담 중 (상태 알림)" in a.get("html", ""), a.get("html", "")[:600]))
-checks.append(("대기 중인 방은 '○ 현재 대기 중 (상태 알림)' 버튼",
-               bool(a) and "○ 현재 대기 중 (상태 알림)" in a.get("html", ""), a.get("html", "")[:600]))
+checks.append(("상담 중인 방은 '● 상담 중 · 안내 보기' 버튼",
+               bool(a) and "● 상담 중 · 안내 보기" in a.get("html", ""), a.get("html", "")[:600]))
+checks.append(("대기 중인 방은 '○ 대기 중 · 안내 보기' 버튼",
+               bool(a) and "○ 대기 중 · 안내 보기" in a.get("html", ""), a.get("html", "")[:600]))
 
 b = res["상담 중인 방의 알림 문구"]
 checks.append(("상담 중 알림: 방 제목과 '현재 상담 중' 안내가 뜬다",

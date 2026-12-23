@@ -520,8 +520,8 @@ globalThis.__res = {
   artTitleShadow: html.indexOf('text-shadow: 0 1px 6px rgba(0,0,0,0.92), 0 0 14px rgba(0,0,0,0.75)') !== -1,
   statusBadgeOn: html.indexOf('● 상담 중') !== -1,
   statusBadgeOff: html.indexOf('대기중') !== -1,
-  clientNotifyOnBtn: html.indexOf('● 현재 상담 중 (상태 알림)') !== -1 && html.indexOf("app.notifyRoomStatus('room-art-on')") !== -1,
-  clientNotifyOffBtn: html.indexOf('○ 현재 대기 중 (상태 알림)') !== -1 && html.indexOf("app.notifyRoomStatus('room-plain')") !== -1,
+  clientNotifyOnBtn: html.indexOf('● 상담 중 · 안내 보기') !== -1 && html.indexOf("app.notifyRoomStatus('room-art-on')") !== -1,
+  clientNotifyOffBtn: html.indexOf('○ 대기 중 · 안내 보기') !== -1 && html.indexOf("app.notifyRoomStatus('room-plain')") !== -1,
   clientNoDirectEnter: html.indexOf("app.enterRoom('room-art-on')") === -1,
   plainNoBgImage: html.indexOf('CCC') === -1,
   plainDefaultBg: html.indexOf('radial-gradient(circle at 50% 0%, rgba(231,199,122,0.10), transparent 55%)') !== -1,
@@ -905,7 +905,7 @@ globalThis.__res = {
   badge: html.indexOf('● 상담 중') !== -1,
   noBgImageUrl: html.indexOf('background-image: url') === -1,
   darkBg: html.indexOf('background: #120c18;') !== -1,
-  clientNotifyBtn: html.indexOf('● 현재 상담 중 (상태 알림)') !== -1,
+  clientNotifyBtn: html.indexOf('● 상담 중 · 안내 보기') !== -1,
   evilNoVideo: html2.indexOf('<video') === -1,
   evilNotInHtml: html2.indexOf('evil.example.com') === -1
 };
