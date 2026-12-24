@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f1024" />
+  <title>개인정보처리방침 — 아르카나 라이브 ARCANA LIVE</title>
+  <meta name="description" content="아르카나 라이브(ARCANA LIVE) 개인정보처리방침. 수집 항목, 이용 목적, 보관 기간과 파기, 저장·위탁 인프라, 이용자 권리, 보호 책임자 안내. 시행일 2026년 12월 24일." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://ddakdagury80-crypto.github.io/arcana-live/privacy.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="개인정보처리방침 — 아르카나 라이브 ARCANA LIVE" />
+  <meta property="og:description" content="아르카나 라이브(ARCANA LIVE) 개인정보처리방침. 시행일 2026년 12월 24일." />
+  <meta property="og:url" content="https://ddakdagury80-crypto.github.io/arcana-live/privacy.html" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:site_name" content="아르카나 라이브" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f1024;
+      --gold: #e7c77a;
+      --gold-deep: #d8b46a;
+      --gold-soft: #f0d492;
+      --ink: #f3ead8;
+      --ink-body: #e6dfef;
+      --ink-sub: #a9a6c4;
+      --line: rgba(216, 180, 106, 0.32);
+      --line-soft: rgba(216, 180, 106, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      color: var(--ink);
+      font-family: 'Gowun Dodum', 'Noto Sans KR', sans-serif;
+      letter-spacing: -0.01em;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+      background:
+        radial-gradient(ellipse 70% 46% at 10% -4%, rgba(112, 84, 198, 0.42), transparent 62%),
+        radial-gradient(circle 340px at 92% 6%, rgba(231, 199, 122, 0.14), transparent 72%),
+        radial-gradient(ellipse 76% 50% at 50% 108%, rgba(78, 60, 150, 0.46), transparent 64%),
+        linear-gradient(168deg, #0b0c1f 0%, #0f1024 34%, #161836 68%, #0d0f24 100%);
+      background-color: var(--bg);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* 은은한 밤하늘 별빛 */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(1.6px 1.6px at 8% 14%, rgba(243, 234, 216, 0.85) 50%, transparent 51%),
+        radial-gradient(1.2px 1.2px at 22% 5%, rgba(231, 199, 122, 0.8) 50%, transparent 51%),
+        radial-gradient(1px 1px at 34% 23%, rgba(243, 234, 216, 0.55) 50%, transparent 51%),
+        radial-gradient(1.7px 1.7px at 61% 11%, rgba(216, 180, 106, 0.8) 50%, transparent 51%),
+        radial-gradient(1px 1px at 78% 4%, rgba(243, 234, 216, 0.65) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 92% 19%, rgba(231, 199, 122, 0.8) 50%, transparent 51%),
+        radial-gradient(1px 1px at 14% 42%, rgba(243, 234, 216, 0.4) 50%, transparent 51%),
+        radial-gradient(1.2px 1.2px at 88% 47%, rgba(243, 234, 216, 0.45) 50%, transparent 51%),
+        radial-gradient(1px 1px at 5% 68%, rgba(231, 199, 122, 0.45) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 96% 76%, rgba(243, 234, 216, 0.5) 50%, transparent 51%),
+        radial-gradient(1px 1px at 30% 88%, rgba(243, 234, 216, 0.35) 50%, transparent 51%),
+        radial-gradient(1.3px 1.3px at 68% 92%, rgba(231, 199, 122, 0.55) 50%, transparent 51%),
+        radial-gradient(2px 2px at 50% 3%, rgba(231, 199, 122, 0.85) 50%, transparent 51%),
+        radial-gradient(1px 1px at 44% 56%, rgba(243, 234, 216, 0.3) 50%, transparent 51%),
+        radial-gradient(1px 1px at 72% 64%, rgba(243, 234, 216, 0.35) 50%, transparent 51%);
+      background-repeat: no-repeat;
+      animation: starTwinkle 7s ease-in-out infinite alternate;
+    }
+
+    @keyframes starTwinkle {
+      0% { opacity: 0.55; }
+      100% { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body::before { animation: none; }
+      html { scroll-behavior: auto; }
+    }
+
+    a { color: var(--gold-soft); }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 18px 16px 44px;
+    }
+
+    /* 상단 바: 로고 + 돌아가기 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      text-decoration: none;
+      color: var(--gold);
+    }
+
+    .emblem {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      font-size: 13px;
+      color: #1b1730;
+      background: radial-gradient(circle at 35% 30%, #fff3cf 0%, #e7c77a 45%, #c49a45 100%);
+      box-shadow: 0 0 0 1px rgba(255, 244, 214, 0.4), 0 0 18px rgba(216, 180, 106, 0.5);
+    }
+
+    .brand-name {
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      font-size: 13.5px;
+      white-space: nowrap;
+      text-shadow: 0 0 16px rgba(216, 180, 106, 0.35);
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex: 0 0 auto;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(22, 24, 54, 0.62);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .back-btn:hover,
+    .back-btn:focus-visible {
+      color: var(--gold-soft);
+      border-color: rgba(231, 199, 122, 0.6);
+      outline: none;
+    }
+
+    /* 머리말 */
+    .hero {
+      padding: 2px 2px 16px;
+    }
+
+    .hero-eyebrow {
+      margin: 0 0 6px;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      color: var(--gold-deep);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-family: 'Gowun Batang', serif;
+      font-size: clamp(25px, 7.2vw, 33px);
+      line-height: 1.28;
+      font-weight: 700;
+      color: #f7efdc;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 12px;
+      color: var(--ink-sub);
+    }
+
+    .chip {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(22, 24, 54, 0.55);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .hero-intro {
+      margin: 13px 0 0;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line-soft);
+      background: rgba(22, 24, 54, 0.5);
+      font-size: 13.5px;
+      line-height: 1.78;
+      color: #ddd6ea;
+    }
+
+    /* 요약 4칸 */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+
+    .summary-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line-soft);
+      background: rgba(22, 24, 54, 0.55);
+    }
+
+    .summary-item .k {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--gold);
+    }
+
+    .summary-item .v {
+      display: block;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #e6dfef;
+    }
+
+    /* 목차 */
+    .toc {
+      margin: 4px 0 18px;
+      padding: 13px 16px 12px;
+      border-radius: 18px;
+      border: 1px solid var(--line-soft);
+      background: linear-gradient(160deg, rgba(24, 26, 58, 0.78) 0%, rgba(15, 16, 36, 0.78) 100%);
+    }
+
+    .toc-title {
+      margin: 0 0 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+    }
+
+    .toc ol {
+      margin: 0;
+      padding: 0 0 0 19px;
+      columns: 2;
+      column-gap: 22px;
+      font-size: 12.5px;
+      line-height: 1.95;
+      color: #cfc8e2;
+    }
+
+    .toc a {
+      color: #d9d2ea;
+      text-decoration: none;
+    }
+
+    .toc a:hover,
+    .toc a:focus-visible {
+      color: var(--gold-soft);
+      outline: none;
+    }
+
+    /* 조문 카드 */
+    .card {
+      margin: 0 0 12px;
+      padding: 17px 17px 15px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: linear-gradient(160deg, rgba(24, 26, 58, 0.9) 0%, rgba(15, 16, 36, 0.88) 55%, rgba(18, 19, 46, 0.92) 100%);
+      box-shadow: 0 16px 38px rgba(2, 3, 14, 0.5), inset 0 1px 0 rgba(231, 199, 122, 0.1);
+    }
+
+    h2 {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin: 0 0 10px;
+      font-family: 'Gowun Batang', serif;
+      font-size: 17px;
+      line-height: 1.45;
+      font-weight: 700;
+      color: #f7efdc;
+      letter-spacing: -0.01em;
+    }
+
+    h2 .num {
+      flex: 0 0 auto;
+      padding: 1px 8px 2px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(22, 24, 54, 0.6);
+      font-family: 'Cinzel', 'Noto Sans KR', serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+    }
+
+    .card p {
+      margin: 0 0 8px;
+      font-size: 13.5px;
+      line-height: 1.8;
+      color: var(--ink-body);
+    }
+
+    .card p:last-child { margin-bottom: 0; }
+
+    .card ol.para,
+    .card ul.list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .card ol.para { counter-reset: item; }
+
+    .card ol.para > li {
+      counter-increment: item;
+      position: relative;
+      margin: 0 0 8px;
+      padding-left: 25px;
+      font-size: 13.5px;
+      line-height: 1.8;
+      color: var(--ink-body);
+    }
+
+    .card ol.para > li::before {
+      content: counter(item) '.';
+      position: absolute;
+      left: 2px;
+      top: 0;
+      min-width: 18px;
+      color: var(--gold-deep);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .card ol.para > li:last-child,
+    .card ul.list > li:last-child { margin-bottom: 0; }
+
+    .card ul.list > li {
+      position: relative;
+      margin: 0 0 8px;
+      padding-left: 16px;
+      font-size: 13.5px;
+      line-height: 1.78;
+      color: var(--ink-body);
+    }
+
+    .card ul.list > li::before {
+      content: '✦';
+      position: absolute;
+      left: 0;
+      top: 1px;
+      font-size: 8px;
+      color: var(--gold-deep);
+    }
+
+    .card ul.list > li > .item-label {
+      display: block;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .hl { color: var(--gold); font-weight: 700; }
+
+    .note {
+      margin: 10px 0 0;
+      padding: 9px 12px;
+      border-left: 2px solid var(--gold-deep);
+      border-radius: 0 10px 10px 0;
+      background: rgba(231, 199, 122, 0.07);
+      font-size: 12.5px;
+      line-height: 1.72;
+      color: #d9d2ea;
+    }
+
+    .mail {
+      color: var(--gold-soft);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(231, 199, 122, 0.45);
+      word-break: break-all;
+    }
+
+    .mail:hover,
+    .mail:focus-visible {
+      color: #fff3cf;
+      border-color: rgba(255, 243, 207, 0.8);
+      outline: none;
+    }
+
+    .contact-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      margin-top: 10px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--line-soft);
+      background: rgba(22, 24, 54, 0.6);
+      font-size: 13.5px;
+    }
+
+    .contact-box .who { color: var(--ink-body); font-weight: 700; }
+
+    /* 꼬리말 */
+    .doc-foot {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.9;
+      color: var(--ink-sub);
+    }
+
+    .foot-links {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-bottom: 6px;
+    }
+
+    .foot-links a {
+      color: var(--gold);
+      font-weight: 700;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(216, 180, 106, 0.32);
+      padding-bottom: 1px;
+    }
+
+    .foot-links a:hover,
+    .foot-links a:focus-visible {
+      color: var(--gold-soft);
+      outline: none;
+    }
+
+    .foot-links .sep { color: rgba(169, 166, 196, 0.7); }
+
+    .foot-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 10px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(22, 24, 54, 0.62);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .foot-back:hover,
+    .foot-back:focus-visible {
+      color: var(--gold-soft);
+      border-color: rgba(231, 199, 122, 0.6);
+      outline: none;
+    }
+
+    @media (max-width: 480px) {
+      .toc ol { columns: 1; }
+    }
+
+    @media (max-width: 360px) {
+      .wrap { padding: 14px 12px 36px; }
+      .brand-name { font-size: 12px; letter-spacing: 0.1em; }
+      .back-btn { padding: 6px 10px; font-size: 12px; }
+      .card { padding: 15px 14px 13px; border-radius: 16px; }
+      h2 { font-size: 16px; }
+      .summary { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="brand" href="./" aria-label="아르카나 라이브 홈으로">
+        <span class="emblem" aria-hidden="true">✦</span>
+        <span class="brand-name">ARCANA LIVE</span>
+      </a>
+      <a class="back-btn" href="./">← 앱으로 돌아가기</a>
+    </div>
+
+    <header class="hero">
+      <p class="hero-eyebrow">ARCANA LIVE · PRIVACY POLICY</p>
+      <h1>개인정보처리방침</h1>
+      <p class="hero-meta">
+        <span class="chip">시행일 2026년 12월 24일</span>
+        <span>아르카나 라이브 (ARCANA LIVE)</span>
+      </p>
+      <p class="hero-intro">
+        아르카나 라이브(이하 "서비스")는 이용자의 개인정보를 꼭 필요한 만큼만, 정직하게 다룹니다.
+        이 방침은 서비스가 실제로 수집하고 이용하는 정보와 그 목적, 보관 방법, 이용자의 권리를 알려 드립니다.
+      </p>
+    </header>
+
+    <div class="summary" aria-label="한눈에 보기">
+      <div class="summary-item"><span class="k">수집 항목</span><span class="v">이메일·닉네임·회원 유형, 상담 기록, 충전·정산 기록</span></div>
+      <div class="summary-item"><span class="k">이용 목적</span><span class="v">로그인, 1대1 상담 연결, 정산·입금 확인, 문의 응대</span></div>
+      <div class="summary-item"><span class="k">보관 기간</span><span class="v">회원 탈퇴 시 지체 없이 파기(법령상 보존 기록 제외)</span></div>
+      <div class="summary-item"><span class="k">문의</span><span class="v">아르카나 라이브 운영자 · ddakdagury80@gmail.com</span></div>
+    </div>
+
+    <nav class="toc" aria-label="목차">
+      <p class="toc-title">목차</p>
+      <ol>
+        <li><a href="#p1">수집하는 정보</a></li>
+        <li><a href="#p2">수집·이용 목적</a></li>
+        <li><a href="#p3">보관 기간과 파기</a></li>
+        <li><a href="#p4">저장·처리 위탁과 국외 이전</a></li>
+        <li><a href="#p5">이용자의 권리</a></li>
+        <li><a href="#p6">안전성 확보 조치</a></li>
+        <li><a href="#p7">보호 책임자와 문의</a></li>
+        <li><a href="#p8">방침의 변경</a></li>
+      </ol>
+    </nav>
+
+    <main>
+      <section class="card" id="p1">
+        <h2><span class="num">제1조</span> 수집하는 정보와 수집 방법</h2>
+        <p>서비스는 아래 정보만 직접 수집하거나 회원이 입력·생성한 정보를 저장합니다.</p>
+        <ul class="list">
+          <li><span class="item-label">회원가입·로그인 정보</span>이메일 주소, 비밀번호(인증 서비스에서 암호화되어 저장), 활동 닉네임, 회원 유형(일반 내담자 / 타로 상담사)</li>
+          <li><span class="item-label">구글 로그인을 선택한 경우</span>구글이 제공하는 기본 프로필 정보(이메일 주소, 이름 등). 비밀번호는 구글이 처리하며 서비스에 전달되지 않습니다.</li>
+          <li><span class="item-label">상담사 등록 시 선택 입력</span>전문 타로 분야, 정산용 계좌 정보(은행명·계좌번호·예금주)</li>
+          <li><span class="item-label">서비스 이용 중 만들어지는 기록</span>상담방 이름과 질문, 상담방 채팅, 카드 선택과 리딩 기록, '오늘의 내담자 줄' 신청 기록, 충전·후원·정산 신청 기록(입금자명·금액·계좌 정보 포함), 상담사가 직접 올린 상담방 카드 이미지·영상과 배경</li>
+          <li><span class="item-label">자동으로 만들어지는 정보</span>로그인하기 전에도 화면 표시를 위해 기기 브라우저에 익명 세션 식별자가 저장될 수 있고, 로그인할 때 접속 시각 등 인증 기록이 만들어집니다.</li>
+        </ul>
+        <p class="note">현재는 카드·간편결제를 쓰지 않고 입금 계좌로 직접 충전하는 수동 방식이므로, 카드번호 같은 결제 수단 정보는 수집하지 않습니다. 서비스는 만 14세 미만 아동을 대상으로 하지 않으며, 아동의 개인정보를 알면서 수집하지 않습니다.</p>
+      </section>
+
+      <section class="card" id="p2">
+        <h2><span class="num">제2조</span> 수집·이용 목적</h2>
+        <ol class="para">
+          <li>본인 확인 및 로그인(이메일·구글 계정 인증)</li>
+          <li>1대1 상담 연결과 상담 기록 유지(상담방·채팅·리딩 기록)</li>
+          <li>상담사 정산과 충전·입금 확인</li>
+          <li>부정 이용 방지, 이용 제한, 문의 응대</li>
+        </ol>
+        <p class="note">수집한 정보는 위 목적에만 이용하며, 목적이 바뀌는 경우에는 별도로 동의를 받습니다.</p>
+      </section>
+
+      <section class="card" id="p3">
+        <h2><span class="num">제3조</span> 보관 기간과 파기</h2>
+        <ol class="para">
+          <li>회원 정보와 서비스 이용 기록은 <span class="hl">회원 탈퇴 시 지체 없이 파기</span>합니다. 다만 정산·분쟁 대응 등 법령상 보존이 필요한 기록은 해당 기간 동안 보관합니다.</li>
+          <li>관계 법령에 따라 보존이 필요한 기록은 아래 기간 동안 보관합니다.
+            <ul class="list" style="margin-top:6px">
+              <li>계약 또는 청약 철회 등에 관한 기록: 5년</li>
+              <li>대금 결제 및 재화·서비스 공급에 관한 기록: 5년</li>
+              <li>소비자 불만 또는 분쟁 처리에 관한 기록: 3년</li>
+            </ul>
+          </li>
+          <li>보관 기간이 지나거나 파기 사유가 생기면 전자적으로 저장된 정보를 복구할 수 없는 방식으로 삭제합니다.</li>
+        </ol>
+      </section>
+
+      <section class="card" id="p4">
+        <h2><span class="num">제4조</span> 저장·처리 위탁과 국외 이전</h2>
+        <p>서비스는 아래 인프라를 이용해 데이터를 저장·처리하며, 각 사업자의 해외 서버에 정보가 저장·전송될 수 있습니다.</p>
+        <ul class="list">
+          <li><span class="item-label">GitHub Pages (GitHub, Inc. · 미국)</span>웹 화면 호스팅. 정적 화면 파일만 제공하며 회원 데이터베이스는 두지 않습니다.</li>
+          <li><span class="item-label">Supabase (Supabase, Inc. · 미국)</span>회원 인증과 데이터베이스 저장. 서비스 이용 시점에 정보통신망을 통해 전송되며 회원 탈퇴 시까지 보관합니다.</li>
+          <li><span class="item-label">Google 로그인 (Google LLC · 미국)</span>구글 계정 로그인을 선택한 경우에만 본인 확인을 위해 이용합니다.</li>
+          <li><span class="item-label">화면 파일 제공 서비스</span>서비스 화면을 열 때 Tailwind CSS CDN, jsDelivr, Google Fonts에서 파일을 받아 오며, 이 과정에서 접속한 기기의 IP 주소 등 기본 접속 정보가 해당 사업자에게 전달될 수 있습니다.</li>
+        </ul>
+        <p class="note">위 사업자는 서비스 운영에 필요한 범위에서만 정보를 처리하며, 서비스는 회원의 개인정보를 제3자에게 판매하거나 광고 목적으로 제공하지 않습니다.</p>
+      </section>
+
+      <section class="card" id="p5">
+        <h2><span class="num">제5조</span> 이용자의 권리와 행사 방법</h2>
+        <ol class="para">
+          <li>이용자는 언제든지 본인의 개인정보를 <span class="hl">열람·정정·삭제</span>해 달라고 요청할 수 있습니다.</li>
+          <li>요청은 <a class="mail" href="mailto:ddakdagury80@gmail.com">ddakdagury80@gmail.com</a>으로 보내 주시면, 본인 확인 후 지체 없이 처리하고 결과를 알려 드립니다.</li>
+          <li>활동 닉네임, 전문 타로 분야, 정산 계좌 등은 상담사 설정 화면에서 직접 변경할 수 있습니다.</li>
+          <li>개인정보 처리에 동의하지 않으실 수 있으나, 이 경우 회원가입·상담 연결 등 일부 기능을 이용하기 어려울 수 있습니다.</li>
+        </ol>
+      </section>
+
+      <section class="card" id="p6">
+        <h2><span class="num">제6조</span> 개인정보의 안전성 확보 조치</h2>
+        <ol class="para">
+          <li>비밀번호는 인증 서비스(Supabase Auth)에서 암호화되어 저장되며, 운영자는 회원의 비밀번호를 볼 수 없습니다.</li>
+          <li>데이터베이스에는 행 수준 보안(RLS) 정책을 적용해 본인 또는 관리자만 자기 기록을 읽고 쓸 수 있게 제한합니다.</li>
+          <li>코인·정산 금액 등 금액 관련 항목은 서버 함수와 트리거로 보호해 회원이 직접 바꿀 수 없게 합니다.</li>
+          <li>개인정보는 서비스 제공에 필요한 최소한의 범위로만 다룹니다.</li>
+        </ol>
+      </section>
+
+      <section class="card" id="p7">
+        <h2><span class="num">제7조</span> 개인정보 보호 책임자 및 문의</h2>
+        <p>개인정보 처리와 관련한 문의, 불만, 권리 행사는 아래로 연락해 주세요.</p>
+        <div class="contact-box">
+          <span class="who">개인정보 보호 책임자 · 아르카나 라이브 운영자</span>
+          <a class="mail" href="mailto:ddakdagury80@gmail.com">ddakdagury80@gmail.com</a>
+        </div>
+      </section>
+
+      <section class="card" id="p8">
+        <h2><span class="num">제8조</span> 방침의 변경</h2>
+        <ol class="para">
+          <li>이 방침은 법령, 서비스 내용, 수집 항목의 변경에 따라 바뀔 수 있습니다.</li>
+          <li>바뀔 때에는 시행일과 바뀐 내용을 서비스 안에 시행일 7일 전부터 알립니다.</li>
+          <li>중요한 변경이 있으면 서비스 화면 등으로 별도로 안내합니다.</li>
+        </ol>
+      </section>
+
+      <section class="card" id="addendum">
+        <h2><span class="num">부칙</span> 시행일</h2>
+        <p>이 개인정보처리방침은 <span class="hl">2026년 12월 24일</span>부터 시행합니다.</p>
+      </section>
+    </main>
+
+    <footer class="doc-foot">
+      <div class="foot-links">
+        <a href="terms.html">이용약관</a>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="./">아르카나 라이브 홈</a>
+      </div>
+      <div>아르카나 라이브 (ARCANA LIVE) · 문의 <a class="mail" href="mailto:ddakdagury80@gmail.com">ddakdagury80@gmail.com</a></div>
+      <div>시행일 2026년 12월 24일</div>
+      <a class="foot-back" href="./">← 아르카나 라이브로 돌아가기</a>
+    </footer>
+  </div>
+</body>
+</html>
