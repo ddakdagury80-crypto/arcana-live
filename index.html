@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261224091905" />
+  <meta name="arcana-build" content="20261224095919" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -8129,6 +8129,8 @@
           return;
         }
         try {
+          // 공개 상담사 목록은 방 목록과 함께(병렬로) 받아 로그인 화면 갤러리를 더 빨리 그린다.
+          const counselorsPromise = this.loadAuthCounselors().catch(() => []);
           const { data, error } = await supabaseClient
             .from('rooms')
             .select('*')
@@ -8149,7 +8151,7 @@
           this._serverRoomIds = new Set(cloudRooms.map(r => r.id));
           this.save();
           this.setDbStatus('[' + hostName + '] ✅ 공용DB 방 ' + cloudRooms.length + '개');
-          await this.loadAuthCounselors();
+          await counselorsPromise;
           this.renderLobby();
           this.renderAuthShowcase(cloudRooms, rows);
 
@@ -8285,31 +8287,35 @@
       //  · 로그인 화면에는 이 공개 정보만 쓴다. (profiles 원본·이메일·계좌·정산 금액은 읽지 않는다)
       async loadAuthCounselors() {
         if (!supabaseClient) return [];
-        const rows = [];
         const roles = ['counselor', 'admin'];
-        for (let r = 0; r < roles.length; r++) {
+        // counselor·admin 두 역할을 순서대로 기다리지 않고 동시에 받아 온다.
+        const lists = await Promise.all(roles.map(async (role) => {
           try {
             const { data, error } = await supabaseClient
               .from('profiles_public')
               .select('id,nickname,role,specialty,created_at')
-              .eq('role', roles[r]);
-            if (error) continue;
-            if (Array.isArray(data)) {
-              for (let i = 0; i < data.length; i++) {
-                const row = data[i];
-                if (!row) continue;
-                const role = String(row.role || '').toLowerCase();
-                if (role !== 'counselor' && role !== 'admin') continue;
-                rows.push({
-                  id: row.id || '',
-                  nickname: row.nickname || '',
-                  role: role,
-                  specialty: row.specialty || '',
-                  created_at: row.created_at || ''
-                });
-              }
-            }
-          } catch (err) {}
+              .eq('role', role);
+            return (!error && Array.isArray(data)) ? data : [];
+          } catch (err) {
+            return [];
+          }
+        }));
+        const rows = [];
+        for (let r = 0; r < lists.length; r++) {
+          const data = lists[r];
+          for (let i = 0; i < data.length; i++) {
+            const row = data[i];
+            if (!row) continue;
+            const role = String(row.role || '').toLowerCase();
+            if (role !== 'counselor' && role !== 'admin') continue;
+            rows.push({
+              id: row.id || '',
+              nickname: row.nickname || '',
+              role: role,
+              specialty: row.specialty || '',
+              created_at: row.created_at || ''
+            });
+          }
         }
         this._authCounselors = rows;
         return rows;
@@ -13280,11 +13286,15 @@
           this.toast('✨ 아르카나 라이브가 홈 화면에 추가되었습니다.');
         });
 
+        // 첫 화면(로그인 갤러리)에 필요 없는 조회(입금 계좌 안내·익명 세션)는 방·상담사 조회와
+        // 동시에 뒤에서 진행해, 갤러리 렌더를 기다리게 하지 않는다.
+        const depositPromise = this.loadDepositAccountFromCloud();
+        const sessionPromise = ensureArcanaSession();
         await this.refreshRoomsFromCloud(false);
-        await this.loadDepositAccountFromCloud();
+        await depositPromise;
 
         // 이 기기의 로그인 세션을 먼저 확보한다. (처음 방문이면 익명 세션이 자동으로 생긴다)
-        await ensureArcanaSession();
+        await sessionPromise;
 
         await this.loadUsersFromCloud();
 
@@ -13386,18 +13396,47 @@
         if (sessionStorage.getItem(key) === current) return;
         sessionStorage.setItem(key, current);
       } catch (err) {}
-      fetch('./index.html?cb=' + Date.now(), { cache: 'no-store' })
-        .then((r) => (r.ok ? r.text() : ''))
-        .then((text) => {
-          const marker = 'name="arcana-build" content="';
-          const at = text ? text.indexOf(marker) : -1;
-          const nextBuild = at < 0 ? '' : text.slice(at + marker.length, text.indexOf('"', at + marker.length));
-          if (!nextBuild || nextBuild === current) return;
-          const url = new URL(window.location.href);
-          url.searchParams.set('v', nextBuild);
-          window.location.replace(url.toString());
-        })
-        .catch(() => {});
+      const reloadIfNewer = (nextBuild) => {
+        if (!nextBuild || nextBuild === current) return;
+        const url = new URL(window.location.href);
+        url.searchParams.set('v', nextBuild);
+        window.location.replace(url.toString());
+      };
+      // 예전 방식(889KB HTML 전체를 다시 받아 빌드 표시를 찾는다) — build.txt 확인이 실패할 때만 쓴다.
+      const checkByHtml = () => {
+        fetch('./index.html?cb=' + Date.now(), { cache: 'no-store' })
+          .then((r) => (r.ok ? r.text() : ''))
+          .then((text) => {
+            const marker = 'name="arcana-build" content="';
+            const at = text ? text.indexOf(marker) : -1;
+            const nextBuild = at < 0 ? '' : text.slice(at + marker.length, text.indexOf('"', at + marker.length));
+            reloadIfNewer(nextBuild);
+          })
+          .catch(() => {});
+      };
+      // 첫 화면 렌더를 막지 않도록 유휴 시점에 확인한다.
+      const scheduleIdle = (fn) => {
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(fn, { timeout: 2500 });
+        } else {
+          window.setTimeout(fn, 1500);
+        }
+      };
+      scheduleIdle(() => {
+        // 평소에는 빌드 번호만 적힌 작은 파일(build.txt, 수십 바이트)만 받아 확인한다.
+        fetch('./build.txt?cb=' + Date.now(), { cache: 'no-store' })
+          .then((r) => (r.ok ? r.text() : ''))
+          .then((text) => {
+            const nextBuild = String(text || '').trim();
+            if (/^\d{14}$/.test(nextBuild)) {
+              reloadIfNewer(nextBuild);
+              return;
+            }
+            // build.txt 가 없거나(404) 형식이 다르면 기존 방식으로 안전하게 확인한다.
+            checkByHtml();
+          })
+          .catch(checkByHtml);
+      });
     })();
   </script>
 </body>

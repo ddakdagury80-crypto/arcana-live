@@ -18,5 +18,7 @@ for i in range(min(15, len(lines))):
 if not done:
     raise SystemExit('arcana-build meta not found')
 open(p, 'w', encoding='utf-8').write('\n'.join(lines))
+# 앱의 자동 업데이트 확인(checkForUpdate)이 889KB HTML 대신 읽는 작은 빌드 번호 파일
+open('build.txt', 'w', encoding='utf-8').write(token + '\n')
 print('build token ->', token)
 EOF
