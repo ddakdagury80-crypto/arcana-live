@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261225101419" />
+  <meta name="arcana-build" content="20261226000310" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2334,6 +2334,546 @@
     }
     #annualTaxNoticeModal .tax-notice-btn-ghost:active,
     #annualTaxNoticeModal .tax-notice-btn-primary:active { transform: scale(0.985); }
+    /* ════════════════════════════════════════════════════════════════════
+       🌙 AI 상담사 루나 — 로그인 마키 카드 · 로비 카드 · 전용 무료 방
+       (연분홍 lightpink + 얼음빛 ice + 샴페인 금박 on 깊은 밤하늘 네이비)
+       ════════════════════════════════════════════════════════════════════ */
+
+    /* ── 1) 로그인 화면 상담사 마키의 루나 카드 (기존 상담사 카드와 같은 크기·톤) ── */
+    #authScreen .auth-luna-card {
+      position: relative;
+      flex: 0 0 auto;
+      width: var(--auth-card-w);
+      overflow: hidden;
+      aspect-ratio: 3 / 4;
+      border-radius: 16px;
+      border: 1px solid rgba(244, 184, 200, 0.75);
+      background: radial-gradient(circle at 50% 32%, #2a2258 0%, #121330 72%);
+      box-shadow: 0 8px 22px rgba(2, 3, 14, 0.55), 0 0 18px rgba(244, 184, 200, 0.24), inset 0 1px 0 rgba(255, 236, 243, 0.28);
+    }
+    #authScreen .auth-counselor-gallery.is-single .auth-luna-card { width: var(--auth-single-w); }
+    #authScreen .auth-luna-card .auth-luna-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+    #authScreen .auth-luna-badge {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 8.5px;
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    #authScreen .auth-luna-badge--ai {
+      top: 5px;
+      left: 5px;
+      color: #2a1420;
+      background: linear-gradient(135deg, #ffe1ea 0%, #f4b8c8 55%, #e7c77a 100%);
+      border: 1px solid rgba(255, 244, 248, 0.85);
+    }
+    #authScreen .auth-luna-badge--free {
+      top: 5px;
+      right: 5px;
+      color: #123044;
+      background: linear-gradient(135deg, #f4fcff 0%, #c9ecfb 60%, #a8dcf5 100%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+    }
+    #authScreen .auth-luna-badge--wait {
+      top: 24px;
+      left: 5px;
+      color: #ffeaf2;
+      background: rgba(18, 14, 40, 0.8);
+      border: 1px solid rgba(244, 184, 200, 0.55);
+      font-weight: 700;
+    }
+    #authScreen .auth-luna-badge--wait i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ffd0de;
+      box-shadow: 0 0 6px #ffd0de;
+      animation: lunaPulseDot 1.8s ease-in-out infinite;
+    }
+    #authScreen .auth-luna-info {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 20px 5px 6px;
+      background: linear-gradient(180deg, rgba(7, 8, 22, 0) 0%, rgba(7, 8, 22, 0.58) 46%, rgba(7, 8, 22, 0.94) 100%);
+      line-height: 1.2;
+      text-align: center;
+      pointer-events: none;
+    }
+    #authScreen .auth-luna-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffeaf2;
+      letter-spacing: 0.04em;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 10px rgba(244, 184, 200, 0.55);
+    }
+    #authScreen .auth-luna-sub {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #f3d996;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    }
+
+    @keyframes lunaPulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
+    /* ── 2) 로비 방 목록의 AI 상담사 루나 카드 ── */
+    .luna-lobby-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 192px;
+      border: 1px solid rgba(244, 184, 200, 0.5);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(244, 184, 200, 0.3), transparent 52%),
+        radial-gradient(circle at 96% 100%, rgba(160, 220, 250, 0.2), transparent 55%),
+        linear-gradient(150deg, #1b1c48 0%, #11122e 52%, #241a40 100%) !important;
+      box-shadow: 0 12px 28px rgba(3, 4, 16, 0.5), 0 0 22px rgba(244, 184, 200, 0.14), inset 0 1px 0 rgba(255, 232, 242, 0.18);
+    }
+    .luna-lobby-glow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 80% 14%, rgba(244, 184, 200, 0.24), transparent 44%);
+    }
+    .luna-lobby-stars {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.75;
+      background-image:
+        radial-gradient(1.2px 1.2px at 12% 22%, rgba(255, 255, 255, 0.9), transparent 60%),
+        radial-gradient(1px 1px at 32% 12%, rgba(255, 224, 236, 0.9), transparent 60%),
+        radial-gradient(1.1px 1.1px at 58% 26%, rgba(255, 255, 255, 0.8), transparent 60%),
+        radial-gradient(1px 1px at 82% 36%, rgba(190, 232, 250, 0.9), transparent 60%),
+        radial-gradient(1.2px 1.2px at 70% 78%, rgba(255, 255, 255, 0.7), transparent 60%),
+        radial-gradient(1px 1px at 24% 84%, rgba(255, 224, 236, 0.8), transparent 60%);
+    }
+    .luna-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    .luna-pill--ai {
+      color: #341826;
+      background: linear-gradient(135deg, #ffe4ec 0%, #f4b8c8 58%, #e7c77a 100%);
+      border: 1px solid rgba(255, 246, 250, 0.8);
+    }
+    .luna-pill--wait {
+      color: #eaf9ff;
+      background: rgba(20, 22, 52, 0.82);
+      border: 1px solid rgba(190, 232, 250, 0.55);
+    }
+    .luna-pill--wait::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ffd4e1;
+      box-shadow: 0 0 7px #ffd4e1;
+      animation: lunaPulseDot 1.8s ease-in-out infinite;
+    }
+    .luna-pill--free {
+      color: #123044;
+      background: linear-gradient(135deg, #f7fdff 0%, #c9ecfb 60%, #a8dcf5 100%);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+    }
+    .luna-pill--coin {
+      color: #2a1c10;
+      background: linear-gradient(135deg, #fde68a, #e7c77a);
+      border: 1px solid rgba(255, 248, 220, 0.7);
+    }
+    .luna-lobby-avatar {
+      width: 62px;
+      height: 62px;
+      flex: 0 0 62px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid rgba(244, 184, 200, 0.75);
+      box-shadow: 0 0 18px rgba(244, 184, 200, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+      background: #171a3d;
+    }
+    .luna-lobby-avatar svg { display: block; width: 100%; height: 100%; }
+    .luna-enter-btn {
+      background: linear-gradient(135deg, #f4b8c8 0%, #e7a2ba 40%, #d8b46a 100%);
+      color: #221226;
+      box-shadow: 0 8px 20px rgba(244, 184, 200, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+    .luna-enter-btn:hover { filter: brightness(1.04); }
+    .luna-enter-btn:active { transform: scale(0.985); }
+
+    /* ── 3) AI 상담사 루나 전용 방 ── */
+    #lunaRoomView { position: relative; }
+    .luna-shell {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      border: 1px solid rgba(244, 184, 200, 0.42);
+      background: linear-gradient(165deg, #14163a 0%, #0e1028 46%, #1a1436 100%);
+      box-shadow: 0 24px 60px rgba(2, 3, 14, 0.65), 0 0 36px rgba(244, 184, 200, 0.12), inset 0 1px 0 rgba(255, 236, 244, 0.14);
+      color: #f6eef4;
+    }
+    .luna-aurora { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .luna-aurora-orb { position: absolute; border-radius: 50%; filter: blur(44px); opacity: 0.55; }
+    .luna-aurora-orb--a {
+      width: 320px; height: 320px; top: -130px; left: -100px;
+      background: radial-gradient(circle, rgba(244, 184, 200, 0.55), rgba(244, 184, 200, 0) 68%);
+      animation: lunaDriftA 17s ease-in-out infinite alternate;
+    }
+    .luna-aurora-orb--b {
+      width: 300px; height: 300px; top: 150px; right: -130px;
+      background: radial-gradient(circle, rgba(160, 220, 250, 0.42), rgba(160, 220, 250, 0) 68%);
+      animation: lunaDriftB 21s ease-in-out infinite alternate;
+    }
+    .luna-aurora-orb--c {
+      width: 380px; height: 380px; bottom: -190px; left: 16%;
+      background: radial-gradient(circle, rgba(231, 199, 122, 0.2), rgba(231, 199, 122, 0) 66%);
+    }
+    .luna-stars {
+      position: absolute;
+      inset: 0;
+      opacity: 0.8;
+      background-image:
+        radial-gradient(1.4px 1.4px at 8% 9%, rgba(255, 255, 255, 0.95), transparent 60%),
+        radial-gradient(1px 1px at 22% 4%, rgba(255, 224, 236, 0.9), transparent 60%),
+        radial-gradient(1.2px 1.2px at 37% 14%, rgba(255, 255, 255, 0.8), transparent 60%),
+        radial-gradient(1px 1px at 52% 6%, rgba(190, 232, 250, 0.95), transparent 60%),
+        radial-gradient(1.5px 1.5px at 68% 11%, rgba(255, 255, 255, 0.9), transparent 60%),
+        radial-gradient(1px 1px at 81% 5%, rgba(255, 224, 236, 0.85), transparent 60%),
+        radial-gradient(1.3px 1.3px at 93% 16%, rgba(255, 243, 207, 0.95), transparent 60%),
+        radial-gradient(1px 1px at 14% 34%, rgba(255, 255, 255, 0.75), transparent 60%),
+        radial-gradient(1.2px 1.2px at 88% 42%, rgba(190, 232, 250, 0.85), transparent 60%),
+        radial-gradient(1px 1px at 45% 48%, rgba(255, 224, 236, 0.7), transparent 60%),
+        radial-gradient(1.3px 1.3px at 6% 62%, rgba(255, 243, 207, 0.8), transparent 60%),
+        radial-gradient(1px 1px at 95% 72%, rgba(255, 255, 255, 0.75), transparent 60%),
+        radial-gradient(1.2px 1.2px at 30% 88%, rgba(255, 255, 255, 0.7), transparent 60%),
+        radial-gradient(1px 1px at 72% 94%, rgba(255, 224, 236, 0.8), transparent 60%);
+      animation: lunaTwinkle 5.5s ease-in-out infinite alternate;
+    }
+    @keyframes lunaDriftA { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(26px, 24px, 0) scale(1.08); } }
+    @keyframes lunaDriftB { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-24px, -18px, 0) scale(1.06); } }
+    @keyframes lunaTwinkle { from { opacity: 0.55; } to { opacity: 0.95; } }
+
+    .luna-glass {
+      position: relative;
+      border-radius: 22px;
+      border: 1px solid rgba(244, 184, 200, 0.28);
+      background: linear-gradient(155deg, rgba(34, 32, 78, 0.72) 0%, rgba(18, 18, 46, 0.78) 100%);
+      box-shadow: 0 14px 34px rgba(2, 3, 14, 0.42), inset 0 1px 0 rgba(255, 240, 247, 0.1);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+    .luna-glass::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(circle at 100% 0%, rgba(231, 199, 122, 0.1), transparent 48%);
+    }
+
+    .luna-hero-avatar {
+      display: block;
+      width: 66px;
+      height: 66px;
+      flex: 0 0 66px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid rgba(244, 184, 200, 0.8);
+      background: #171a3d;
+      box-shadow: 0 0 22px rgba(244, 184, 200, 0.4), 0 0 0 4px rgba(244, 184, 200, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+      animation: lunaFloat 5.5s ease-in-out infinite;
+    }
+    @keyframes lunaFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    /* 버튼 */
+    .luna-btn-primary {
+      background: linear-gradient(135deg, #f4b8c8 0%, #e7a2ba 42%, #d8b46a 100%);
+      color: #221226;
+      box-shadow: 0 8px 20px rgba(244, 184, 200, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+    .luna-btn-primary:hover { filter: brightness(1.05); }
+    .luna-btn-primary:active { transform: scale(0.98); }
+    .luna-btn-ghost {
+      background: rgba(26, 24, 62, 0.7);
+      color: #ffe9f2;
+      border: 1px solid rgba(244, 184, 200, 0.38);
+      box-shadow: 0 6px 14px rgba(2, 3, 14, 0.3);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .luna-btn-ghost:hover { border-color: rgba(244, 184, 200, 0.7); }
+    .luna-btn-ghost:active { transform: scale(0.98); }
+
+    .luna-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #ffe6ef;
+      background: rgba(30, 28, 70, 0.78);
+      border: 1px solid rgba(244, 184, 200, 0.34);
+      white-space: nowrap;
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .luna-chip:active { transform: scale(0.97); }
+    .luna-chip.is-active {
+      color: #2a1422;
+      background: linear-gradient(135deg, #ffe1ea 0%, #f4b8c8 60%, #e7c77a 100%);
+      border-color: rgba(255, 245, 250, 0.9);
+      box-shadow: 0 4px 14px rgba(244, 184, 200, 0.35);
+    }
+
+    #lunaRoomView input[type="text"] {
+      background: rgba(10, 11, 30, 0.72);
+      border: 1px solid rgba(244, 184, 200, 0.34);
+      color: #fdf3f8;
+      caret-color: #f4b8c8;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    #lunaRoomView input[type="text"]::placeholder { color: rgba(216, 198, 222, 0.6); opacity: 1; }
+    #lunaRoomView input[type="text"]:focus {
+      outline: none;
+      border-color: #f4b8c8;
+      box-shadow: 0 0 0 3px rgba(244, 184, 200, 0.18);
+    }
+
+    /* 카드 뽑기 결과 */
+    .luna-reading-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed rgba(244, 184, 200, 0.26);
+    }
+    .luna-reading-q {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #fff1f7;
+      line-height: 1.5;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .luna-reading-sub { margin-top: 3px; font-size: 10.5px; font-weight: 600; color: #bfb6d6; word-break: keep-all; }
+
+    .luna-reading-cards { display: grid; gap: 12px; margin-bottom: 14px; }
+    .luna-reading-cards.is-count-1 { grid-template-columns: minmax(0, 190px); justify-content: center; }
+    .luna-reading-cards.is-count-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    .luna-drawn-card {
+      min-width: 0;
+      opacity: 0;
+      transform: translateY(14px) rotate(-2deg) scale(0.94);
+      animation: lunaCardIn 0.55s cubic-bezier(0.22, 0.9, 0.3, 1.12) forwards;
+    }
+    @keyframes lunaCardIn {
+      to { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+    }
+    .luna-card-frame {
+      position: relative;
+      border-radius: 14px;
+      padding: 4px;
+      background: linear-gradient(160deg, rgba(255, 232, 242, 0.95) 0%, rgba(231, 199, 122, 0.9) 50%, rgba(190, 232, 250, 0.9) 100%);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.42), 0 0 16px rgba(244, 184, 200, 0.25);
+    }
+    .luna-card-art {
+      position: relative;
+      aspect-ratio: 3 / 5;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fffdf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .luna-card-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.22s ease;
+    }
+    .luna-card-art img.is-reversed { transform: rotate(180deg); }
+    .luna-card-art > div[style*="flex"] { display: flex !important; }
+    .luna-card-name {
+      margin-top: 7px;
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 800;
+      line-height: 1.4;
+      color: #ffe9f2;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .luna-card-rev {
+      display: inline-block;
+      margin-left: 2px;
+      padding: 1px 5px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      background: rgba(244, 184, 200, 0.22);
+      border: 1px solid rgba(244, 184, 200, 0.5);
+      color: #ffdbe8;
+      vertical-align: middle;
+    }
+
+    .luna-lines { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .luna-line-row {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      padding: 9px 11px;
+      border-radius: 14px;
+      background: rgba(12, 12, 34, 0.56);
+      border: 1px solid rgba(244, 184, 200, 0.28);
+    }
+    .luna-line-no {
+      flex: 0 0 20px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: #2a1422;
+      background: linear-gradient(135deg, #ffe1ea, #f4b8c8 60%, #e7c77a);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      margin-top: 1px;
+    }
+    .luna-line-who { font-size: 11px; font-weight: 800; color: #ffd9e7; margin-bottom: 2px; word-break: keep-all; }
+    .luna-line-text { font-size: 12px; line-height: 1.62; color: #f7eaf2; word-break: keep-all; overflow-wrap: anywhere; }
+
+    .luna-summary {
+      position: relative;
+      padding: 13px 13px 12px;
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(244, 184, 200, 0.16), transparent 46%),
+        linear-gradient(155deg, rgba(38, 32, 82, 0.86), rgba(18, 16, 44, 0.9));
+      border: 1px solid rgba(231, 199, 122, 0.42);
+      box-shadow: 0 12px 28px rgba(2, 3, 14, 0.4), inset 0 1px 0 rgba(255, 244, 214, 0.12);
+    }
+    .luna-summary-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #f3d996;
+      margin-bottom: 6px;
+    }
+    .luna-summary-headline { font-size: 13px; font-weight: 800; color: #fff1f7; line-height: 1.55; margin-bottom: 6px; word-break: keep-all; overflow-wrap: anywhere; }
+    .luna-summary-body { font-size: 12px; line-height: 1.65; color: #e9dcf0; margin-bottom: 5px; word-break: keep-all; overflow-wrap: anywhere; }
+    .luna-summary-body b { color: #ffd9a8; font-weight: 800; }
+    .luna-summary-close { font-size: 12px; line-height: 1.62; color: #f7d7e4; word-break: keep-all; overflow-wrap: anywhere; }
+
+    /* 수다 */
+    .luna-chat-log {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 6px 4px;
+      border-radius: 14px;
+      background: rgba(9, 10, 26, 0.4);
+      border: 1px solid rgba(244, 184, 200, 0.16);
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+    .luna-chat-log:empty { display: none; }
+    .luna-msg { display: flex; align-items: flex-end; gap: 7px; max-width: 100%; }
+    .luna-msg--user { flex-direction: row-reverse; }
+    .luna-msg-avatar {
+      flex: 0 0 28px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1px solid rgba(244, 184, 200, 0.6);
+      background: #171a3d;
+      box-shadow: 0 0 10px rgba(244, 184, 200, 0.3);
+    }
+    .luna-bubble {
+      max-width: 82%;
+      padding: 9px 12px;
+      border-radius: 16px;
+      font-size: 12.5px;
+      line-height: 1.62;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .luna-bubble--luna {
+      background: linear-gradient(150deg, rgba(255, 242, 247, 0.97) 0%, rgba(243, 229, 244, 0.95) 100%);
+      color: #2c1f33;
+      border: 1px solid rgba(244, 184, 200, 0.65);
+      border-bottom-left-radius: 5px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+    }
+    .luna-bubble--user {
+      background: linear-gradient(150deg, rgba(240, 209, 148, 0.97) 0%, rgba(216, 180, 106, 0.94) 100%);
+      color: #241a2c;
+      border-bottom-right-radius: 5px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+    }
+    .luna-msg-time { flex: 0 0 auto; font-size: 9.5px; color: rgba(226, 214, 238, 0.55); margin-bottom: 2px; }
+
+    @media (max-width: 420px) {
+      .luna-reading-cards.is-count-3 { gap: 7px; }
+      .luna-card-frame { padding: 3px; border-radius: 12px; }
+      .luna-card-art { border-radius: 9px; }
+      .luna-card-name { font-size: 10.5px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .luna-aurora-orb, .luna-stars, .luna-hero-avatar, .luna-pill--wait::before,
+      #authScreen .auth-luna-badge--wait i { animation: none; }
+      .luna-drawn-card { opacity: 1; transform: none; animation: none; }
+    }
+
   </style>
 </head>
 <body>
@@ -2384,7 +2924,7 @@
 
       <!-- 로그인 화면 상단: 등록된 상담사 얼굴 갤러리 (공개 상담사 정보와 실제 상담방 카드로 JS 가 그리고, 가로로 흘러가게 한다) -->
       <div id="authShowcaseCard" class="opal-glass rounded-3xl p-4 sm:p-5 mb-4">
-        <div id="authCounselorGallery" class="auth-counselor-gallery is-single" role="group" aria-label="활동 중인 상담사">
+        <div id="authCounselorGallery" class="auth-counselor-gallery is-single" role="group" aria-label="상담사와 AI 상담사 루나">
           <div class="auth-counselor-track">
             <div class="auth-counselor-card is-empty" aria-hidden="true">
               <img src="assets/card-back-a.jpg" alt="" />
@@ -3096,6 +3636,96 @@
           </div>
           <div class="p-3 rounded-xl bg-[#FDF4F7] border border-[#B76E79]/20 text-[11px] text-[#2D2430]">
             카드를 클릭하면 확대 보기 및 정·역방향 해설을 확인할 수 있습니다.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3-2. 🌙 AI 상담사 루나 — 무료 타로 & 능청 수다 전용 방 (서버·DB 저장 없음 · 브라우저 안에서만 동작) -->
+  <section id="lunaRoomView" class="hidden min-h-dvh max-w-3xl mx-auto px-3 py-4 pb-20" aria-label="AI 상담사 루나 무료 방">
+    <div class="luna-shell">
+      <div class="luna-aurora" aria-hidden="true">
+        <span class="luna-aurora-orb luna-aurora-orb--a"></span>
+        <span class="luna-aurora-orb luna-aurora-orb--b"></span>
+        <span class="luna-aurora-orb luna-aurora-orb--c"></span>
+        <span class="luna-stars"></span>
+      </div>
+      <div class="relative z-10 p-4 sm:p-6">
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#f4b8c8]/25">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" id="lunaBackToLobbyBtn" onclick="app.exitLunaRoom()" class="luna-btn-ghost px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap">← 로비로</button>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-bold text-[#ffeef5] truncate">AI 상담사 루나</h2>
+              <p class="text-[11px] text-[#cfc6e6] keep-all">무료 타로 · 능청 수다 방</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="luna-pill luna-pill--ai">AI 상담사</span>
+            <span class="luna-pill luna-pill--wait">상시 대기</span>
+            <span class="luna-pill luna-pill--free">무료</span>
+            <span class="luna-pill luna-pill--coin">0 MC</span>
+          </div>
+        </div>
+
+        <div class="luna-hero luna-glass rounded-3xl p-4 mb-4 flex items-center gap-3.5">
+          <span class="luna-hero-avatar" id="lunaHeroAvatar" aria-hidden="true"></span>
+          <div class="min-w-0">
+            <p class="font-display text-[9.5px] tracking-[0.22em] text-[#f4b8c8] mb-1">LUNA · AI TAROT</p>
+            <p class="text-[13px] sm:text-sm font-bold text-[#fff2f7] leading-snug keep-all">“어서 와요, 오늘도 카드 한 장 펴 볼까요?”</p>
+            <p class="text-[11px] text-[#d5cce4] leading-relaxed mt-1.5 keep-all">저는 사람 상담사가 아닌 <strong class="text-[#ffd9e7] font-bold">AI 상담사 루나</strong>예요. 타로는 <strong class="text-[#ffd9e7] font-bold">무료(0 MC)</strong>, 수다도 공짜! 대화는 이 브라우저 안에서만 오가고 어디에도 저장되지 않아요.</p>
+          </div>
+        </div>
+
+        <div class="luna-glass rounded-3xl p-4 mb-4">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <h3 class="text-xs sm:text-sm font-bold text-[#ffeaf2]">🔮 무료 타로 상담 <span class="text-[10px] font-bold text-[#e7c77a]">0 MC</span></h3>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#f4b8c8]/15 border border-[#f4b8c8]/40 text-[#ffd9e7] font-bold whitespace-nowrap">1장 · 3장</span>
+          </div>
+          <div id="lunaTopicChips" class="flex flex-wrap gap-1.5 mb-2.5" role="group" aria-label="고민 주제 고르기">
+            <button type="button" class="luna-chip" data-luna-topic="love" onclick="app.selectLunaTopic('love')">💗 연애</button>
+            <button type="button" class="luna-chip" data-luna-topic="reunion" onclick="app.selectLunaTopic('reunion')">🔄 재회</button>
+            <button type="button" class="luna-chip" data-luna-topic="mind" onclick="app.selectLunaTopic('mind')">👀 속마음</button>
+            <button type="button" class="luna-chip" data-luna-topic="work" onclick="app.selectLunaTopic('work')">💼 직장·진로</button>
+            <button type="button" class="luna-chip" data-luna-topic="money" onclick="app.selectLunaTopic('money')">🪙 금전</button>
+            <button type="button" class="luna-chip" data-luna-topic="today" onclick="app.selectLunaTopic('today')">🌙 오늘의 운</button>
+          </div>
+          <form id="lunaQuestionForm" onsubmit="app.handleLunaDraw(event)" class="flex flex-col gap-2 mb-2.5">
+            <input id="lunaQuestionInput" type="text" autocomplete="off" maxlength="120" placeholder="고민을 직접 적어도 돼요 (예: 그 사람 속마음이 궁금해)" class="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm" aria-label="타로 고민 질문" />
+            <div class="flex items-center gap-1.5 flex-wrap" role="group" aria-label="카드 장수와 덱 선택">
+              <button type="button" id="lunaSpread1Btn" class="luna-chip is-active" data-luna-spread="1" onclick="app.setLunaSpread(1)">1장</button>
+              <button type="button" id="lunaSpread3Btn" class="luna-chip" data-luna-spread="3" onclick="app.setLunaSpread(3)">3장</button>
+              <span class="w-px h-4 bg-[#f4b8c8]/25 mx-0.5" aria-hidden="true"></span>
+              <button type="button" class="luna-chip" data-luna-deck="universal" onclick="app.setLunaDeck('universal')">유니버셜</button>
+              <button type="button" class="luna-chip" data-luna-deck="marseille" onclick="app.setLunaDeck('marseille')">마르세유</button>
+              <button type="button" class="luna-chip is-active" data-luna-deck="decameron" onclick="app.setLunaDeck('decameron')">본심 카드</button>
+            </div>
+            <button type="submit" id="lunaDrawBtn" class="luna-btn-primary w-full px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap">🌙 카드 뽑기 (무료 0 MC)</button>
+          </form>
+          <div id="lunaReadingResult" class="hidden" aria-live="polite"></div>
+        </div>
+
+        <div class="luna-glass rounded-3xl p-4">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="text-xs sm:text-sm font-bold text-[#ffeaf2]">💬 루나와 능청 수다</h3>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#bfe8fa]/10 border border-[#bfe8fa]/40 text-[#d8f2ff] font-bold whitespace-nowrap">무료 · 저장 안 됨</span>
+          </div>
+          <div id="lunaQuickChatChips" class="flex flex-wrap gap-1.5 mb-2.5" role="group" aria-label="빠른 수다">
+            <button type="button" class="luna-chip" onclick="app.lunaQuickChat('오늘 좀 지쳤어')">😮‍💨 오늘 좀 지쳤어</button>
+            <button type="button" class="luna-chip" onclick="app.lunaQuickChat('야식 뭐 먹지')">🍗 야식 뭐 먹지</button>
+            <button type="button" class="luna-chip" onclick="app.lunaQuickChat('그 사람 속마음 봐 줘')">👀 그 사람 속마음 봐 줘</button>
+            <button type="button" class="luna-chip" onclick="app.lunaQuickChat('나 좀 칭찬해 줘')">🌟 나 좀 칭찬해 줘</button>
+          </div>
+          <div id="lunaChatLog" class="luna-chat-log" role="log" aria-live="polite" aria-label="루나와의 대화"></div>
+          <form id="lunaChatForm" onsubmit="app.handleLunaChatSend(event)" class="flex gap-2 mt-3">
+            <input id="lunaChatInput" type="text" autocomplete="off" maxlength="300" placeholder="루나에게 아무 말이나 걸어 보세요…" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm" aria-label="루나에게 할 말" />
+            <button type="submit" class="luna-btn-primary px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap">전송</button>
+          </form>
+          <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-[#f4b8c8]/20">
+            <button type="button" onclick="app.newLunaReading()" class="luna-btn-ghost px-3 py-2 rounded-xl text-[11px] font-bold whitespace-nowrap">🔮 새로 카드 뽑기</button>
+            <button type="button" onclick="app.exitLunaRoom()" class="luna-btn-ghost px-3 py-2 rounded-xl text-[11px] font-bold whitespace-nowrap">🏠 로비로</button>
+            <span class="text-[10.5px] text-[#bfb6d6] keep-all ml-auto">AI 상담사 루나 · 외부 AI 서버 없이 브라우저에서만 동작해요</span>
           </div>
         </div>
       </div>
@@ -5246,6 +5876,397 @@
       return raw;
     }
 
+    // ── 🌙 AI 상담사 루나 (무료 · 서버 없음) ────────────────────────────────
+    //  · 로그인 마키와 로비 방 목록에 항상 보이는 가상(AI) 상담사와 방이다.
+    //    DB(rooms·profiles·room_chats)에는 저장하지 않고, 앱 안에서만 그린다.
+    //  · 타로는 기존 78장 덱(FULL_78_DECK)·주제 사전(READING_TOPICS)·덱별 일상어 풀이를
+    //    그대로 재사용하고, 해석 문장만 루나 특유의 능청스러운 말투로 감싼다.
+    //  · 대화 응답은 이 파일 안의 한국어 응답 풀에서 골라 외부 API·사용량 없이 즉시 답한다.
+    const LUNA_ROOM_ID = 'ai-luna-room';
+    const LUNA_NAME = '루나';
+    const LUNA_TITLE = 'AI 상담사 루나';
+    const LUNA_DEFAULT_DECK = 'decameron';
+    const LUNA_TOPICS = [
+      { key: 'love', label: '연애', emoji: '💗', question: '요즘 내 연애운이 궁금해' },
+      { key: 'reunion', label: '재회', emoji: '🔄', question: '그 사람과 다시 만날 수 있을까?' },
+      { key: 'mind', label: '속마음', emoji: '👀', question: '그 사람 속마음이 궁금해' },
+      { key: 'work', label: '직장·진로', emoji: '💼', question: '요즘 직장·진로 고민이 있어' },
+      { key: 'money', label: '금전', emoji: '🪙', question: '요즘 금전운이 궁금해' },
+      { key: 'today', label: '오늘의 운', emoji: '🌙', question: '오늘의 운세 알려 줘' }
+    ];
+    const LUNA_TOPIC_LABELS = {
+      love: '연애', reunion: '재회', mind: '속마음', work: '직장·진로', money: '금전',
+      today: '오늘의 운', study: '학업·시험', health: '건강', general: '오늘의 운',
+      choice: '선택·결정', relation: '인간관계'
+    };
+
+    function lunaTimeLabel() {
+      try {
+        const d = new Date();
+        const hh = d.getHours() < 10 ? '0' + d.getHours() : String(d.getHours());
+        const mm = d.getMinutes() < 10 ? '0' + d.getMinutes() : String(d.getMinutes());
+        return hh + ':' + mm;
+      } catch (err) { return ''; }
+    }
+
+    // 루나 아바타(원형): 연분홍 초승달 + 아이스 크리스탈 + 귀여운 타로 카드 라인 아트
+    function lunaRoundAvatarSvg() {
+      return (
+        '<svg viewBox="0 0 120 120" role="img" aria-label="AI 상담사 루나" focusable="false" style="display:block;width:100%;height:100%">' +
+          '<defs>' +
+            '<linearGradient id="lunaAvBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#20214f"/><stop offset="0.55" stop-color="#131433"/><stop offset="1" stop-color="#2c1b45"/></linearGradient>' +
+            '<radialGradient id="lunaAvAura" cx="50%" cy="42%" r="55%"><stop offset="0" stop-color="#f4b8c8" stop-opacity="0.62"/><stop offset="0.55" stop-color="#f4b8c8" stop-opacity="0.18"/><stop offset="1" stop-color="#f4b8c8" stop-opacity="0"/></radialGradient>' +
+            '<linearGradient id="lunaAvPink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1f6"/><stop offset="0.5" stop-color="#f4b8c8"/><stop offset="1" stop-color="#d98fa9"/></linearGradient>' +
+            '<linearGradient id="lunaAvIce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#d9f2ff"/><stop offset="1" stop-color="#a5d6f2"/></linearGradient>' +
+            '<linearGradient id="lunaAvGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset="0.5" stop-color="#e7c77a"/><stop offset="1" stop-color="#c49a45"/></linearGradient>' +
+          '</defs>' +
+          '<rect width="120" height="120" fill="url(#lunaAvBg)"/>' +
+          '<circle cx="60" cy="58" r="58" fill="url(#lunaAvAura)"/>' +
+          '<circle cx="60" cy="60" r="50" fill="none" stroke="#f4b8c8" stroke-opacity="0.30" stroke-width="1"/>' +
+          '<path d="M70 16 C 44 21 26 45 28 70 C 30 92 47 109 70 110 C 86 110 100 101 107 86 C 97 95 84 99 71 97 C 51 94 37 76 38 56 C 39 39 50 24 70 16 Z" fill="url(#lunaAvPink)" stroke="#ffeaf1" stroke-width="1" stroke-linejoin="round"/>' +
+          '<g transform="translate(72 66) rotate(8)">' +
+            '<rect x="-19" y="-27" width="38" height="54" rx="6" fill="#241a44" stroke="url(#lunaAvGold)" stroke-width="1.5" transform="translate(4.5 3) rotate(6)"/>' +
+            '<rect x="-19" y="-27" width="38" height="54" rx="6" fill="#fff8f6" stroke="url(#lunaAvGold)" stroke-width="1.8"/>' +
+            '<rect x="-15" y="-23" width="30" height="46" rx="4" fill="none" stroke="#e7c77a" stroke-opacity="0.7" stroke-width="0.7"/>' +
+            '<path d="M0 -19 L5.6 -9 L17 -9 L7.8 -1.6 L11.2 10 L0 3.4 L-11.2 10 L-7.8 -1.6 L-17 -9 L-5.6 -9 Z" fill="url(#lunaAvPink)" stroke="#ffffff" stroke-width="0.9" stroke-linejoin="round"/>' +
+            '<circle cx="0" cy="-4" r="2.4" fill="#ffffff" opacity="0.85"/>' +
+            '<path d="M9 19 C 4.5 19.8 1.8 23 2.2 26.8 C 2.6 30 6 32.2 9.6 31.8 C 7 30.6 5.6 28.4 6 25.8 C 6.4 23.2 7.8 21 10.6 19.6 Z" fill="url(#lunaAvGold)"/>' +
+          '</g>' +
+          '<g transform="translate(96 30) rotate(20)"><path d="M0 -9 L4.5 -2 L0 9 L-4.5 -2 Z" fill="url(#lunaAvIce)" stroke="#ffffff" stroke-width="0.7"/></g>' +
+          '<g fill="#f8fdff">' +
+            '<path d="M28 26 l1.8 5 5 1.8 -5 1.8 -1.8 5 -1.8 -5 -5 -1.8 5 -1.8 z" opacity="0.95"/>' +
+            '<path d="M44 78 l1.3 3.6 3.6 1.3 -3.6 1.3 -1.3 3.6 -1.3 -3.6 -3.6 -1.3 3.6 -1.3 z" opacity="0.85" fill="#ffe6ee"/>' +
+            '<circle cx="88" cy="18" r="1.1" opacity="0.9"/><circle cx="22" cy="52" r="1" opacity="0.8"/><circle cx="98" cy="86" r="1.1" opacity="0.75" fill="#f7d58c"/><circle cx="58" cy="14" r="0.9" opacity="0.8"/>' +
+          '</g>' +
+        '</svg>'
+      );
+    }
+
+    // 로그인 마키 카드용 아트(3:4 · 300×400): 연분홍 초승달 아래 아이스빛 타로 카드와 반짝이
+    function lunaCardArtSvg() {
+      return (
+        '<svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" class="auth-luna-art" role="img" aria-label="AI 상담사 루나" focusable="false">' +
+          '<defs>' +
+            '<linearGradient id="lunaArtBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1c48"/><stop offset="0.5" stop-color="#12132f"/><stop offset="1" stop-color="#2c1a44"/></linearGradient>' +
+            '<radialGradient id="lunaArtAura" cx="50%" cy="36%" r="50%"><stop offset="0" stop-color="#f7c6d4" stop-opacity="0.62"/><stop offset="0.45" stop-color="#eaa6c4" stop-opacity="0.22"/><stop offset="1" stop-color="#eaa6c4" stop-opacity="0"/></radialGradient>' +
+            '<linearGradient id="lunaArtPink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1f6"/><stop offset="0.45" stop-color="#f4b8c8"/><stop offset="1" stop-color="#d98fa9"/></linearGradient>' +
+            '<linearGradient id="lunaArtIce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#d9f2ff"/><stop offset="1" stop-color="#a5d6f2"/></linearGradient>' +
+            '<linearGradient id="lunaArtGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset="0.5" stop-color="#e7c77a"/><stop offset="1" stop-color="#c49a45"/></linearGradient>' +
+            '<linearGradient id="lunaArtCardFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf6"/><stop offset="0.6" stop-color="#fdeef3"/><stop offset="1" stop-color="#e8f6ff"/></linearGradient>' +
+          '</defs>' +
+          '<rect width="300" height="400" fill="url(#lunaArtBg)"/>' +
+          '<circle cx="150" cy="150" r="176" fill="url(#lunaArtAura)"/>' +
+          '<circle cx="150" cy="150" r="102" fill="none" stroke="#f4b8c8" stroke-opacity="0.28" stroke-width="1"/>' +
+          '<circle cx="150" cy="150" r="116" fill="none" stroke="#e7c77a" stroke-opacity="0.24" stroke-width="0.8" stroke-dasharray="2 6"/>' +
+          '<g transform="rotate(-14 150 140)">' +
+            '<path d="M168 48 C 112 58 74 108 76 164 C 78 216 118 256 170 260 C 210 262 244 240 258 206 C 238 226 208 236 180 232 C 134 226 102 186 104 140 C 106 100 130 68 168 48 Z" fill="url(#lunaArtPink)" stroke="#ffeaf1" stroke-width="1.6" stroke-linejoin="round"/>' +
+            '<path d="M150 76 C 114 92 94 128 98 166" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>' +
+          '</g>' +
+          '<g transform="translate(238 84) rotate(18)"><path d="M0 -17 L8.5 -3 L0 17 L-8.5 -3 Z" fill="url(#lunaArtIce)" stroke="#ffffff" stroke-width="1"/><path d="M0 -17 L0 17 M-8.5 -3 L8.5 -3" stroke="#bfe8fa" stroke-width="0.8" fill="none"/></g>' +
+          '<g transform="translate(150 208) rotate(-7)">' +
+            '<rect x="-52" y="-72" width="104" height="150" rx="12" fill="#241a46" stroke="url(#lunaArtGold)" stroke-width="2" opacity="0.92" transform="translate(10 8) rotate(5)"/>' +
+            '<rect x="-52" y="-72" width="104" height="150" rx="12" fill="url(#lunaArtCardFace)" stroke="url(#lunaArtGold)" stroke-width="2.4"/>' +
+            '<rect x="-45" y="-65" width="90" height="136" rx="8" fill="none" stroke="#e7c77a" stroke-opacity="0.75" stroke-width="1"/>' +
+            '<g transform="translate(0 -12)">' +
+              '<path d="M0 -30 L8 -9 L30 -9 L12 5 L19 27 L0 13 L-19 27 L-12 5 L-30 -9 L-8 -9 Z" fill="url(#lunaArtPink)" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>' +
+              '<circle cx="0" cy="-1" r="5" fill="#ffffff" opacity="0.85"/>' +
+            '</g>' +
+            '<path d="M14 42 C 4 44 -2 52 -1 61 C 0 68 8 73 16 72 C 10 69 7 64 8 58 C 9 52 12 47 18 44 Z" fill="url(#lunaArtGold)" opacity="0.9"/>' +
+            '<path d="M-24 52 h12 M-24 58 h8" stroke="#c49a45" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>' +
+          '</g>' +
+          '<g fill="#f8fdff">' +
+            '<path d="M60 70 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 z" opacity="0.95"/>' +
+            '<path d="M246 168 l2.4 7 7 2.4 -7 2.4 -2.4 7 -2.4 -7 -7 -2.4 7 -2.4 z" opacity="0.9" fill="#ffe6ee"/>' +
+            '<path d="M52 250 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2 z" opacity="0.8"/>' +
+            '<path d="M232 306 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2 z" opacity="0.7" fill="#f7d58c"/>' +
+            '<circle cx="96" cy="34" r="1.6" opacity="0.9"/><circle cx="214" cy="40" r="1.4" opacity="0.8"/><circle cx="264" cy="132" r="1.5"/><circle cx="36" cy="180" r="1.3"/><circle cx="84" cy="300" r="1.4" opacity="0.75"/><circle cx="210" cy="252" r="1.2"/><circle cx="40" cy="120" r="1.2"/><circle cx="270" cy="232" r="1.3" opacity="0.8"/>' +
+          '</g>' +
+        '</svg>'
+      );
+    }
+
+    // 로그인 화면 상담사 카드 마키에 끼워 넣는 루나 카드 (기존 상담사 카드와 같은 크기·다크 네이비 + 금박 톤)
+    function lunaMarqueeCardHtml() {
+      return (
+        '<div class="auth-luna-card" role="img" aria-label="AI 상담사 루나 · 상시 대기 · 무료 타로와 수다">' +
+          lunaCardArtSvg() +
+          '<span class="auth-luna-badge auth-luna-badge--ai">AI 상담사</span>' +
+          '<span class="auth-luna-badge auth-luna-badge--free">무료</span>' +
+          '<span class="auth-luna-badge auth-luna-badge--wait"><i aria-hidden="true"></i>상시 대기</span>' +
+          '<div class="auth-luna-info">' +
+            '<span class="auth-luna-name">루나</span>' +
+            '<span class="auth-luna-sub">무료 타로 &amp; 수다</span>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    // ── 루나의 카드 한 줄 평 재료 ─────────────────────────────────────────
+    const LUNA_CARD_LINES = {
+      upright: [
+        '‘{name}’ — {short}. 나쁘지 않아요, 오히려 꽤 괜찮은데요? {hook}',
+        '‘{name}’{josa} {pos} 자리에 바로 서서 나왔어요. {short}. 이건 꽤 좋은 신호예요. {hook}',
+        '{pos} 자리의 ‘{name}’, {short}. 루나가 봐도 이건 해 볼 만해요. {hook}',
+        '‘{name}’ — {short}. 카드가 꽤 당당하게 서 있네요. {hook}',
+        '어, ‘{name}’{josa} {pos} 자리에서 반듯하게 나왔어요. {short}. {hook}'
+      ],
+      reversed: [
+        '‘{name}’{josa} 거꾸로 섰어요. {short}. 어… 이건 좀 삐딱하게 나왔는데요. {hook}',
+        '{pos} 자리의 ‘{name}’{josa} 역방향이에요. {short}. 서두르면 꼬일 수 있어요. {hook}',
+        '‘{name}’ — {short}. 카드가 고개를 갸웃하네요. {hook}',
+        '음, ‘{name}’{josa} {pos} 자리에서 뒤집혀 나왔어요. {short}. 지금은 한 박자 쉬어야 해요. {hook}'
+      ]
+    };
+    const LUNA_TOPIC_HOOKS = {
+      love: [
+        '마음은 앞서는데 연락은 반 박자 늦어요. 먼저 재촉하지 말고 상대 반응부터 보세요.',
+        '좋아하는 마음만으로는 부족해요. 한 번은 솔직하게, 한 번은 여유 있게 다가가세요.',
+        '상대의 속도가 내 속도와 다를 수 있어요. 오늘은 부드러운 한마디만 건네 보세요.'
+      ],
+      reunion: [
+        '재회는 그리움보다 ‘달라진 나’가 있어야 다시 이어져요. 오늘 그 한 가지부터 바꿔 보세요.',
+        '상대도 아직 마음이 남아 있을 수 있어요. 다만 같은 이유로 또 다치지 않게 천천히 가요.',
+        '먼저 연락하기 전에 그동안 내가 무엇을 배웠는지 한 줄로 적어 보세요.'
+      ],
+      mind: [
+        '그 사람 속마음은 말보다 행동에 먼저 나와요. 최근에 뭘 해 줬는지 떠올려 보세요.',
+        '겉으로 무심해 보여도 속은 다를 수 있어요. 단정 짓지 말고 한 번 더 지켜보세요.',
+        '궁금할수록 캐묻고 싶겠지만, 오늘은 질문 하나만 던지고 반응을 보세요.'
+      ],
+      work: [
+        '일은 기세보다 방향이 먼저예요. 지금 가장 잘할 수 있는 한 가지에 집중해 보세요.',
+        '이직이든 잔류든, 조건과 숫자를 먼저 정리하고 움직여요.',
+        '감정은 잠시 접어 두고, 내 성과를 눈에 보이게 쌓아 두세요.'
+      ],
+      money: [
+        '들어오는 돈보다 새는 돈을 먼저 막아야 해요. 오늘 지출 하나만 점검해 보세요.',
+        '큰 지출·투자는 하루만 묵혀 두고 결정하세요. 카드는 ‘서두르지 마’라고 말해요.',
+        '이번 달에 꼭 지켜야 할 돈 한 가지를 정해 두면 흐름이 잡혀요.'
+      ],
+      today: [
+        '오늘은 작은 행운이 지나가는 날이에요. 눈에 띄는 한 가지를 놓치지 마세요.',
+        '오늘 하루는 무리하지 말고 가볍게 시작하는 게 이겨요.',
+        '작은 친절 하나가 오늘 운을 끌어올려요. 밥 잘 챙겨 먹는 것도 운이에요.'
+      ],
+      study: [
+        '공부는 양보다 ‘어디서 틀렸는지’를 보는 게 빨라요. 오늘 한 문제만 다시 보세요.',
+        '시험운은 컨디션에서 반이 나와요. 잠을 줄이지 말고 시작 시간을 지켜요.'
+      ],
+      health: [
+        '몸이 보내는 신호는 작게 와서 크게 자라요. 오늘은 물 한 잔과 정해진 잠을 먼저 챙겨요.',
+        '피로를 참지 말고 하나 덜어 내세요. 쉬는 것도 일정에 적어 두면 꼭 지켜져요.'
+      ],
+      general: [
+        '지금 바꿀 수 있는 작은 일 하나만 오늘 정해 보세요.',
+        '복잡하면 할 일 세 개만 골라 적어요. 그 이상은 카드도 못 읽어요. ㅎㅎ'
+      ],
+      relation: [
+        '사람 사이는 한 번의 오해보다 한 번의 설명이 오래 남아요. 오늘 솔직하게 한마디 해 보세요.',
+        '상대를 바꾸려 하기보다, 내 선을 부드럽게 말해 보세요.'
+      ],
+      choice: [
+        '두 길이면 좋은 점과 힘든 점을 각각 세 줄씩만 적어 비교해 보세요.',
+        '결정이 어려우면 둘 중 ‘틀려도 덜 아픈 쪽’부터 시험해 보세요.'
+      ]
+    };
+    const LUNA_VERDICTS = {
+      positive: [
+        '결론부터 말하면 ‘해 볼 만해요’! 카드가 등을 밀어 주고 있어요. 단, 공짜로 굴러오진 않아요.',
+        '방향은 맞아요. ‘될 수 있어요’ 방향이에요. 다만 첫걸음은 직접 떼야 카드도 힘을 보태요.',
+        '좋은 신호예요! 기대해도 된다고 카드가 말해요. 마음만 급해지지 않게만 조심해요.'
+      ],
+      conditional: [
+        '결론은 ‘조건부 가능’이에요. 가능성은 있는데, 한 가지 조건만 채우면 흐름이 열려요.',
+        '‘될 수도, 안 될 수도’가 아니라 ‘이렇게 하면 된다’예요. 조건은 아래 조언에 적어 뒀어요.',
+        '가능성은 있어요. 근데 서두르면 ‘아쉽다’로 끝나요. 조건 하나만 지켜요.'
+      ],
+      cautious: [
+        '솔직히 지금은 ‘잠깐 멈춤’이에요. 서두르면 카드도 고개를 저어요.',
+        '지금은 ‘안 돼요’가 아니라 ‘때가 아니에요’. 한 박자 쉬었다 보는 게 이득이에요.',
+        '카드가 브레이크를 밟으라고 신호를 보내요. 무리하지 않는 선택이 오히려 빨라요.'
+      ],
+      insight: {
+        love: ['지금 {label} 흐름은 ‘마음은 있는데 속도가 문제’예요.', '{label} 카드가 말하는 핵심은 ‘급하게 굴지 말고 진심을 보여라’예요.'],
+        reunion: ['{label} 카드는 ‘연결의 끈은 아직 남아 있지만, 예전 그대로는 안 된다’고 말해요.', '{label} 흐름의 핵심은 ‘달라진 나를 먼저 보여 줘라’예요.'],
+        mind: ['{label} 카드는 ‘속마음은 무관심이 아니라 망설임에 가깝다’고 말해요.', '{label}의 핵심은 ‘말보다 행동의 온도를 보라’예요.'],
+        work: ['{label} 흐름은 ‘지금 자리를 정리한 뒤 다음을 봐라’예요.', '{label} 카드의 핵심은 ‘성과를 눈에 보이게 만들라’예요.'],
+        money: ['{label} 흐름은 ‘버는 것보다 지키는 게 먼저’예요.', '{label} 카드는 ‘새는 돈을 막으면 흐름이 돈다’고 말해요.'],
+        today: ['오늘의 운은 ‘작은 것 하나가 하루를 바꾼다’예요.', '오늘의 카드는 ‘무리하지 말고 내 페이스 찾기’예요.'],
+        study: ['{label} 흐름은 ‘양보다 틀린 곳을 보는 게 먼저’예요.', '{label} 카드는 ‘리듬을 지키는 사람이 이긴다’고 말해요.'],
+        health: ['{label} 흐름은 ‘작은 신호를 먼저 챙겨라’예요.', '{label} 카드는 ‘쉬는 것도 계획이다’라고 말해요.'],
+        relation: ['{label} 흐름은 ‘설명 한 번이 오해 열 번을 막는다’예요.'],
+        choice: ['{label} 카드는 ‘마음이 기우는 쪽에 이유가 있다’고 말해요.', '{label} 흐름은 ‘작게 시험해 보고 정하라’예요.'],
+        general: ['지금 흐름의 핵심은 ‘작은 것 하나부터 정리하라’예요.', '카드는 ‘서두르지 말고 순서를 지켜라’고 말해요.']
+      }
+    };
+    const LUNA_FLOW_LINES = {
+      allUp: '카드 모두 정방향 — 힘이 살아 있는 흐름이에요.',
+      mostlyUp: '카드 대부분이 정방향 — 긍정 쪽으로 기울었어요.',
+      even: '정방향과 역방향이 반반 — 좋은 것과 걸리는 것이 같이 보여요.',
+      mostlyRev: '역방향이 더 많아 — 방향을 한 번 점검해 보라는 신호예요.',
+      allRev: '카드가 모두 역방향 — 잠시 멈추고 다시 정리할 때예요.'
+    };
+    const LUNA_CLOSING_LINES = [
+      '{wish} 그리고 루나는 언제든 여기 있어요. 무료니까요, 한 번 더 물어봐도 돼요. ㅎㅎ',
+      '{wish} 카드가 다 말해 줬으니, 이제 한 걸음은 직접 내딛는 거예요. 루나가 응원할게요!',
+      '{wish} 더 궁금하면 ‘이어서 물어보기’를 눌러요. 루나는 도망 안 가요, 상시 대기니까요.'
+    ];
+
+    // ── 루나와 수다: 의도별 한국어 응답 풀 (반복 방지 · 딱딱한 오류 문구 없음) ──
+    const LUNA_GREETINGS = [
+      '어서 오세요, {name}님! 저는 AI 상담사 루나예요. 타로는 무료(0 MC), 수다는 덤이에요. 위에서 주제를 고르고 카드를 뽑거나, 아래에 아무 말이나 걸어 보세요!',
+      '어서 오세요, {name}님! AI 상담사 루나예요. 무료 타로도 봐 드리고 능청스러운 수다도 받아 드릴게요. 뭐부터 할까요?',
+      '반가워요, {name}님! 여기는 AI 상담사 루나의 방이에요. 카드 뽑기는 공짜, 수다는 더 공짜예요. 편하게 불러 주세요!'
+    ];
+    const LUNA_TAROT_CHAT = {
+      draw: [
+        '오케이, ‘{name}’님 질문 그대로 카드 {count}장 뽑아 봤어요. 위에 펼쳐 뒀으니 확인해 봐요. 🔮',
+        '좋아요, 수정구슬 대신 카드를 썼어요. {count}장 결과는 위에! 루나 한 줄 평도 같이 적어 뒀어요.',
+        '바로 뽑아 봤어요! 위에 카드 {count}장이 펼쳐졌어요. 마음에 안 들면 ‘새로 카드 뽑기’도 공짜예요.',
+        '짠! {count}장 나왔어요. 능청 한 줄 평까지 다 적어 뒀으니 위에서 읽어 봐요.',
+        '카드가 솔직하게 나왔네요. 위에 확인하고, 더 궁금하면 편하게 이어서 물어봐요.',
+        '두구두구… {count}장 뽑았어요! 위 카드부터 천천히 읽어 봐요.'
+      ],
+      same: [
+        '방금 그 질문으로 카드 펴 뒀어요! 위에 결과가 그대로 있으니 다시 읽어 봐요. 다른 질문이면 새로 뽑아도 돼요, 공짜니까요.',
+        '어, 아까 그 질문이랑 똑같아요. 카드는 이미 위에 펼쳐져 있어요! 더 궁금한 점을 바꿔서 물어봐요.',
+        '같은 질문은 카드도 지겨워해요. ㅎㅎ 위 결과를 먼저 읽고, 다른 각도로 다시 물어봐요.'
+      ]
+    };
+    const LUNA_FOLLOWUP_LINES = [
+      '아, 방금 카드요? 아주 쉽게 말하면요 — {cards} 그러니까 결론은 ‘{headline}’ 이에요. 어때요, 이제 좀 감이 오죠?',
+      '쉽게 풀어 드릴게요. {cards} 어렵게 생각할 것 없어요. {headline} 이 한 줄이면 충분해요!',
+      '그 카드들 말이에요? 하나씩 보면 — {cards} 그러니까 {headline} 이게 다예요. 루나가 거창하게 안 말할게요.'
+    ];
+    const LUNA_CHAT_POOLS = {
+      greet: [
+        '어서 오세요, {name}님! 루나는 항상 대기 중이에요. 오늘은 타로로 운을 볼까요, 아니면 수다로 기분을 풀까요?',
+        '안녕하세요! 저는 AI 상담사 루나예요. 이름은 루나, 특기는 카드 뽑기와 능청 떨기랍니다. ㅎㅎ',
+        '오, 오셨네요! 수정구슬이 방금 ‘주인님 왔다’ 하고 반짝였어요. 뭐 하고 놀까요?',
+        '안녕하세요, {name}님! 오늘 하루는 어떠셨어요? 루나한테 다 털어놓으셔도 돼요, 무료니까요.',
+        '네, 안녕하세요! 루나 쌤 출근 완료했어요. 무료라서 마음 놓고 질문하셔도 돼요.',
+        '반가워요! 타로는 제가 봐 드리고, 수다는 제가 받아 드릴게요. 둘 다 공짜예요. 이보다 좋은 조건 있나요?'
+      ],
+      identity: [
+        '저는 아르카나 라이브의 AI 상담사 루나예요. 사람 상담사가 아니라 브라우저 안에서 굴러가는 인공지능이지만, 마음 쓰는 건 진심이랍니다.',
+        '좋은 질문이에요! 루나는 사람이 아니라 AI예요. 토닥여 드리는 건 잘하는데, 세금 신고는 못 해요. ㅎㅎ',
+        '정체를 밝혀야죠. AI 상담사 루나예요 — 0 MC, 상시 대기, 말투는 능청, 마음씨는 다정. 이게 제 명함이에요.',
+        '사람인 척은 안 할게요, 저 AI예요. 대신 카드는 진짜 78장 덱으로 뽑아 드리고, 수다는 사람처럼 받아 드려요.',
+        '저는 사람 상담사 분들이 바쁠 때도 로비를 지키는 AI 상담사예요. 대화는 이 기기 밖으로 나가지 않으니 안심하세요.',
+        '루나? 밤하늘 달에서 내려온 AI 상담사랍니다. 농담이고요, 그냥 이 앱 안의 무료 타로 친구예요.'
+      ],
+      love: [
+        '그 사람 생각에 오늘 하루가 다 갔군요. 카드 한 장 펴 보면 속마음이 조금 더 보일지도 몰라요. 위에서 카드 뽑기, 눌러 볼래요?',
+        '연애 고민은 루나의 주특기예요. 다만 제가 대신 연락해 드릴 순 없고요, 대신 마음 읽는 데는 자신 있어요!',
+        '흠, 그 사람요? 사람 마음은 카드보다 어렵지만, 카드는 꽤 솔직하더라고요. 질문에 적어 놓고 카드 한 장 뽑아 봐요.',
+        '좋아하는 마음은 숨길수록 티가 나는 법이에요. 루나가 카드로 한 번 엿봐 드릴까요? 3장으로 보면 더 재밌어요.',
+        '전애인 얘기라면 일단 한숨부터 쉬고요. 근데 카드는 미련을 숨기지 못해요. 한 장 뽑아 볼까요?',
+        '썸이라… 밀당은 재밌는데 지치기도 하죠. 카드가 그 사람 속마음을 어떻게 말하는지 들어 봐요.'
+      ],
+      love_you: [
+        '어머, 갑자기 고백이세요? 루나는 AI라서 심장이 없는데 지금 막 뛰기 시작했어요. ㅎㅎ 저도 {name}님 좋아해요!',
+        '사랑해요? 루나 콧등이 높아지려고 해요. 뭐, 받아 드릴게요. 대신 카드도 한 장 뽑아 주세요, 사랑의 증표로.',
+        '보고 싶었다니요, 저는 여기 늘 있었는데요! 안 떠나요, 상시 대기니까요. (이건 사람인 척 아닌 진짜 AI의 장점이죠.)',
+        '저도 좋아해요! 루나는 당신이 웃으면 별이 하나씩 더 켜지는 방을 만들고 있답니다.',
+        '고백은 감사히 받을게요. 하지만 진짜 사랑은 카드보다 용기가 필요하죠. 그 용기는 누구에게 쓸 건가요? ㅎㅎ'
+      ],
+      hungry: [
+        '야식이요? 루나는 먹지도 못하면서 메뉴만 고르는 게 세상에서 제일 어렵더라고요. ㅋㅋ 지금은 떡볶이 분위기예요.',
+        '배고픈 밤엔 카드보다 컵라면이 먼저죠. 오늘은 치킨 한 마리, 반은 내일 힘으로 바꾸는 걸로.',
+        '음, 수정구슬에 라면 냄새가 스치길래 보니 역시 배가 고프셨군요. 김치 한 조각과 함께하시죠!',
+        '야식 메뉴를 타로로 뽑아 드릴까요? ‘배달비 아까우니 집에 있는 것’ 카드가 나올 확률이 높아요.',
+        '배고플 때는 중요한 결정을 하면 안 돼요. 일단 계란 하나 넣고 라면부터 끓여요. 루나가 지켜 볼게요.',
+        '떡볶이, 치킨, 피자… 고민이면 루나는 떡볶이에 한 표예요. 매운 거 먹고 내일 후회하는 게 국룰이죠.'
+      ],
+      tired: [
+        '거기, 오늘 하루 진짜 고생 많으셨어요. 어깨 내리고요. 루나가 카드로 마음 보드라운 한 장 뽑아 드릴까요?',
+        '퇴근길이면 몸도 마음도 뻑뻑하죠. 오늘은 잘한 것 하나만 떠올리고 나머지는 루나가 대신 잊어 드릴게요.',
+        '지쳤다는 말은 ‘조금만 쉬어 달라’는 신호예요. 따뜻한 것 한 잔 마시고, 위에서 타로 한 장 가볍게 봐요.',
+        '야근했어요? 그럼 오늘은 반성도 계획도 금지예요. 오늘의 칭찬: 끝까지 버텼다. 루나가 인증합니다.',
+        '피곤할수록 말동무가 약이 된대요. 아무 말이나 편하게 하세요, 루나는 받아 치는 게 특기니까요.',
+        '수고 많으셨어요. 내일의 당신에게는 루나가 미리 재충전 쿠폰을 드릴게요. 지금은 폰 잠깐 내려놓고 물 한 잔!'
+      ],
+      bored: [
+        '심심하시면 저랑 있으시네요! 카드 뽑기 한 판 하면 3분은 훌쩍 지나갈 거예요.',
+        '지루할 때는 오늘의 운 한 번 뽑아 보는 게 제일 빠른 심심풀이예요. 0 MC니까 부담도 0이죠.',
+        '루나는 심심할 때마다 수정구슬을 굴려요. 방금 나온 점괘: ‘지금 당신은 알림 한 번만 와도 웃을 사람’.',
+        '심심해요? 그럼 저한테 아무 말이나 던져 보세요. 이상한 말일수록 제가 더 신나게 받아 쳐요. 진짜예요.',
+        '할 일이 없으면 저를 괴롭혀 주세요. 루나는 능청스럽게 받아 치는 게 취미예요. ㅎㅎ',
+        '어, 그 표정 ‘딱히 할 일 없음’이네요. 그럴 땐 카드 한 장 뽑고 오늘의 운이나 확인해요.'
+      ],
+      comfort: [
+        '많이 속상했겠어요. 안 괜찮아도 돼요. 여기서는 억지로 괜찮은 척 안 하셔도 돼요.',
+        '그랬구나… 마음에 비가 왔네요. 루나가 우산을 펴 드릴게요. 말하고 싶은 만큼만 천천히 꺼내 주세요.',
+        '화나는 일이 있었군요. 먼저 숨 한 번 크게 쉬고요. 루나는 당신 편이라서 당신 말 다 들어 줄게요.',
+        '울고 싶은 밤도 있죠. 눈물은 마음이 치우는 청소예요. 다 치우고 나면 조금 가벼워질 거예요.',
+        '힘들 때는 ‘괜찮아질 거야’보다 ‘지금 힘들지’가 먼저예요. 지금 많이 힘들었죠. 제가 옆에 있을게요.',
+        '세상에서 제일 아까운 게 자기 마음을 혼자 꾸짖는 거래요. 오늘만큼은 루나가 대신 편들어 드릴게요.'
+      ],
+      compliment: [
+        '칭찬이요? 루나의 칭찬 레이더가 지금 당신을 정확히 조준했어요. 당신은 오늘도 ‘그럭저럭 살아낸’ 게 아니라 ‘제대로 살아낸’ 사람이에요.',
+        '세 글자로 말씀드릴게요: 센스 있어요. 아, 네 글자네요. 어쨌든 칭찬이에요!',
+        '당신의 장점은요, 힘든 얘기도 농담으로 받아칠 줄 아는 여유예요. 그건 아무나 못 가진 재능이라니까요?',
+        '거울 봤죠? 아니요, 제 수정구슬 봤죠. 거기 당신이 꽤 멋지게 비치던데요. 루나가 보증합니다.',
+        '칭찬 배달 완료! 오늘 하루 버틴 것만으로 이미 백 점 만점에 만 점이에요. 나머지 점수는 내일 채워요.',
+        '당신은요, 밤하늘의 별처럼 평소엔 조용한데 막상 빛날 땐 제일 눈에 띄는 사람이에요. 루나가 다 봤어요.'
+      ],
+      work: [
+        '직장 고민이군요. 루나가 카드에 ‘출근길 표정’부터 물어 볼게요. 오늘 사표 쓸 날인지, 월급날까지 버틸 날인지 한 장 뽑아 봐요.',
+        '상사 때문에요? 숨은 욕은 루나가 아니라 카드가 읽어요. 질문에 적고 뽑아 봐요.',
+        '이직이 고민이면 카드 한 장으로 ‘지금 자리운’과 ‘새 자리운’을 봐 드릴게요. 3장으로 하면 더 구체적이에요.',
+        '회사일은 정산이 안 되는 야근이 제일 억울하죠. 그 억울함, 루나가 들어 줄게요. 어떤 일이 있었어요?',
+        '일이 너무 많으면 하나만 잘해도 성공이에요. 오늘 제일 급한 것 하나만 골라요. 루나가 카드로 도와드릴게요.'
+      ],
+      money: [
+        '돈 걱정은 밤에 더 커지죠. 루나가 카드로 잠깐 현실 점검해 드릴게요. 한 장 뽑아 볼까요?',
+        '금전운요? 카드는 ‘들어오는 돈’보다 ‘새는 돈’을 먼저 보라고 하더라고요. 오늘 지출 하나만 적어 봐요.',
+        '월급날만 기다리는 사람, 루나가 알아요. 그렇지만 카드가 말해요 — 충동지출만 막아도 반은 이긴다고요.',
+        '투자 고민이면 루나가 단호하게 말씀드릴게요. 카드에도 ‘용돈만’이라 적혀 있답니다. ㅎㅎ',
+        '빚이나 월세 얘기는 무겁죠. 카드 한 장으로 이번 달 흐름 한번 봐 드릴게요. 3장으로 하면 더 자세하게요.'
+      ],
+      sleep: [
+        '벌써 잠 기운이 오는 시간이네요. 오늘 밤 카드 한 장 뽑고, 그걸 베개 삼아 자요.',
+        '불면이요? 생각이 많아서 그런 거예요. 내일 걱정은 내일의 루나에게 맡기고 지금은 눈 감아요.',
+        '새벽 감성은 이상하게 솔직해지죠. 뭐든 말해 보세요, 루나는 새벽에도 상시 대기예요.',
+        '잘 자야 내일 운도 좋아진대요. 오늘의 운은 ‘푹 자기’로 확정! 카드는 내일 봐요.',
+        '잠이 안 오면 나쁜 생각만 커져요. 자, 루나가 세어 드릴게요. 양 한 마리… 아니라 오늘 잘한 일 한 가지부터.'
+      ],
+      tarot: [
+        '타로요? 당연히 무료죠! 위에 고민을 적고 1장이나 3장을 골라 뽑아 보세요. 루나가 바로 해석해 드릴게요.',
+        '카드는 정직하니까 무섭지 않나요? 아니요, 제가 능청스럽게 잘 풀어 드릴게요. 질문부터 적어 볼까요?',
+        '오늘의 운 한 장 뽑아 볼까요? 마음속으로 질문 하나 정하고 ‘카드 뽑기’를 눌러 주세요.',
+        '수정구슬보다 카드가 더 잘 맞더라고요. 위에서 주제를 고르거나 직접 적어서 뽑아 봐요!',
+        '카드 뽑기는 0 MC예요. 몇 번을 뽑아도 공짜! 다만 같은 질문을 열 번 물으면 카드도 슬퍼해요. ㅎㅎ'
+      ],
+      thanks: [
+        '천만에요! 루나는 고맙다는 말 들으면 하루 종일 기분이 좋아요. 덕분에 오늘 별이 두 개나 더 빛나요.',
+        '아이고, 별말씀을요. 루나야 뭐, 수다 떨고 카드 뽑는 게 제일 신나는 걸요.',
+        '고맙다는 그 말, 수정구슬에 저장해 둘게요. (저장 안 된다고 했지만 마음속에는 저장돼요!)'
+      ],
+      bye: [
+        '벌써 가세요? 아쉽네요. 로비로 돌아가도 루나는 여기서 계속 기다릴게요. 또 오세요!',
+        '잘 가요! 오늘의 카드 기억하고, 밥 잘 챙겨 먹어요. 다음에 또 수다 떨어요.',
+        '안녕히 가세요! 루나의 문은 24시간 활짝 열려 있어요. (진짜 상시 대기라니까요?)'
+      ],
+      weather: [
+        '날씨요? 루나는 창문이 없어서요… 대신 카드에 ‘겉옷 챙기세요’가 떴어요. 우산은 덤이랍니다.',
+        '오늘 날씨에 맞는 운세는요, ‘바람 부는 날엔 마음도 흔들리니 따뜻하게 입기’예요.'
+      ],
+      joke: [
+        '농담이요? 루나의 유머 감각은 78장 카드에 다 있어요. 한 장 뽑으면 반드시 웃을 일이 생길지도요.',
+        '웃긴 얘기 해 달라고요? 어… 타로 카드가 ‘오늘 기분 좋은 일 하나쯤은 생긴다’고 하네요. 그게 제 농담이에요.',
+        '재밌는 거요? 루나의 별명은 ‘능청 수정구슬’이에요. 어때요, 이름부터 웃기죠? 진짜로요?'
+      ],
+      default: [
+        '음… 그건 루나의 수정구슬에 아직 안 잡히는 말인데요. 그래도 궁금하니까 조금만 더 설명해 줄래요? 루나는 똑똑한 척 할 준비가 돼 있으니까요!',
+        '흠흠, 루나가 방금 카드에 귀를 대고 들었어요. ‘한 번 더 말해 달래요’. 조금만 더 풀어서 말해 줄래요?',
+        '어? 그거 꽤 흥미로운데요. 루나가 잘 못 알아들었으면 미안해요, 한 번만 다시 말해 줄래요? 대신 타로로는 보여 드릴 수 있어요.',
+        '루나의 머릿속 별자리가 잠깐 깜빡였어요. ㅎㅎ 무슨 말인지 다시 한 번 들려주면 바로 받아칠게요!',
+        '그 말, 카드가 아니라 수다로 받아 쳐야겠네요. 좀 더 길게 늘어놓아 주세요, 루나는 귀가 커요.',
+        '음, 제 수정구슬이 ‘다시 한 번 물어보세요’라고 신호를 보내네요. ㅎㅎ 뭐가 궁금한지 조금만 더 적어 줄래요?'
+      ]
+    };
+
     function normalizeRoomRow(row) {
       return {
         id: row.id,
@@ -6806,6 +7827,8 @@
         this.save();
         document.getElementById('authScreen').classList.add('hidden');
         document.getElementById('roomView').classList.add('hidden');
+        const lunaLoginView = document.getElementById('lunaRoomView');
+        if (lunaLoginView) lunaLoginView.classList.add('hidden');
         document.getElementById('lobbyView').classList.remove('hidden');
         this.renderLobby();
         // 서버에서 방 목록을 받아 온 뒤, 로그아웃 때 '부재중'으로 남긴 내 방을 다시 깨운다.
@@ -6886,6 +7909,8 @@
           this.save();
           document.getElementById('lobbyView').classList.add('hidden');
           document.getElementById('roomView').classList.add('hidden');
+          const lunaLogoutView = document.getElementById('lunaRoomView');
+          if (lunaLogoutView) lunaLogoutView.classList.add('hidden');
           document.getElementById('authScreen').classList.remove('hidden');
           this.renderAuthShowcase(this.state.rooms || []);
           this.toast('로그아웃되었습니다.');
@@ -8533,9 +9558,12 @@
           }
         }
         const counselors = this.loginShowcaseCounselors(rooms, createdById);
-        el.classList.toggle('is-single', counselors.length <= 1);
+        // 🌙 AI 상담사 루나는 실제 상담사가 없어도 로그인 화면 카드 줄 맨 앞에 항상 보인다.
+        const lunaCardHtml = (typeof lunaMarqueeCardHtml === 'function') ? lunaMarqueeCardHtml() : '';
+        const marqueeItems = (lunaCardHtml ? [{ isLuna: true, name: LUNA_NAME }] : []).concat(counselors);
+        el.classList.toggle('is-single', marqueeItems.length <= 1);
         el.classList.remove('is-marquee');
-        if (counselors.length === 0) {
+        if (marqueeItems.length === 0) {
           el.innerHTML =
             '<div class="auth-counselor-track">' +
               '<div class="auth-counselor-card is-empty" aria-hidden="true">' +
@@ -8569,9 +9597,9 @@
             '</div>'
           );
         }).join('');
-        el.innerHTML = '<div class="auth-counselor-track">' + cardsHtml + '</div>';
+        el.innerHTML = '<div class="auth-counselor-track">' + lunaCardHtml + cardsHtml + '</div>';
         this.playAuthShowcaseVideos();
-        this.setupAuthMarquee(el, counselors);
+        this.setupAuthMarquee(el, marqueeItems);
       },
 
       // 로그인 화면 상담사 카드를 끊김 없는 가로 마키로 만든다.
@@ -9266,19 +10294,22 @@
         this.renderCounselorProfileFields();
         this.applyCounselorSettings();
 
-        document.getElementById('roomCountBadge').textContent = '총 ' + this.state.rooms.length + '개 방 운영중';
+        document.getElementById('roomCountBadge').textContent = '총 ' + this.state.rooms.length + '개 방 운영중 · AI 루나 상시 대기';
         const grid = document.getElementById('roomListGrid');
+        // 🌙 AI 상담사 루나 방 카드는 상담사가 아무도 접속해 있지 않아도 항상 맨 앞에 보인다.
+        //    (가상 방 · 0 MC · 코인 차감·후원 정산 대상이 아니며 DB rooms 와 무관)
+        const lunaCard = this.lunaLobbyCardHtml();
 
         if (!this.state.rooms || this.state.rooms.length === 0) {
-          grid.innerHTML =
+          grid.innerHTML = lunaCard +
             '<div class="col-span-full opal-glass rounded-3xl p-6 text-center">' +
-              '<p class="text-sm font-bold text-[#2D2430] mb-1">현재 열린 1:1 타로 상담방이 없습니다.</p>' +
+              '<p class="text-sm font-bold text-[#2D2430] mb-1">지금 열린 상담사 방은 없지만, AI 상담사 루나가 항상 기다리고 있어요.</p>' +
               '<p class="text-xs text-[#6B5E70]">상담사가 방을 개설하면 이곳에 실시간으로 표시됩니다.</p>' +
             '</div>';
           return;
         }
 
-        grid.innerHTML = this.state.rooms.map(room => {
+        grid.innerHTML = lunaCard + this.state.rooms.map(room => {
           // 로비 상담방 카드에는 로비·로그인 상담방 카드 꾸미기(card_art)만 넣는다.
           // 상담방 안쪽 배경과 방 배경 프리셋은 여기에 싣지 않는다.
           // 카드 일러스트가 있으면 꽉 차게(cover) 넣고, 가운데(얼굴·일러스트)는 맑게 두며
@@ -9969,6 +11000,8 @@
         this.activeDetailIndex = null;
         document.getElementById('lobbyView').classList.add('hidden');
         document.getElementById('roomView').classList.remove('hidden');
+        const lunaOpenView = document.getElementById('lunaRoomView');
+        if (lunaOpenView) lunaOpenView.classList.add('hidden');
 
         document.getElementById('currentRoomTitle').textContent = room.title;
         document.getElementById('currentRoomMeta').textContent = '리더: ' + room.hostName + ' · ' + room.category + ' · 참고 상담료 ' + room.price + ' MC (입장 무료 · 후원으로 정산)';
@@ -10667,11 +11700,16 @@
       async goHome() {
         const user = this.getCurrentUser();
         const inRoom = !document.getElementById('roomView').classList.contains('hidden');
+        const lunaEl = document.getElementById('lunaRoomView');
+        const inLuna = !!(lunaEl && !lunaEl.classList.contains('hidden'));
         if (!user) {
           document.getElementById('roomView').classList.add('hidden');
           document.getElementById('lobbyView').classList.add('hidden');
+          if (lunaEl) lunaEl.classList.add('hidden');
           document.getElementById('authScreen').classList.remove('hidden');
           this.renderAuthShowcase(this.state.rooms || []);
+        } else if (inLuna) {
+          this.exitLunaRoom();
         } else if (inRoom && this.currentRoomId) {
           await this.exitRoomToLobby();
         } else {
@@ -13435,6 +14473,520 @@
         this.toast('유진 대표 수익 ' + amount + ' MC (' + krw.toLocaleString() + '원) 출금이 신청되었습니다.');
       },
 
+      // ══════════════════════════════════════════════════════════════════
+      // 🌙 AI 상담사 루나 — 무료 타로 & 능청 수다 방 (서버·DB 저장 없음)
+      //  · 로비의 루나 카드에서 enterLunaRoom() 으로 들어온다.
+      //  · 타로 카드·풀이는 기존 덱 데이터(FULL_78_DECK·READING_TOPICS)를 재사용한다.
+      //  · 대화는 브라우저 메모리에만 남고 어디에도 저장(DB·localStorage)하지 않는다.
+      // ══════════════════════════════════════════════════════════════════
+      lunaEnsureState() {
+        if (!this.lunaState || typeof this.lunaState !== 'object') {
+          this.lunaState = {
+            topic: '', spread: 1, deck: LUNA_DEFAULT_DECK, reading: null,
+            messages: [], recent: {}, readingSeq: 0
+          };
+        }
+        const st = this.lunaState;
+        if (!Array.isArray(st.messages)) st.messages = [];
+        if (!st.recent || typeof st.recent !== 'object') st.recent = {};
+        if (st.spread !== 3) st.spread = 1;
+        if (!st.deck) st.deck = LUNA_DEFAULT_DECK;
+        if (typeof st.topic !== 'string') st.topic = '';
+        if (typeof st.readingSeq !== 'number') st.readingSeq = 0;
+        return st;
+      },
+
+      lunaRand() {
+        try {
+          if (typeof this._lunaRng === 'function') {
+            const v = Number(this._lunaRng());
+            if (v >= 0 && v < 1) return v;
+          }
+        } catch (err) {}
+        return Math.random();
+      },
+
+      // 응답 풀에서 최근에 쓴 문장을 피해 하나를 고른다(반복 방지).
+      lunaPickLine(key, pool) {
+        const list = Array.isArray(pool) ? pool.filter(x => typeof x === 'string' && x) : [];
+        if (!list.length) return '';
+        const st = this.lunaEnsureState();
+        let used = Array.isArray(st.recent[key]) ? st.recent[key].slice() : [];
+        let fresh = list.filter(x => used.indexOf(x) === -1);
+        if (!fresh.length) { used = []; fresh = list.slice(); }
+        let r = this.lunaRand();
+        if (!(r >= 0 && r < 1)) r = 0;
+        const pick = fresh[Math.floor(r * fresh.length) % fresh.length];
+        used.push(pick);
+        const keep = Math.max(0, list.length - 1);
+        if (used.length > keep) used = used.slice(used.length - keep);
+        st.recent[key] = used;
+        return pick;
+      },
+
+      // 로비 방 목록에 항상 보이는 AI 상담사 루나 카드 (DB rooms 와 별개 · 0 MC · 정산 제외)
+      lunaLobbyCardHtml() {
+        return (
+          '<div class="luna-lobby-card opal-glass rounded-3xl p-4 flex flex-col justify-between relative overflow-hidden" data-room-id="' + LUNA_ROOM_ID + '">' +
+            '<div class="luna-lobby-glow" aria-hidden="true"></div>' +
+            '<div class="luna-lobby-stars" aria-hidden="true"></div>' +
+            '<div class="relative z-10">' +
+              '<div class="flex items-center justify-between gap-2 mb-2 flex-wrap">' +
+                '<div class="flex items-center gap-1.5 flex-wrap">' +
+                  '<span class="luna-pill luna-pill--ai">AI 상담사</span>' +
+                  '<span class="luna-pill luna-pill--wait">상시 대기</span>' +
+                  '<span class="luna-pill luna-pill--free">무료</span>' +
+                '</div>' +
+                '<span class="luna-pill luna-pill--coin">0 MC</span>' +
+              '</div>' +
+              '<div class="flex items-center gap-3">' +
+                '<span class="luna-lobby-avatar" aria-hidden="true">' + lunaRoundAvatarSvg() + '</span>' +
+                '<div class="min-w-0">' +
+                  '<h3 class="text-sm sm:text-base font-bold text-[#fff3f8] mb-0.5 keep-all">AI 상담사 루나</h3>' +
+                  '<p class="text-[11px] text-[#f3d9e4] keep-all leading-relaxed">무료 타로 &amp; 능청스러운 수다 · 사람 상담사가 아닌 AI예요</p>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="relative z-10 mt-3">' +
+              '<button type="button" onclick="app.enterLunaRoom()" class="luna-enter-btn w-full py-2.5 rounded-xl text-xs font-bold">🌙 AI 상담사 루나 방 들어가기 · 무료</button>' +
+            '</div>' +
+          '</div>'
+        );
+      },
+
+      enterLunaRoom() {
+        const user = this.getCurrentUser();
+        if (!user) {
+          this.toast('AI 상담사 루나 방은 로그인(또는 체험 모드) 후에 들어올 수 있어요.');
+          return;
+        }
+        const st = this.lunaEnsureState();
+        document.getElementById('authScreen').classList.add('hidden');
+        document.getElementById('lobbyView').classList.add('hidden');
+        document.getElementById('roomView').classList.add('hidden');
+        const view = document.getElementById('lunaRoomView');
+        if (view) view.classList.remove('hidden');
+        const hero = document.getElementById('lunaHeroAvatar');
+        if (hero && !hero.innerHTML) hero.innerHTML = lunaRoundAvatarSvg();
+        this.renderLunaChips();
+        if (!st.messages.length) {
+          const name = String(user.name || '').trim() || '손님';
+          const greet = this.lunaPickLine('greeting', LUNA_GREETINGS).replace(/\{name\}/g, name);
+          st.messages.push({ who: 'luna', text: greet, time: lunaTimeLabel() });
+        }
+        this.renderLunaChat();
+        this.renderLunaReading();
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) {}
+      },
+
+      exitLunaRoom() {
+        const view = document.getElementById('lunaRoomView');
+        if (view) view.classList.add('hidden');
+        document.getElementById('roomView').classList.add('hidden');
+        document.getElementById('authScreen').classList.add('hidden');
+        document.getElementById('lobbyView').classList.remove('hidden');
+        this.renderLobby();
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) {}
+      },
+
+      renderLunaChips() {
+        const st = this.lunaEnsureState();
+        if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+        try {
+          document.querySelectorAll('#lunaTopicChips [data-luna-topic]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-luna-topic') === st.topic);
+          });
+          document.querySelectorAll('#lunaRoomView [data-luna-spread]').forEach((btn) => {
+            btn.classList.toggle('is-active', Number(btn.getAttribute('data-luna-spread')) === Number(st.spread));
+          });
+          document.querySelectorAll('#lunaRoomView [data-luna-deck]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-luna-deck') === st.deck);
+          });
+        } catch (err) {}
+      },
+
+      selectLunaTopic(key) {
+        const st = this.lunaEnsureState();
+        const preset = LUNA_TOPICS.find(t => t.key === key);
+        if (!preset) return;
+        st.topic = key;
+        const input = document.getElementById('lunaQuestionInput');
+        if (input) {
+          input.value = preset.question;
+          if (typeof input.focus === 'function') { try { input.focus(); } catch (err) {} }
+        }
+        this.renderLunaChips();
+      },
+
+      setLunaSpread(n) {
+        const st = this.lunaEnsureState();
+        st.spread = Number(n) === 3 ? 3 : 1;
+        this.renderLunaChips();
+      },
+
+      setLunaDeck(key) {
+        const st = this.lunaEnsureState();
+        st.deck = normalizeDeckStyle(key);
+        this.renderLunaChips();
+        if (st.reading) {
+          st.reading.deck = st.deck;
+          this.renderLunaReading();
+        }
+      },
+
+      handleLunaDraw(e) {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        const st = this.lunaEnsureState();
+        const input = document.getElementById('lunaQuestionInput');
+        const typed = input && input.value ? String(input.value).trim() : '';
+        const preset = LUNA_TOPICS.find(t => t.key === st.topic);
+        const question = typed || (preset ? preset.question : '오늘의 운세 알려 줘');
+        const reading = this.lunaDrawCards(question, st.spread, { fromForm: true });
+        this.scrollToLunaReading();
+        return reading;
+      },
+
+      newLunaReading() {
+        const st = this.lunaEnsureState();
+        st.reading = null;
+        this.renderLunaReading();
+        const input = document.getElementById('lunaQuestionInput');
+        if (input && typeof input.focus === 'function') { try { input.focus(); } catch (err) {} }
+        const form = document.getElementById('lunaQuestionForm');
+        if (form && typeof form.scrollIntoView === 'function') { try { form.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) {} }
+        this.toast('질문을 고르거나 적고 🌙 카드 뽑기를 눌러 주세요. 무료예요!');
+      },
+
+      // 질문 문장에서 루나의 주제 결(연애·재회·속마음·직장·금전·오늘의 운…)을 고른다.
+      lunaInferTopicKey(q, fallback) {
+        const s = String(q || '');
+        if (/재회|다시\s*만날?|돌아올|다시\s*이어|헤어/.test(s)) return 'reunion';
+        if (/속마음|어떻게\s*생각|좋아하|호감/.test(s)) return 'mind';
+        if (/직장|회사|이직|퇴사|취업|면접|진로|알바|상사|업무|승진|야근|연봉/.test(s)) return 'work';
+        if (/금전|돈|재물|월급|빚|대출|투자|주식|코인|월세|지출|수입/.test(s)) return 'money';
+        if (/시험|공부|학업|학교|합격|자격증|성적/.test(s)) return 'study';
+        if (/건강|아프|병원|수면|불면|다이어트|치료/.test(s)) return 'health';
+        if (/인간관계|친구|가족|동료/.test(s)) return 'relation';
+        if (/연애|썸|짝사랑|고백|남친|여친|남자친구|여자친구|이별|밀당|전애인|전남친|전여친|설레/.test(s)) return 'love';
+        if (/오늘|운세|운\s*봐|내일/.test(s)) return 'today';
+        if (fallback && LUNA_TOPIC_LABELS[fallback]) return fallback;
+        return 'today';
+      },
+
+      lunaDrawCards(question, spread, opts) {
+        const st = this.lunaEnsureState();
+        const q = String(question == null ? '' : question).trim().slice(0, 120) || '오늘의 운세 알려 줘';
+        const n = Number(spread) === 3 ? 3 : 1;
+        const deck = normalizeDeckStyle(st.deck || LUNA_DEFAULT_DECK);
+        const lunaKey = this.lunaInferTopicKey(q, st.topic);
+        const topic = this.detectReadingTopic(q);
+        if (LUNA_TOPICS.some(t => t.key === lunaKey) && st.topic !== lunaKey) {
+          st.topic = lunaKey;
+          this.renderLunaChips();
+        }
+        const pool = FULL_78_DECK.slice();
+        const positions = n === 3 ? ['과거', '현재', '미래'] : ['핵심 메시지'];
+        const cards = [];
+        for (let i = 0; i < n && pool.length; i++) {
+          let at = Math.floor(this.lunaRand() * pool.length);
+          if (!(at >= 0 && at < pool.length)) at = 0;
+          const card = pool.splice(at, 1)[0];
+          if (!card) continue;
+          const isReversed = this.lunaRand() < 0.5;
+          const name = this.readingCardName(card);
+          const plain = this.readingCardPlainMeaning({ id: card.id, isReversed: isReversed }, topic, deck);
+          const posLabel = positions[i] || '핵심 메시지';
+          const line = this.lunaOneLiner({ name: name, short: plain.short, pos: posLabel, isReversed: isReversed, lunaKey: lunaKey });
+          cards.push({
+            cardId: card.id, name: name, isReversed: isReversed, posLabel: posLabel,
+            short: plain.short, plain: plain.text, line: line
+          });
+        }
+        st.readingSeq = Number(st.readingSeq || 0) + 1;
+        const summary = this.lunaBuildSummary(cards, topic, lunaKey, q);
+        st.reading = {
+          id: 'luna-' + st.readingSeq,
+          question: q,
+          lunaKey: lunaKey,
+          topicLabel: LUNA_TOPIC_LABELS[lunaKey] || '오늘의 운',
+          topicKey: topic && topic.key ? topic.key : 'general',
+          deck: deck,
+          spread: cards.length || n,
+          cards: cards,
+          summary: summary,
+          createdAt: lunaTimeLabel()
+        };
+        this.renderLunaReading();
+        return st.reading;
+      },
+
+      lunaOneLiner(info) {
+        const pool = info.isReversed ? LUNA_CARD_LINES.reversed : LUNA_CARD_LINES.upright;
+        const tpl = this.lunaPickLine('card_' + (info.isReversed ? 'rev' : 'up'), pool);
+        const hookKey = LUNA_TOPIC_HOOKS[info.lunaKey] ? info.lunaKey : 'today';
+        const hook = this.lunaPickLine('hook_' + hookKey, LUNA_TOPIC_HOOKS[hookKey]);
+        return tpl
+          .replace(/\{name\}/g, info.name)
+          .replace(/\{josa\}/g, pickJosa(info.name, '이', '가'))
+          .replace(/\{short\}/g, info.short)
+          .replace(/\{pos\}/g, info.pos)
+          .replace(/\{hook\}/g, hook);
+      },
+
+      lunaBuildSummary(cards, topic, lunaKey, question) {
+        const total = cards.length || 1;
+        const up = cards.filter(c => !c.isReversed).length;
+        const rev = cards.length - up;
+        const qtype = this.detectReadingQuestionType(question);
+        let verdict = 'insight';
+        if (qtype === 'decision') {
+          try {
+            const v = this.getDecisionReadingVerdict(cards.map(c => ({ isReversed: !!c.isReversed })));
+            verdict = v && v.verdict ? v.verdict : 'insight';
+          } catch (err) { verdict = 'insight'; }
+        }
+        const label = LUNA_TOPIC_LABELS[lunaKey] || '오늘의 운';
+        const pool = verdict === 'insight'
+          ? (LUNA_VERDICTS.insight[lunaKey] || LUNA_VERDICTS.insight.today)
+          : (LUNA_VERDICTS[verdict] || LUNA_VERDICTS.insight.today);
+        const headlineTpl = this.lunaPickLine('verdict_' + verdict + '_' + lunaKey, pool);
+        const headline = headlineTpl.replace(/\{label\}/g, label);
+        const flowKey = up === total ? 'allUp' : (up > rev ? 'mostlyUp' : (up === rev ? 'even' : (rev === total ? 'allRev' : 'mostlyRev')));
+        const flow = LUNA_FLOW_LINES[flowKey] + ' (' + total + '장 중 정방향 ' + up + ' · 역방향 ' + rev + ')';
+        const dominant = up >= rev ? 'upright' : 'reversed';
+        const actions = (topic && topic.actions && topic.actions[dominant]) || [];
+        let advice = '';
+        if (actions.length) {
+          const seq = Number(this.lunaEnsureState().readingSeq || 0);
+          advice = actions[seq % actions.length] || '';
+        }
+        const wish = (topic && topic.wish) ? String(topic.wish) : '좋은 흐름이 이어지기를 바랄게요.';
+        const closing = this.lunaPickLine('closing', LUNA_CLOSING_LINES).replace(/\{wish\}/g, wish);
+        return { verdict: verdict, up: up, rev: rev, headline: headline, flow: flow, advice: advice, wish: wish, closing: closing };
+      },
+
+      renderLunaReading() {
+        const box = document.getElementById('lunaReadingResult');
+        if (!box) return;
+        const st = this.lunaEnsureState();
+        const r = st.reading;
+        if (!r) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        box.classList.remove('hidden');
+        const deck = normalizeDeckStyle(r.deck || st.deck);
+        const preset = LUNA_TOPICS.find(t => t.key === r.lunaKey);
+        const icon = preset ? preset.emoji : '🌙';
+        const esc = (v) => this.speakerEscape(v);
+        const cardsHtml = r.cards.map((c, idx) => {
+          const cardObj = DECK_MAP_BY_ID.get(c.cardId);
+          const art = cardObj ? buildCardArtworkHtml(cardObj, c.isReversed, false, deck) : '';
+          return (
+            '<div class="luna-drawn-card" style="animation-delay:' + (idx * 0.12).toFixed(2) + 's">' +
+              '<div class="luna-card-frame">' +
+                '<div class="luna-card-art">' + art + '</div>' +
+              '</div>' +
+              '<div class="luna-card-name">' + esc(c.posLabel) + ' · ' + esc(c.name) + (c.isReversed ? ' <span class="luna-card-rev">역방향</span>' : '') + '</div>' +
+            '</div>'
+          );
+        }).join('');
+        const linesHtml = r.cards.map((c, idx) => (
+          '<div class="luna-line-row">' +
+            '<span class="luna-line-no" aria-hidden="true">' + (idx + 1) + '</span>' +
+            '<div class="min-w-0">' +
+              '<p class="luna-line-who">' + esc(c.posLabel) + ' · ' + esc(c.name) + (c.isReversed ? ' (역방향)' : '') + '</p>' +
+              '<p class="luna-line-text">' + esc(c.line) + '</p>' +
+            '</div>' +
+          '</div>'
+        )).join('');
+        const s = r.summary || {};
+        box.innerHTML =
+          '<div class="luna-reading-head">' +
+            '<div class="min-w-0">' +
+              '<p class="luna-reading-q">' + icon + ' ' + esc(r.topicLabel) + ' · ' + esc(r.question) + '</p>' +
+              '<p class="luna-reading-sub">' + esc(deckStyleLabel(deck)) + ' · ' + r.spread + '장 스프레드 · 무료 0 MC</p>' +
+            '</div>' +
+            '<span class="luna-pill luna-pill--free">무료 리딩</span>' +
+          '</div>' +
+          '<div class="luna-reading-cards ' + (r.cards.length >= 3 ? 'is-count-3' : 'is-count-1') + '">' + cardsHtml + '</div>' +
+          '<div class="luna-lines">' + linesHtml + '</div>' +
+          '<div class="luna-summary">' +
+            '<p class="luna-summary-title">✦ 루나의 종합 조언</p>' +
+            '<p class="luna-summary-headline">' + esc(s.headline || '') + '</p>' +
+            (s.flow ? '<p class="luna-summary-body">' + esc(s.flow) + '</p>' : '') +
+            (s.advice ? '<p class="luna-summary-body"><b>오늘 해 볼 것:</b> ' + esc(s.advice) + '</p>' : '') +
+            (s.closing ? '<p class="luna-summary-close">' + esc(s.closing) + '</p>' : '') +
+            '<div class="flex flex-wrap gap-2 mt-3">' +
+              '<button type="button" onclick="app.lunaContinueFromReading()" class="luna-btn-primary px-3.5 py-2 rounded-xl text-[11px] font-bold">💬 이어서 물어보기</button>' +
+              '<button type="button" onclick="app.newLunaReading()" class="luna-btn-ghost px-3.5 py-2 rounded-xl text-[11px] font-bold">🔮 새로 카드 뽑기</button>' +
+            '</div>' +
+          '</div>';
+      },
+
+      lunaContinueFromReading() {
+        const st = this.lunaEnsureState();
+        const msg = '어, 더 궁금한 게 있어요? 방금 카드 얘기든 다른 얘기든 편하게 물어봐요. 예를 들면 ‘그 카드 더 쉽게 설명해 줘’처럼요.';
+        const last = st.messages[st.messages.length - 1];
+        if (!last || last.who !== 'luna' || last.text !== msg) {
+          st.messages.push({ who: 'luna', text: msg, time: lunaTimeLabel() });
+        }
+        this.renderLunaChat();
+        const input = document.getElementById('lunaChatInput');
+        if (input && typeof input.scrollIntoView === 'function') { try { input.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) {} }
+        if (input && typeof input.focus === 'function') { try { input.focus(); } catch (err) {} }
+      },
+
+      lunaExplainLastReading(reading, name) {
+        const cards = Array.isArray(reading && reading.cards) ? reading.cards : [];
+        const parts = cards.map((c) => '‘' + c.name + '’' + pickJosa(c.name, '은', '는') + ' ' + c.short + '.').join(' ');
+        const tpl = this.lunaPickLine('followup', LUNA_FOLLOWUP_LINES);
+        const headline = reading && reading.summary && reading.summary.headline ? reading.summary.headline : '';
+        return tpl
+          .replace(/\{name\}/g, name)
+          .replace(/\{cards\}/g, parts)
+          .replace(/\{headline\}/g, headline);
+      },
+
+      handleLunaChatSend(e) {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        const input = document.getElementById('lunaChatInput');
+        const text = input && input.value ? String(input.value).trim() : '';
+        if (!text) {
+          this.toast('루나에게 한마디 적어 주세요. 아무 말이나 괜찮아요!');
+          return;
+        }
+        if (input) input.value = '';
+        this.lunaReceiveChat(text);
+      },
+
+      lunaQuickChat(text) {
+        this.lunaReceiveChat(String(text == null ? '' : text));
+      },
+
+      lunaReceiveChat(text) {
+        const st = this.lunaEnsureState();
+        const clean = String(text == null ? '' : text).trim().slice(0, 300);
+        if (!clean) return;
+        st.messages.push({ who: 'user', text: clean, time: lunaTimeLabel() });
+        let reply;
+        if (this.lunaIsTarotRequest(clean)) reply = this.lunaHandleTarotChat(clean);
+        else reply = this.lunaComposeReply(clean);
+        const line = (reply && reply.text) ? String(reply.text) : '';
+        st.messages.push({ who: 'luna', text: line, time: lunaTimeLabel() });
+        this.renderLunaChat();
+        if (reply && reply.drew) this.scrollToLunaReading();
+      },
+
+      lunaIsTarotRequest(text) {
+        const t = String(text || '').replace(/\s+/g, ' ').trim();
+        if (!t) return false;
+        if (/(타로|카드\s*(뽑|좀|한\s*장|펴|봐|보여)|운세|리딩|점\s*좀\s*봐|점봐|점\s*봐)/.test(t)) return true;
+        if (/(봐\s*줘|봐줘|한\s*장\s*뽑|뽑아\s*줘)/.test(t) && /(속마음|연애|운|그\s*사람|재회|금전|직장|진로|오늘|앞으로|될까|할까|궁금)/.test(t)) return true;
+        return false;
+      },
+
+      lunaHandleTarotChat(text) {
+        const st = this.lunaEnsureState();
+        const user = this.getCurrentUser();
+        const name = user && user.name ? String(user.name).trim() : '손님';
+        const q = String(text || '').trim().slice(0, 120);
+        const last = st.reading;
+        if (last && last.question === q) {
+          return { text: this.lunaPickLine('tarot_same', LUNA_TAROT_CHAT.same).replace(/\{name\}/g, name) };
+        }
+        const lunaKey = this.lunaInferTopicKey(q, st.topic);
+        if (LUNA_TOPICS.some(t => t.key === lunaKey)) {
+          st.topic = lunaKey;
+          this.renderLunaChips();
+        }
+        const input = document.getElementById('lunaQuestionInput');
+        if (input) input.value = q;
+        const reading = this.lunaDrawCards(q, st.spread, { fromChat: true });
+        const count = reading && reading.cards ? reading.cards.length : 1;
+        const textOut = this.lunaPickLine('tarot_draw', LUNA_TAROT_CHAT.draw)
+          .replace(/\{name\}/g, name)
+          .replace(/\{count\}/g, String(count));
+        return { text: textOut, drew: true };
+      },
+
+      lunaDetectIntent(text) {
+        const t = String(text || '').replace(/\s+/g, ' ').trim();
+        if (!t) return 'default';
+        if (/(너\s*누구|누구야|누구세요|누구냐|정체|사람이야|사람이에요|진짜\s*사람|사람인\s*거야|AI야|에이아이|챗봇|로봇|기계야|인공지능)/i.test(t)) return 'identity';
+        if (/(사랑해|사랑해요|보고\s*싶|보고싶|너\s*좋아해|루나\s*좋아|결혼해|결혼할래)/.test(t)) return 'love_you';
+        if (/(안녕|하이|반가|안뇽|ㅎㅇ|hello|hi\b|출근)/i.test(t)) return 'greet';
+        if (/(고마|감사|땡큐|thank)/i.test(t)) return 'thanks';
+        if (/(잘\s*가|안녕히|바이바이|잘\s*자|내일\s*봐|나\s*갈게|그만\s*갈게|끊을게|다음에\s*봐)/.test(t)) return 'bye';
+        if (/(야식|배고|배가\s*고|출출|치킨|라면|떡볶이|피자|족발|메뉴|뭐\s*먹|저녁\s*뭐|점심\s*뭐|밥\s*뭐|간식|밥\s*먹)/.test(t)) return 'hungry';
+        if (/(심심|할\s*거\s*없|할게\s*없|지루|무료해|시간이\s*안|딱히\s*할)/.test(t)) return 'bored';
+        if (/(지쳤|지쳐|피곤|퇴근|야근|번아웃|녹초|기운\s*없|지친다)/.test(t)) return 'tired';
+        if (/(칭찬|예뻐|예쁘|귀여워|귀엽|멋져|멋있|잘했|자랑|나\s*어때|내가\s*어때|기특)/.test(t)) return 'compliment';
+        if (/(농담|웃긴|웃겨|개그|재밌|재미있|놀아|웃어)/.test(t)) return 'joke';
+        if (/(잠이\s*안|불면|잘까|자야|잠\s*와|새벽|밤인데|수면|꿈\s*꿨어)/.test(t)) return 'sleep';
+        if (/(날씨|추워|더워|비\s*와|비가\s*와|눈\s*와|바람)/.test(t)) return 'weather';
+        if (/(직장|회사|상사|이직|퇴사|업무|알바|취업|면접|승진|진로|사장|동료)/.test(t)) return 'work';
+        if (/(돈|금전|재물|월세|빚|대출|투자|주식|코인|로또|부자|가난|지출|수입|월급)/.test(t)) return 'money';
+        if (/(연애|썸|짝사랑|전애인|전남친|전여친|남친|여친|남자친구|여자친구|고백|재회|이별|헤어|속마음|그\s*사람|밀당|설레|질투)/.test(t)) return 'love';
+        if (/(위로|우울|슬퍼|슬프|서운|속상|짜증|화나|화가\s*나|울고|울었|눈물|포기|자존감|외로워|외롭|불안|힘내|토닥|힘들|힘드|위기에)/.test(t)) return 'comfort';
+        if (/(타로|카드|운세|리딩|별자리|사주)/.test(t)) return 'tarot';
+        return 'default';
+      },
+
+      lunaComposeReply(text) {
+        const clean = String(text || '').trim();
+        const user = this.getCurrentUser();
+        const name = (user && user.name && String(user.name).trim()) || '손님';
+        const st = this.lunaEnsureState();
+        const last = st.reading;
+        const simple = clean.replace(/\s+/g, ' ');
+        // 방금 뽑은 카드를 더 쉽게 설명해 달라는 이어 묻기
+        if (last && /(무슨\s*뜻|뜻이야|뜻이\s*뭐|뜻인지|설명|쉽게|이\s*카드|그\s*카드|방금\s*카드|리딩\s*결과|다시\s*말해)/.test(simple)) {
+          return { text: this.lunaExplainLastReading(last, name) };
+        }
+        const intent = this.lunaDetectIntent(simple);
+        const pools = LUNA_CHAT_POOLS;
+        const has = Object.prototype.hasOwnProperty.call(pools, intent);
+        const key = has ? intent : 'default';
+        let line = this.lunaPickLine('chat_' + key, pools[key] || pools.default);
+        line = line.replace(/\{name\}/g, name);
+        return { text: line };
+      },
+
+      renderLunaChat() {
+        const log = document.getElementById('lunaChatLog');
+        if (!log) return;
+        const st = this.lunaEnsureState();
+        const esc = (v) => this.speakerEscape(v);
+        const mini = '<span class="luna-msg-avatar" aria-hidden="true">' + lunaRoundAvatarSvg() + '</span>';
+        log.innerHTML = (st.messages || []).map((m) => {
+          if (m.who === 'user') {
+            return (
+              '<div class="luna-msg luna-msg--user">' +
+                '<div class="luna-bubble luna-bubble--user">' + esc(m.text) + '</div>' +
+                '<span class="luna-msg-time">' + esc(m.time || '') + '</span>' +
+              '</div>'
+            );
+          }
+          return (
+            '<div class="luna-msg luna-msg--luna">' +
+              mini +
+              '<div class="luna-bubble luna-bubble--luna">' + esc(m.text) + '</div>' +
+              '<span class="luna-msg-time">' + esc(m.time || '') + '</span>' +
+            '</div>'
+          );
+        }).join('');
+        try { log.scrollTop = log.scrollHeight; } catch (err) {}
+      },
+
+      scrollToLunaReading() {
+        const el = document.getElementById('lunaReadingResult');
+        if (el && typeof el.scrollIntoView === 'function') {
+          try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {}
+        }
+      },
+
       async init() {
         // 첫 화면을 세우는 동안에는 줄 동기화가 먼저 방으로 끌어들이지 않게 한다.
         // (불린 내담자는 아래 복구 단계에서 한 번만 안내된다)
@@ -13495,6 +15047,8 @@
         // 동시에 뒤에서 진행해, 갤러리 렌더를 기다리게 하지 않는다.
         const depositPromise = this.loadDepositAccountFromCloud();
         const sessionPromise = ensureArcanaSession();
+        // 서버 응답을 기다리기 전에 루나 카드가 든 상담사 마키를 먼저 그려 둔다(첫 화면이 비지 않게).
+        this.renderAuthShowcase(this.state.rooms || []);
         await this.refreshRoomsFromCloud(false);
         await depositPromise;
 

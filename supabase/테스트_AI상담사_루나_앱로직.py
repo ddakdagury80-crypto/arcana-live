@@ -1,0 +1,803 @@
+# 🌙 AI 상담사 루나(로그인 마키 카드 · 로비 방 카드 · 무료 타로 방 · 능청 수다) 앱 로직 자체 점검
+#   사용법: python3 supabase/테스트_AI상담사_루나_앱로직.py
+#
+# 확인하는 것
+#   · 로그인 화면 상담사 카드 마키에 '루나' 카드(AI 상담사 · 상시 대기 · 무료 · 무료 타로 & 수다 · SVG 아바타)가
+#     항상 보이고, 실제 상담사 카드의 개수·모양(상태 배지 없음)은 그대로인지
+#   · 로비 방 목록에 'AI 상담사 루나' 카드가 상담사가 아무도 없어도 항상 보이고,
+#     DB rooms(상태·개수)는 건드리지 않으며 0 MC·무료 입장 표시가 되어 있는지
+#   · enterLunaRoom 이 DB·코인·서버 호출 없이 전용 방을 열고, 로비/로그아웃/홈 이동 때 화면이 꼬이지 않는지
+#   · 1장/3장 카드 뽑기: 기존 78장 덱 데이터·덱 그림(본심 카드/유니버셜/마르세유)·일상어 풀이를 재사용하고
+#     카드 한 줄 평 + 종합 조언 + 이어서 물어보기 버튼이 만들어지는지
+#   · 자유 수다: 인사·정체·야식·피곤·연애·위로·칭찬·직장·돈·잠·타로·사랑해·모르는 말 등에서
+#     딱딱한 오류 문구 없이 능청스럽게 대답하고, 같은 문장을 연달아 반복하지 않는지
+#   · 채팅 속 타로 질문('그 사람 속마음 봐 줘')이 실제 카드 뽑기로 이어지고, 같은 질문은 다시 뽑지 않는지
+#   · 방 구조(정적): 주제 칩 6개·빠른 수다 칩 4개·입력칸·카드 뽑기 버튼·로비로 버튼이 있고
+#     외부 AI API·서버 저장(supabaseClient) 코드가 루나 블록에 없는지
+
+import json, re, quickjs
+
+html = open('/workspace/work/arcana-live/index.html', encoding='utf-8').read()
+src = '\n'.join(re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', html, re.S))
+
+HARNESS = r"""
+// ── 최소 브라우저 흉내내기 ──────────────────────────────────────────────
+var window = globalThis;
+function fakeEl() {
+  return {
+    classList: { add(){}, remove(){}, toggle(){ return false; }, contains(){ return false; } },
+    style: { setProperty(){} }, textContent: '', innerHTML: '', value: '', checked: false, dataset: {},
+    addEventListener(){}, scrollIntoView(){}, appendChild(){}, focus(){},
+    querySelectorAll(){ return []; }
+  };
+}
+var document = {
+  getElementById(id){ return trackedEl(id); },
+  querySelector(){ return null; },
+  querySelectorAll(){ return []; },
+  createElement(){ return fakeEl(); },
+  head: { appendChild(){} },
+  documentElement: null,
+  body: fakeEl(),
+  addEventListener(){}
+};
+var _tracked = {};
+function trackedEl(id) {
+  if (!_tracked[id]) {
+    var el = fakeEl();
+    var classes = {};
+    var attrs = {};
+    el.id = id;
+    el._classes = classes;
+    el._attrs = attrs;
+    el._scrolled = 0;
+    el.disabled = false;
+    el.classList = {
+      add: function (c) { classes[c] = true; },
+      remove: function () { for (var ci = 0; ci < arguments.length; ci++) delete classes[arguments[ci]]; },
+      toggle: function (c, force) {
+        if (force === undefined) { if (classes[c]) delete classes[c]; else classes[c] = true; }
+        else if (force) classes[c] = true;
+        else delete classes[c];
+        return !!classes[c];
+      },
+      contains: function (c) { return !!classes[c]; }
+    };
+    el.setAttribute = function (k, v) { attrs[k] = String(v); };
+    el.getAttribute = function (k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null; };
+    el.scrollIntoView = function () { el._scrolled++; };
+    _tracked[id] = el;
+  }
+  return _tracked[id];
+}
+document.documentElement = fakeEl();
+var _store = {};
+var localStorage = {
+  getItem(k){ return Object.prototype.hasOwnProperty.call(_store, k) ? _store[k] : null; },
+  setItem(k, v){ _store[k] = String(v); },
+  removeItem(k){ delete _store[k]; }
+};
+var _ss = {};
+var sessionStorage = {
+  getItem(k){ return Object.prototype.hasOwnProperty.call(_ss, k) ? _ss[k] : null; },
+  setItem(k, v){ _ss[k] = String(v); },
+  removeItem(k){ delete _ss[k]; }
+};
+var structuredClone = function (v) { return JSON.parse(JSON.stringify(v)); };
+var setInterval = function () { return 1; };
+var clearInterval = function () {};
+var pendingTimers = [];
+var setTimeout = function (fn) { pendingTimers.push(fn); return pendingTimers.length; };
+var clearTimeout = function () {};
+var logs = [];
+var alert = function (m) { logs.push('alert:' + m); };
+var confirm = function (m) { logs.push('confirm:' + m); return true; };
+var Blob = function () {};
+var URL = { createObjectURL: function () { return 'blob:x'; } };
+window.addEventListener = function () {};
+window.scrollTo = function () {};
+window.matchMedia = function () { return { matches: false }; };
+window.navigator = { standalone: false };
+window.location = { hash: '', search: '', href: 'https://ddakdagury80-crypto.github.io/arcana-live/', hostname: 'ddakdagury80-crypto.github.io', origin: 'https://ddakdagury80-crypto.github.io', pathname: '/arcana-live/' };
+var historyCalls = [];
+window.history = { replaceState: function (state, title, url) { historyCalls.push(url); window.location.hash = ''; window.location.search = ''; } };
+window.crypto = {
+  randomUUID: function () { return '11111111-1111-4111-8111-111111111111'; },
+  getRandomValues: function (arr) { for (var i = 0; i < arr.length; i++) arr[i] = 7; return arr; }
+};
+
+// ── 서버(수파베이스) 흉내내기 ──────────────────────────────────────────
+var fake = {
+  calls: [],
+  session: null,
+  anonSession: null,
+  profilesRows: [],
+  channel: function () { return { on: function () { return this; }, subscribe: function () { return this; }, send: function () { return Promise.resolve(); } }; },
+  removeChannel: function () {},
+  from: function (table) {
+    var q = {
+      _table: table, _op: null,
+      select: function () { this._op = 'select'; return this; },
+      order: function () { return this; },
+      limit: function () { return this; },
+      insert: function (rows) { fake.calls.push({ kind: 'insert', table: table, rows: rows }); return Promise.resolve({ data: null, error: null }); },
+      upsert: function (rows) { fake.calls.push({ kind: 'upsert', table: table, rows: rows }); return Promise.resolve({ data: null, error: null }); },
+      update: function (patch) { this._op = 'update'; this._patch = patch; return this; },
+      delete: function () { this._op = 'delete'; return this; },
+      eq: function (col, val) {
+        if (this._op === 'update') fake.calls.push({ kind: 'update', table: table, patch: this._patch, col: col, val: val });
+        if (this._op === 'delete') fake.calls.push({ kind: 'delete', table: table, col: col, val: val });
+        return this;
+      },
+      then: function (res) {
+        var data = [];
+        if (this._op === 'select' && table === 'profiles') data = fake.profilesRows || [];
+        return Promise.resolve(this._op === 'select' ? { data: data, error: null } : { data: null, error: null }).then(res);
+      }
+    };
+    return q;
+  },
+  rpc: function (name, args) {
+    fake.calls.push({ kind: 'rpc', name: name, args: args });
+    if (typeof fake.onRpc === 'function') return Promise.resolve(fake.onRpc(name, args));
+    return Promise.resolve(fake.rpcResult || { data: null, error: null });
+  },
+  auth: {
+    getSession: function () { fake.calls.push({ kind: 'auth', name: 'getSession' }); return Promise.resolve({ data: { session: fake.session } }); },
+    signInAnonymously: function () {
+      fake.calls.push({ kind: 'auth', name: 'signInAnonymously' });
+      fake.session = fake.anonSession;
+      return Promise.resolve({ data: { user: fake.anonSession ? fake.anonSession.user : null, session: fake.anonSession }, error: null });
+    },
+    signInWithOAuth: function (opts) { fake.calls.push({ kind: 'auth', name: 'signInWithOAuth', opts: opts }); return Promise.resolve({ data: { provider: opts && opts.provider, url: 'https://example.test/authorize' }, error: null }); },
+    setSession: function (tokens) { return Promise.resolve({ data: { user: null, session: null }, error: null }); },
+    exchangeCodeForSession: function (code) { return Promise.resolve({ data: { session: null }, error: { message: 'not used' } }); },
+    signInWithPassword: function () { return Promise.resolve({ data: null, error: { message: 'no' } }); },
+    signUp: function () { return Promise.resolve({ data: null, error: { message: 'no' } }); },
+    signOut: function () { fake.calls.push({ kind: 'auth', name: 'signOut' }); fake.session = null; return Promise.resolve({}); },
+    onAuthStateChange: function () {}
+  }
+};
+window.supabase = { createClient: function () { return fake; } };
+var fetch = function () { return Promise.resolve({ ok: true, json: function(){ return Promise.resolve({}); }, text: function(){ return Promise.resolve(''); } }); };
+"""
+
+BASE = r"""
+function reset() {
+  fake.calls.length = 0;
+  fake.session = null;
+  fake.anonSession = null;
+  fake.profilesRows = [];
+  fake.rpcResult = null;
+  fake.onRpc = null;
+  _store = {};
+  _ss = {};
+  _tracked = {};
+  logs.length = 0;
+  pendingTimers.length = 0;
+  if (typeof app.resetOAuthButtonLocksOnReturn === 'function') {}
+  app._lunaRng = null;
+  app.lunaState = null;
+  app.state.users = [
+    { id: 'u-client', name: '건중', email: 'me@example.com', role: 'client', coins: 7, specialty: '', bank: '' },
+    { id: 'u-counselor', name: '화람타로', email: 'h@example.com', role: 'counselor', coins: 0, specialty: '종합 타로', bank: '계좌' },
+    { id: '00000000-0000-4000-8000-000000000003', name: '하늘빛 내담자', email: 'sky@arcanalave.kr', role: 'client', coins: 0, specialty: '', bank: '', demo: true }
+  ];
+  app.state.rooms = [];
+  app.state.chats = {};
+  app.state.currentUser = null;
+  app.adminUserId = null;
+  app.currentRoomId = null;
+  app._authCounselors = [];
+  app.toast = function (m) { logs.push('toast:' + m); };
+  document.getElementById('lunaRoomView').classList.add('hidden');
+  document.getElementById('lobbyView').classList.add('hidden');
+  document.getElementById('roomView').classList.add('hidden');
+  document.getElementById('authScreen').classList.remove('hidden');
+  document.getElementById('lunaReadingResult').classList.add('hidden');
+  document.getElementById('lunaReadingResult').innerHTML = '';
+  document.getElementById('lunaChatLog').innerHTML = '';
+  document.getElementById('lunaQuestionInput').value = '';
+  document.getElementById('lunaChatInput').value = '';
+  document.getElementById('lunaHeroAvatar').innerHTML = '';
+}
+function room(id, host, hostId, extra) {
+  return Object.assign({ id: id, title: host + ' 상담방', hostName: host, hostId: hostId || ('h-' + id), category: '종합 타로', price: 50, uprightOnly: false, status: 'waiting', statusAt: '', cardArt: '', bgImage: '', bgStyle: '#fff' }, extra || {});
+}
+function allCalls() { return fake.calls.slice(); }
+function gridHtml() { return document.getElementById('roomListGrid').innerHTML; }
+function galleryHtml() { return document.getElementById('authCounselorGallery').innerHTML; }
+function lunaAnswers() { return app.lunaState.messages.filter(function (m) { return m.who === 'luna'; }).map(function (m) { return m.text; }); }
+function lastLunaAnswer() { var a = lunaAnswers(); return a.length ? a[a.length - 1] : ''; }
+app.toast = function (m) { logs.push('toast:' + m); };
+"""
+
+SCENARIOS = {
+    "로그인 마키: 상담사 카드 줄 맨 앞에 항상 루나 카드가 보인다": r"""
+reset();
+var rooms = [
+  room('r1', '유진', 'u1', { cardArt: '', status: 'waiting' }),
+  room('r2', '화람타로', 'u2', { status: 'away' }),
+  room('r3', '포레스트 티로', 'u3', { status: 'counseling' })
+];
+app.renderAuthShowcase(rooms, []);
+var html = galleryHtml();
+globalThis.__res = {
+  hasLunaCard: html.indexOf('auth-luna-card') !== -1,
+  hasAiBadge: html.indexOf('AI 상담사') !== -1,
+  hasAlwaysBadge: html.indexOf('상시 대기') !== -1,
+  hasFreeBadge: html.indexOf('>무료<') !== -1,
+  lunaName: html.indexOf('auth-luna-name">루나<') !== -1,
+  subLabel: html.indexOf('무료 타로 &amp; 수다') !== -1,
+  hasSvg: html.indexOf('<svg') !== -1 && html.indexOf('lunaArtPink') !== -1,
+  aria: html.indexOf('AI 상담사 루나') !== -1,
+  counselorCards: html.split('auth-counselor-card').length - 1,
+  lunaFirst: html.indexOf('auth-luna-card') < html.indexOf('auth-counselor-card'),
+  noStatusWords: html.indexOf('부재중') === -1 && html.indexOf('상담 중') === -1 && html.indexOf('대기중') === -1,
+  hasCounselorNames: html.indexOf('유진') !== -1 && html.indexOf('화람타로') !== -1 && html.indexOf('포레스트 티로') !== -1,
+  noRpc: allCalls().length === 0
+};
+""",
+    "로그인 마키: 상담사가 한 명도 없어도 루나 카드 한 장이 보인다": r"""
+reset();
+app.renderAuthShowcase([], []);
+var html = galleryHtml();
+globalThis.__res = {
+  hasLuna: html.indexOf('auth-luna-card') !== -1,
+  noEmptyPlaceholder: html.indexOf('card-back-a.jpg') === -1,
+  hasBadges: html.indexOf('AI 상담사') !== -1 && html.indexOf('상시 대기') !== -1 && html.indexOf('무료') !== -1,
+  singleClass: document.getElementById('authCounselorGallery').classList.contains('is-single'),
+  noCounselorCard: html.indexOf('auth-counselor-card') === -1
+};
+""",
+    "로비: 상담사 방이 없어도 AI 상담사 루나 카드가 항상 맨 앞에 보인다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.state.rooms = [];
+app.renderLobby();
+var html = gridHtml();
+var before = app.state.rooms.length;
+var htmlAfter;
+globalThis.__res = {
+  hasLunaCard: html.indexOf('luna-lobby-card') !== -1,
+  hasTitle: html.indexOf('AI 상담사 루나') !== -1,
+  hasPills: html.indexOf('AI 상담사') !== -1 && html.indexOf('상시 대기') !== -1 && html.indexOf('>무료<') !== -1 && html.indexOf('0 MC') !== -1,
+  hasEnterBtn: html.indexOf('app.enterLunaRoom()') !== -1,
+  hasSvgAvatar: html.indexOf('lunaAvPink') !== -1,
+  hasEmptyNotice: html.indexOf('AI 상담사 루나가 항상 기다리고 있어요') !== -1,
+  roomsUntouched: before === 0 && app.state.rooms.length === 0,
+  hasRoomDataId: html.indexOf('data-room-id="ai-luna-room"') !== -1,
+  noFakeRoomInState: !(app.state.rooms || []).some(function (r) { return r && r.id === 'ai-luna-room'; })
+};
+""",
+    "로비: 실제 상담방 카드들과 함께 보이고 방 개수·카드 일러스트 계산은 그대로다": r"""
+reset();
+app.state.currentUser = 'u-client';
+var art = 'data:image/png;base64,AAAA';
+app.state.rooms = [
+  room('r1', '유진', 'u1', { title: '유진의 연애 리딩', cardArt: art, status: 'waiting' }),
+  room('r2', '화람타로', 'u2', { title: '화람 종합 타로', status: 'away' })
+];
+app.renderLobby();
+var html = gridHtml();
+globalThis.__res = {
+  hasLuna: html.indexOf('luna-lobby-card') !== -1,
+  hasRooms: html.indexOf('유진의 연애 리딩') !== -1 && html.indexOf('화람 종합 타로') !== -1,
+  artCards: html.split('card-art-card').length - 1,
+  lunaFirst: html.indexOf('luna-lobby-card') < html.indexOf('유진의 연애 리딩'),
+  badge: document.getElementById('roomCountBadge').textContent,
+  noBackdropInline: html.indexOf('backdrop-filter') === -1,
+  lunaNoVideo: html.indexOf('<video') === -1
+};
+""",
+    "무료 입장: enterLunaRoom 은 DB·코인·서버 호출 없이 전용 방을 열고 인사한다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.state.rooms = [room('r1', '유진', 'u1')];
+app.renderLobby();
+var coinsBefore = app.state.users[0].coins;
+var roomsBefore = app.state.rooms.length;
+var callsBefore = allCalls().length;
+app.enterLunaRoom();
+var view = document.getElementById('lunaRoomView');
+globalThis.__res = {
+  viewShown: !view.classList.contains('hidden'),
+  lobbyHidden: document.getElementById('lobbyView').classList.contains('hidden'),
+  authHidden: document.getElementById('authScreen').classList.contains('hidden'),
+  roomHidden: document.getElementById('roomView').classList.contains('hidden'),
+  heroAvatar: document.getElementById('lunaHeroAvatar').innerHTML.indexOf('<svg') !== -1,
+  greeting: lunaAnswers().length === 1 && lunaAnswers()[0].indexOf('건중') !== -1 && lunaAnswers()[0].indexOf('AI 상담사 루나') !== -1,
+  chatHtml: document.getElementById('lunaChatLog').innerHTML.indexOf('luna-bubble--luna') !== -1,
+  noCalls: allCalls().length === callsBefore,
+  coinsSame: app.state.users[0].coins === coinsBefore && coinsBefore === 7,
+  roomsSame: app.state.rooms.length === roomsBefore,
+  noCoinText: String(view.innerHTML || '').length >= 0,
+  readingHidden: document.getElementById('lunaReadingResult').classList.contains('hidden')
+};
+""",
+    "무료 입장: 로그인 전에는 들어올 수 없고 안내만 뜬다": r"""
+reset();
+app.enterLunaRoom();
+globalThis.__res = {
+  viewHidden: document.getElementById('lunaRoomView').classList.contains('hidden'),
+  toast: logs.filter(function (m) { return m.indexOf('toast:') === 0; })[0] || '',
+  noState: !app.lunaState
+};
+""",
+    "1장 리딩: 주제 칩 → 질문 자동 입력 → 카드 1장 + 한 줄 평 + 종합 조언": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+app.selectLunaTopic('love');
+var qVal = document.getElementById('lunaQuestionInput').value;
+var reading = app.handleLunaDraw({ preventDefault: function(){} });
+var html = document.getElementById('lunaReadingResult').innerHTML;
+var c = reading.cards[0];
+globalThis.__res = {
+  topic: app.lunaState.topic,
+  qVal: qVal,
+  cards: reading.cards.length,
+  spread: reading.spread,
+  question: reading.question,
+  lunaKey: reading.lunaKey,
+  topicLabel: reading.topicLabel,
+  deck: reading.deck,
+  cardId: c.cardId,
+  cardIdOk: /^(maj-\d+|min-(wands|cups|swords|pentacles)-\d{2})$/.test(c.cardId),
+  name: c.name,
+  lineHasName: c.line.indexOf(c.name) !== -1,
+  lineHasShort: c.line.indexOf(c.short) !== -1,
+  lineLong: c.line.length > 30,
+  headline: reading.summary.headline,
+  flow: reading.summary.flow,
+  advice: reading.summary.advice,
+  closing: reading.summary.closing,
+  htmlHasSummary: html.indexOf('루나의 종합 조언') !== -1,
+  htmlHasLine: html.indexOf('luna-line-text') !== -1,
+  htmlHasContinue: html.indexOf('app.lunaContinueFromReading()') !== -1,
+  htmlHasNew: html.indexOf('app.newLunaReading()') !== -1,
+  htmlHasFree: html.indexOf('무료 0 MC') !== -1,
+  htmlHasImg: html.indexOf('assets/decameron/') !== -1,
+  htmlHasPinkBorder: html.indexOf('luna-card-frame') !== -1,
+  shown: !document.getElementById('lunaReadingResult').classList.contains('hidden'),
+  noServer: allCalls().length === 0,
+  coinsSame: app.state.users[0].coins === 7
+};
+""",
+    "3장 리딩·덱 전환: 카드 3장이 겹치지 않고, 덱 그림(유니버셜↔본심 카드)이 바뀐다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+app.setLunaSpread(3);
+app.setLunaDeck('universal');
+document.getElementById('lunaQuestionInput').value = '그 사람과 다시 만날 수 있을까?';
+var reading = app.handleLunaDraw({ preventDefault: function(){} });
+var htmlU = document.getElementById('lunaReadingResult').innerHTML;
+var deckAtDraw = reading.deck;
+var ids = reading.cards.map(function (c) { return c.cardId; });
+var unique = ids.filter(function (v, i) { return ids.indexOf(v) === i; }).length;
+app.setLunaDeck('decameron');
+var htmlD = document.getElementById('lunaReadingResult').innerHTML;
+globalThis.__res = {
+  cards: reading.cards.length,
+  uniqueCards: unique,
+  positions: reading.cards.map(function (c) { return c.posLabel; }).join(','),
+  topicLabel: reading.topicLabel,
+  lunaKey: reading.lunaKey,
+  deckUniversal: deckAtDraw,
+  universalImgs: htmlU.indexOf('commons.wikimedia.org') !== -1,
+  hasThreeCols: htmlU.indexOf('is-count-3') !== -1,
+  verdict: reading.summary.verdict,
+  headline: reading.summary.headline,
+  flow: reading.summary.flow,
+  advice: reading.summary.advice,
+  deckNow: app.lunaState.deck,
+  readingDeckNow: reading.deck,
+  decameronImgs: htmlD.indexOf('assets/decameron/') !== -1,
+  universalGone: htmlD.indexOf('commons.wikimedia.org') === -1,
+  eachHasLine: reading.cards.every(function (c) { return c.line && c.line.indexOf(c.name) !== -1; }),
+  noServer: allCalls().length === 0
+};
+""",
+    "타로 질문: '금전' 주제 + 3장 + 역방향 카드가 섞여도 조언·마무리가 나온다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+app.setLunaSpread(3);
+app.selectLunaTopic('money');
+var reading = app.handleLunaDraw({ preventDefault: function(){} });
+var revCards = reading.cards.filter(function (c) { return c.isReversed; });
+var revWordingOk = revCards.every(function (c) { return /(거꾸로|역방향|갸웃|뒤집혀)/.test(c.line); });
+globalThis.__res = {
+  lunaKey: reading.lunaKey,
+  topicLabel: reading.topicLabel,
+  cards: reading.cards.length,
+  allLines: reading.cards.every(function (c) { return c.line.length > 30 && c.short && c.short.length > 0; }),
+  reversedOrUpright: reading.cards.every(function (c) { return typeof c.isReversed === 'boolean'; }),
+  revWordingOk: revWordingOk,
+  revCount: revCards.length,
+  hasAdvice: !!reading.summary.advice,
+  hasClosing: reading.summary.closing.indexOf('루나는 언제든') !== -1 || reading.summary.closing.length > 20,
+  hasMoneyTopic: reading.summary.headline.length > 10
+};
+""",
+    "능청 수다: 빠른 칩 4개와 주요 의도가 딱딱한 오류 없이 받아쳐진다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+var chips = ['오늘 좀 지쳤어', '야식 뭐 먹지', '나 좀 칭찬해 줘'];
+var chipOut = [];
+for (var i = 0; i < chips.length; i++) {
+  app.lunaQuickChat(chips[i]);
+  chipOut.push(lastLunaAnswer());
+}
+var probes = ['안녕', '너 누구야', '심심해', '오늘 너무 힘들어', '사랑해', '직장에서 힘들었어', '돈이 없다', '잠이 안 와', '나 위로해 줘', 'ㅁㄴㅇㄹ', '오늘 날씨 어때', '농담 하나 해 줘', '고마워', '잘 가'];
+var out = {};
+for (var j = 0; j < probes.length; j++) {
+  app.lunaReceiveChat(probes[j]);
+  out[probes[j]] = lastLunaAnswer();
+}
+var all = lunaAnswers().slice(1);
+globalThis.__res = {
+  chipOut: chipOut,
+  out: out,
+  allAnswered: all.every(function (t) { return t && t.length > 10; }),
+  noErrorPhrase: all.every(function (t) { return t.indexOf('이해하지 못') === -1 && t.indexOf('알 수 없') === -1; }),
+  tiredMentions: /(지쳤|고생|퇴근|피곤|야근|수고|쉬어)/.test(chipOut[0]),
+  hungryMentions: /(야식|배고|라면|떡볶이|치킨|피자|메뉴)/.test(chipOut[1]),
+  complimentMentions: /(칭찬|당신|센스|멋|별|만 점)/.test(chipOut[2]),
+  identityMentionsAI: (out['너 누구야'] || '').indexOf('AI') !== -1,
+  loveYouMentions: /(좋아|사랑|고백|콧등|보고)/.test(out['사랑해'] || ''),
+  workMentions: /(직장|회사|상사|일이|이직|카드|억울)/.test(out['직장에서 힘들었어'] || ''),
+  moneyMentions: /(돈|금전|지출|카드|월급)/.test(out['돈이 없다'] || ''),
+  sleepMentions: /(잠|밤|새벽|눈|자야|푹 자기)/.test(out['잠이 안 와'] || ''),
+  comfortMentions: /(속상|우산|화|울|힘들|편들|괜찮)/.test(out['나 위로해 줘'] || ''),
+  unknownCheeky: /(다시|설명|말해|들려|수정구슬|다시 한 번|흥미|귀)/.test(out['ㅁㄴㅇㄹ'] || ''),
+  greetOk: /(안녕|반가|어서|오셨)/.test(out['안녕'] || ''),
+  boredOk: /(심심|지루|카드|수정구슬|뽑|괴롭|취미|할 일)/.test(out['심심해'] || ''),
+  thanksOk: /(천만|별말|고맙|저장)/.test(out['고마워'] || ''),
+  byeOk: /(잘 가|안녕히|또 오|기다)/.test(out['잘 가'] || ''),
+  noDrawFromPlainChat: app.lunaState.reading === null,
+  chatHasBubbles: document.getElementById('lunaChatLog').innerHTML.indexOf('luna-bubble--user') !== -1
+};
+""",
+    "능청 수다: 같은 말을 여러 번 해도 같은 대답이 연달아 반복되지 않는다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+var same = [];
+for (var i = 0; i < 10; i++) { app.lunaQuickChat('야식 뭐 먹지'); same.push(lastLunaAnswer()); }
+var unknown = [];
+for (var j = 0; j < 12; j++) { app.lunaReceiveChat('우주선을 타고 싶어 ' + j); unknown.push(lastLunaAnswer()); }
+var consecutiveRepeat = 0;
+for (var k = 1; k < same.length; k++) { if (same[k] === same[k - 1]) consecutiveRepeat++; }
+var unknownRepeat = 0;
+for (var m = 1; m < unknown.length; m++) { if (unknown[m] === unknown[m - 1]) unknownRepeat++; }
+globalThis.__res = {
+  distinctSame: same.filter(function (v, idx) { return same.indexOf(v) === idx; }).length,
+  consecutiveRepeat: consecutiveRepeat,
+  distinctUnknown: unknown.filter(function (v, idx) { return unknown.indexOf(v) === idx; }).length,
+  unknownRepeat: unknownRepeat,
+  everyNonEmpty: same.concat(unknown).every(function (t) { return t.length > 10; })
+};
+""",
+    "채팅 속 타로 질문: '그 사람 속마음 봐 줘' → 카드 1장 자동 리딩 + 같은 질문은 다시 뽑지 않는다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+app.lunaQuickChat('그 사람 속마음 봐 줘');
+var r1 = app.lunaState.reading;
+var seq1 = app.lunaState.readingSeq;
+var html1 = document.getElementById('lunaReadingResult').innerHTML;
+var inputQ = document.getElementById('lunaQuestionInput').value;
+app.lunaQuickChat('그 사람 속마음 봐 줘');
+var seq2 = app.lunaState.readingSeq;
+globalThis.__res = {
+  readingMade: !!r1,
+  cards: r1 ? r1.cards.length : 0,
+  question: r1 ? r1.question : '',
+  topicLabel: r1 ? r1.topicLabel : '',
+  lunaKey: r1 ? r1.lunaKey : '',
+  seq1: seq1,
+  seq2: seq2,
+  noRedraw: seq1 === 1 && seq2 === 1,
+  inputSynced: inputQ === '그 사람 속마음 봐 줘',
+  replyMentionsCard: /(카드|뽑|펼쳐|두구두구)/.test(lastLunaAnswer()),
+  secondReplyMentionsAlready: /(이미|펴|방금|같은 질문)/.test(lastLunaAnswer()),
+  resultShown: html1.indexOf('루나의 종합 조언') !== -1,
+  shown: !document.getElementById('lunaReadingResult').classList.contains('hidden')
+};
+""",
+    "이어 묻기: '이어서 물어보기' 후 '그 카드 더 쉽게 설명해 줘'가 방금 카드로 답한다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+app.selectLunaTopic('work');
+app.handleLunaDraw({ preventDefault: function(){} });
+var r = app.lunaState.reading;
+var countBefore = app.lunaState.messages.length;
+app.lunaContinueFromReading();
+var countAfter = app.lunaState.messages.length;
+app.lunaReceiveChat('그 카드 더 쉽게 설명해 줘');
+var ans = lastLunaAnswer();
+globalThis.__res = {
+  continueAdded: countAfter > countBefore,
+  mentionsCardName: ans.indexOf(r.cards[0].name) !== -1,
+  mentionsShort: ans.indexOf(r.cards[0].short) !== -1,
+  mentionsHeadline: ans.indexOf(r.summary.headline) !== -1,
+  sameReading: app.lunaState.readingSeq === 1,
+  noError: ans.indexOf('이해하지 못') === -1
+};
+""",
+    "이어 묻기: 카드가 없을 때 '이 카드 무슨 뜻이야'는 타로 안내로 받아친다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+app.lunaReceiveChat('이 카드 무슨 뜻이야');
+globalThis.__res = { ans: lastLunaAnswer(), noError: lastLunaAnswer().indexOf('이해하지 못') === -1 };
+""",
+    "새로 카드 뽑기·로비로·홈 이동: 화면 전환이 꼬이지 않는다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.state.rooms = [room('r1', '유진', 'u1')];
+app.enterLunaRoom();
+app.selectLunaTopic('today');
+app.handleLunaDraw({ preventDefault: function(){} });
+var had = !!app.lunaState.reading;
+app.newLunaReading();
+var cleared = app.lunaState.reading === null && document.getElementById('lunaReadingResult').classList.contains('hidden');
+app.exitLunaRoom();
+var afterExit = {
+  lunaHidden: document.getElementById('lunaRoomView').classList.contains('hidden'),
+  lobbyShown: !document.getElementById('lobbyView').classList.contains('hidden'),
+  lobbyHasLunaCard: gridHtml().indexOf('luna-lobby-card') !== -1,
+  chatKept: app.lunaState.messages.length >= 1
+};
+app.enterLunaRoom();
+globalThis.__done = false;
+app.goHome().then(function () {
+  globalThis.__res = {
+    had: had,
+    cleared: cleared,
+    afterExit: afterExit,
+    goHomeExited: document.getElementById('lunaRoomView').classList.contains('hidden') && !document.getElementById('lobbyView').classList.contains('hidden')
+  };
+  globalThis.__done = true;
+});
+""",
+    "로그아웃: 루나 방을 열어 둔 채 로그아웃해도 방 화면이 남지 않는다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+globalThis.__done = false;
+app.logout().then(function () {
+  globalThis.__res = {
+    lunaHidden: document.getElementById('lunaRoomView').classList.contains('hidden'),
+    authShown: !document.getElementById('authScreen').classList.contains('hidden'),
+    galleryHasLuna: galleryHtml().indexOf('auth-luna-card') !== -1
+  };
+  globalThis.__done = true;
+});
+""",
+    "정적 점검: 방 구조·주제 칩·빠른 수다 칩·투명 표시가 모두 있고 외부 AI·서버 저장 코드가 없다": r"""
+reset();
+var viewStart = html_room_html.indexOf('id="lunaRoomView"');
+var viewEnd = html_room_html.indexOf('</section>', viewStart);
+var roomHtml = viewStart >= 0 ? html_room_html.slice(viewStart, viewEnd) : '';
+var mStart = html_full.indexOf('lunaEnsureState() {');
+var mEnd = html_full.indexOf('async init() {', mStart);
+var lunaBlock = mStart >= 0 ? html_full.slice(mStart, mEnd) : '';
+globalThis.__res = {
+  roomHtmlLen: roomHtml.length,
+  hasTopicChips: (roomHtml.match(/data-luna-topic=/g) || []).length,
+  hasSpreadBtns: (roomHtml.match(/data-luna-spread=/g) || []).length,
+  hasDeckBtns: (roomHtml.match(/data-luna-deck=/g) || []).length,
+  hasQuickChips: ['오늘 좀 지쳤어', '야식 뭐 먹지', '그 사람 속마음 봐 줘', '나 좀 칭찬해 줘'].every(function (t) { return html_full.indexOf(t) !== -1; }),
+  hasChatInput: html_full.indexOf('id="lunaChatInput"') !== -1 && html_full.indexOf('app.handleLunaChatSend(event)') !== -1,
+  hasDrawForm: html_full.indexOf('id="lunaQuestionForm"') !== -1 && html_full.indexOf('app.handleLunaDraw(event)') !== -1,
+  hasNewBtn: html_full.indexOf('app.newLunaReading()') !== -1,
+  hasLobbyBtns: html_full.indexOf('app.exitLunaRoom()') !== -1,
+  hasBadges: roomHtml.indexOf('AI 상담사') !== -1 && roomHtml.indexOf('상시 대기') !== -1 && roomHtml.indexOf('>무료<') !== -1 && roomHtml.indexOf('0 MC') !== -1,
+  hasAiNotice: roomHtml.indexOf('사람 상담사가 아닌') !== -1 && roomHtml.indexOf('저장되지 않아요') !== -1,
+  hasAurora: roomHtml.indexOf('luna-aurora') !== -1 && roomHtml.indexOf('luna-stars') !== -1,
+  hasLunaShell: roomHtml.indexOf('luna-shell') !== -1,
+  lunaBlockLen: lunaBlock.length,
+  noSupabaseInLuna: lunaBlock.indexOf('supabaseClient') === -1 && lunaBlock.indexOf('.from(') === -1 && lunaBlock.indexOf('.rpc(') === -1,
+  noFetchInLuna: lunaBlock.indexOf('fetch(') === -1 && lunaBlock.indexOf('XMLHttpRequest') === -1,
+  noLocalStorageInLuna: lunaBlock.indexOf('localStorage') === -1,
+  noExternalAi: !/openai|anthropic|gemini|chatgpt|claude\.ai/i.test(lunaBlock),
+  noErrorPhrase: html_full.indexOf('이해하지 못했습니다') === -1,
+  lunaConstsExist: html_full.indexOf('const LUNA_TOPICS = [') !== -1 && html_full.indexOf('const LUNA_CHAT_POOLS = {') !== -1,
+  reuseDeckData: lunaBlock.indexOf('FULL_78_DECK') !== -1 && lunaBlock.indexOf('readingshouldnot') === -1 && lunaBlock.indexOf('detectReadingTopic') !== -1 && lunaBlock.indexOf('readingCardPlainMeaning') !== -1,
+  marqueeCardInShowcase: html_full.indexOf('lunaMarqueeCardHtml()') !== -1,
+  lobbyCardInLobby: html_full.indexOf('const lunaCard = this.lunaLobbyCardHtml();') !== -1,
+  enterHidesLobby: html_full.indexOf("document.getElementById('lobbyView').classList.add('hidden');\n        document.getElementById('roomView').classList.add('hidden');\n        const view = document.getElementById('lunaRoomView');") !== -1,
+  cssPresent: html_full.indexOf('.luna-lobby-card {') !== -1 && html_full.indexOf('.luna-shell {') !== -1 && html_full.indexOf('.auth-luna-card {') !== -1
+};
+""",
+}
+
+
+ctx = quickjs.Context()
+ctx.eval(HARNESS)
+ctx.eval(src)      # 인라인 스크립트 전체 문법 검사(실행) 겸함
+ctx.eval(BASE)
+ctx.eval("var html_full = " + json.dumps(html) + "; var html_room_html = " + json.dumps(html) + ";")
+
+
+def drain():
+    for _ in range(2000):
+        if ctx.eval("globalThis.__done === true"):
+            return True
+        ctx.execute_pending_job()
+    return False
+
+
+res = {}
+
+
+def run(name, code):
+    ctx.eval("globalThis.__done = false; globalThis.__res = null;")
+    ctx.eval(code)
+    if ctx.eval("globalThis.__done === true || globalThis.__res !== null"):
+        ok = True
+    else:
+        ok = drain()
+    return json.loads(ctx.eval("JSON.stringify(globalThis.__res)")) if ok else None
+
+
+for name, code in SCENARIOS.items():
+    res[name] = run(name, code)
+
+checks = []
+
+
+def add(name, ok, detail=None):
+    checks.append((name, bool(ok), detail))
+
+
+a = res["로그인 마키: 상담사 카드 줄 맨 앞에 항상 루나 카드가 보인다"]
+add("로그인 마키에 루나 카드(auth-luna-card)가 맨 앞에 그려진다",
+    a and a["hasLunaCard"] and a["lunaFirst"] and a["counselorCards"] == 3, a)
+add("루나 카드에 AI 상담사 · 상시 대기 · 무료 배지와 '루나 · 무료 타로 & 수다'가 보인다",
+    a and a["hasAiBadge"] and a["hasAlwaysBadge"] and a["hasFreeBadge"] and a["lunaName"] and a["subLabel"], a)
+add("루나 카드에 연분홍 달·별·타로 카드 SVG 아바타가 들어간다",
+    a and a["hasSvg"] and a["aria"], a)
+add("로그인 마키 카드는 상태 배지(부재중·상담 중·대기중) 없이 기존과 같은 톤을 유지한다",
+    a and a["noStatusWords"] and a["hasCounselorNames"], a)
+add("마키를 그리는 동안 서버 호출을 새로 하지 않는다", a and a["noRpc"], a)
+
+b = res["로그인 마키: 상담사가 한 명도 없어도 루나 카드 한 장이 보인다"]
+add("상담사가 없어도 루나 카드가 빈 카드 뒤로 사라지지 않고 한 장으로 보인다",
+    b and b["hasLuna"] and b["noEmptyPlaceholder"] and b["noCounselorCard"], b)
+add("상담사가 없을 때는 is-single(가운데 한 장)로 놓인다", b and b["singleClass"], b)
+add("루나 카드 하나에도 세 배지가 모두 보인다", b and b["hasBadges"], b)
+
+c = res["로비: 상담사 방이 없어도 AI 상담사 루나 카드가 항상 맨 앞에 보인다"]
+add("상담사 방이 없어도 로비 맨 앞에 AI 상담사 루나 카드가 보인다",
+    c and c["hasLunaCard"] and c["hasTitle"] and c["hasEnterBtn"] and c["hasRoomDataId"], c)
+add("로비 루나 카드에 AI 상담사 · 상시 대기 · 무료 · 0 MC 가 표시된다",
+    c and c["hasPills"], c)
+add("로비 루나 카드에 원형 SVG 아바타와 안내 문구가 있다", c and c["hasSvgAvatar"] and c["hasEmptyNotice"], c)
+add("루나 방은 DB rooms 에 끼워 넣지 않는다(상태 배열·개수 그대로)",
+    c and c["roomsUntouched"] and c["noFakeRoomInState"], c)
+
+d = res["로비: 실제 상담방 카드들과 함께 보이고 방 개수·카드 일러스트 계산은 그대로다"]
+add("실제 상담방 카드들과 함께 보이고 루나 카드가 맨 앞이다",
+    d and d["hasLuna"] and d["hasRooms"] and d["lunaFirst"], d)
+add("카드 일러스트 개수 계산(card-art-card)은 실제 방 수 하나만 센다", d and d["artCards"] == 1, d)
+add("로비 방 개수 배지에 AI 루나 상시 대기를 덧붙여 안내한다", d and "AI 루나 상시 대기" in d["badge"], d)
+add("루나 카드는 로비의 블러·영상 레이어 규칙을 깨지 않는다", d and d["noBackdropInline"] and d["lunaNoVideo"], d)
+
+e = res["무료 입장: enterLunaRoom 은 DB·코인·서버 호출 없이 전용 방을 열고 인사한다"]
+add("enterLunaRoom 이 로비를 숨기고 루나 방을 연다", e and e["viewShown"] and e["lobbyHidden"] and e["authHidden"] and e["roomHidden"], e)
+add("루나 방을 열면 원형 아바타와 첫 인사가 준비된다", e and e["heroAvatar"] and e["greeting"] and e["chatHtml"], e)
+add("입장·대화에 서버(DB·RPC) 호출이 0건이고 코인·방 목록이 그대로다",
+    e and e["noCalls"] and e["coinsSame"] and e["roomsSame"], e)
+add("아직 카드를 뽑기 전에는 리딩 결과가 숨겨져 있다", e and e["readingHidden"], e)
+
+f = res["무료 입장: 로그인 전에는 들어올 수 없고 안내만 뜬다"]
+add("로그인 전에는 루나 방이 열리지 않고 안내 토스트만 뜬다",
+    f and f["viewHidden"] and f["noState"] and "로그인" in f["toast"], f)
+
+g = res["1장 리딩: 주제 칩 → 질문 자동 입력 → 카드 1장 + 한 줄 평 + 종합 조언"]
+add("주제 칩(연애)을 누르면 질문이 자동으로 들어가고 주제가 잡힌다",
+    g and g["topic"] == "love" and "연애" in g["qVal"], g)
+add("카드 뽑기로 1장 리딩이 만들어지고 기존 78장 덱의 실제 카드 id 를 쓴다",
+    g and g["cards"] == 1 and g["spread"] == 1 and g["cardIdOk"], g)
+add("카드 한 줄 평에 카드 이름과 일상어 풀이가 들어가고 충분히 구체적이다",
+    g and g["lineHasName"] and g["lineHasShort"] and g["lineLong"], g)
+add("종합 조언(한 줄 결론·흐름·오늘 해 볼 것·마무리)이 모두 만들어진다",
+    g and g["headline"] and g["flow"] and g["advice"] and g["closing"], g)
+add("결과 화면에 카드 그림(본심 카드 로컬 이미지)·루나의 종합 조언·이어서/새로 버튼·무료 표시가 나온다",
+    g and g["htmlHasSummary"] and g["htmlHasLine"] and g["htmlHasImg"] and g["htmlHasContinue"] and g["htmlHasNew"] and g["htmlHasFree"] and g["htmlHasPinkBorder"] and g["shown"], g)
+add("1장 리딩도 무료(0 MC)이고 서버 호출·코인 차감이 없다", g and g["noServer"] and g["coinsSame"], g)
+
+h = res["3장 리딩·덱 전환: 카드 3장이 겹치지 않고, 덱 그림(유니버셜↔본심 카드)이 바뀐다"]
+add("3장 스프레드가 과거·현재·미래 자리로 3장 뽑히고 카드가 겹치지 않는다",
+    h and h["cards"] == 3 and h["uniqueCards"] == 3 and h["positions"] == "과거,현재,미래", h)
+add("재회 질문이 재회 주제로 잡히고 판단형 결론(verdict)이 나온다",
+    h and h["topicLabel"] == "재회" and h["verdict"] in ("positive", "conditional", "cautious"), h)
+add("유니버셜 덱을 고르면 기존 유니버셜 그림(위키미디어 공용)으로 그린다",
+    h and h["deckUniversal"] == "universal" and h["universalImgs"] and h["hasThreeCols"], h)
+add("본심 카드로 바꾸면 결과 카드 그림도 로컬 assets/decameron 그림으로 다시 그린다",
+    h and h["deckNow"] == "decameron" and h["readingDeckNow"] == "decameron" and h["decameronImgs"] and h["universalGone"], h)
+add("3장 모두 카드 이름이 들어간 한 줄 평을 따로 갖는다", h and h["eachHasLine"], h)
+add("3장 리딩도 서버 호출이 0건이다", h and h["noServer"], h)
+
+i = res["타로 질문: '금전' 주제 + 3장 + 역방향 카드가 섞여도 조언·마무리가 나온다"]
+add("금전 주제가 금전으로 잡히고 3장 모두 한 줄 평·일상어 풀이가 있다",
+    i and i["topicLabel"] == "금전" and i["cards"] == 3 and i["allLines"], i)
+add("정·역방향이 섞여도 조언과 마무리 문장이 만들어진다",
+    i and i["hasAdvice"] and i["hasClosing"] and i["revWordingOk"], i)
+
+j = res["능청 수다: 빠른 칩 4개와 주요 의도가 딱딱한 오류 없이 받아쳐진다"]
+add("빠른 수다 칩(지쳤어·야식·칭찬)이 각각 상황에 맞게 능청스럽게 대꾸한다",
+    j and j["tiredMentions"] and j["hungryMentions"] and j["complimentMentions"], j)
+add("인사·정체·사랑해·직장·돈·잠·위로·심심·감사·작별·농담·날씨에 알맞은 대답이 나온다",
+    j and j["greetOk"] and j["identityMentionsAI"] and j["loveYouMentions"] and j["workMentions"] and j["moneyMentions"] and j["sleepMentions"] and j["comfortMentions"] and j["boredOk"] and j["thanksOk"] and j["byeOk"], j)
+add("모르는 말에도 딱딱한 오류 문구 없이 능청스럽게 되묻고 대화를 잇는다",
+    j and j["unknownCheeky"] and j["noErrorPhrase"] and j["allAnswered"], j)
+add("평범한 수다로는 카드를 뽑지 않고, 대화가 말풍선으로 쌓인다",
+    j and j["noDrawFromPlainChat"] and j["chatHasBubbles"], j)
+
+k = res["능청 수다: 같은 말을 여러 번 해도 같은 대답이 연달아 반복되지 않는다"]
+add("같은 말('야식 뭐 먹지')을 10번 해도 여러 가지 대답이 번갈아 나온다",
+    k and k["distinctSame"] >= 5 and k["consecutiveRepeat"] == 0, k)
+add("모르는 말을 12번 해도 같은 대답이 연달아 나오지 않는다",
+    k and k["distinctUnknown"] >= 5 and k["unknownRepeat"] == 0, k)
+add("모든 대답이 비어 있지 않은 한국어 문장이다", k and k["everyNonEmpty"], k)
+
+l = res["채팅 속 타로 질문: '그 사람 속마음 봐 줘' → 카드 1장 자동 리딩 + 같은 질문은 다시 뽑지 않는다"]
+add("'그 사람 속마음 봐 줘'가 속마음 주제 카드 1장 리딩으로 이어진다",
+    l and l["readingMade"] and l["cards"] == 1 and l["topicLabel"] == "속마음" and l["lunaKey"] == "mind", l)
+add("채팅 질문이 위 타로 질문칸에 맞춰지고 결과 화면이 펼쳐진다",
+    l and l["inputSynced"] and l["resultShown"] and l["shown"], l)
+add("같은 질문을 다시 말하면 새로 뽑지 않고 이미 펼쳐 둔 결과를 안내한다",
+    l and l["noRedraw"] and l["replyMentionsCard"] and l["secondReplyMentionsAlready"], l)
+
+m = res["이어 묻기: '이어서 물어보기' 후 '그 카드 더 쉽게 설명해 줘'가 방금 카드로 답한다"]
+add("'이어서 물어보기'가 채팅에 안내를 붙이고 입력을 준비한다", m and m["continueAdded"], m)
+add("'그 카드 더 쉽게 설명해 줘'가 방금 카드 이름·풀이·결론으로 답한다",
+    m and m["mentionsCardName"] and m["mentionsShort"] and m["mentionsHeadline"] and m["sameReading"], m)
+add("이어 묻기 답변에도 딱딱한 오류 문구가 없다", m and m["noError"], m)
+
+n = res["이어 묻기: 카드가 없을 때 '이 카드 무슨 뜻이야'는 타로 안내로 받아친다"]
+add("카드를 뽑기 전 '이 카드 무슨 뜻이야'는 타로 뽑기 안내로 부드럽게 받아친다",
+    n and ("타로" in n["ans"] or "카드" in n["ans"] or "뽑" in n["ans"]) and n["noError"], n)
+
+o = res["새로 카드 뽑기·로비로·홈 이동: 화면 전환이 꼬이지 않는다"]
+add("'새로 카드 뽑기'가 결과를 비우고 입력칸을 준비한다", o and o["had"] and o["cleared"], o)
+add("'로비로'가 루나 방을 닫고 로비(루나 카드 포함)로 돌아가며 대화는 유지한다",
+    o and o["afterExit"]["lunaHidden"] and o["afterExit"]["lobbyShown"] and o["afterExit"]["lobbyHasLunaCard"] and o["afterExit"]["chatKept"], o)
+add("ARCANA LIVE(goHome)를 눌러도 루나 방이 닫히고 로비로 간다", o and o["goHomeExited"], o)
+
+p = res["로그아웃: 루나 방을 열어 둔 채 로그아웃해도 방 화면이 남지 않는다"]
+add("루나 방을 연 채 로그아웃하면 방 화면이 사라지고 로그인 화면(루나 카드 포함)으로 돌아간다",
+    p and p["lunaHidden"] and p["authShown"] and p["galleryHasLuna"], p)
+
+q = res["정적 점검: 방 구조·주제 칩·빠른 수다 칩·투명 표시가 모두 있고 외부 AI·서버 저장 코드가 없다"]
+add("방 안에 주제 칩 6개·장수 2개·덱 3개·카드 뽑기 폼·채팅 입력·빠른 수다 칩 4개가 있다",
+    q and q["hasTopicChips"] == 6 and q["hasSpreadBtns"] == 2 and q["hasDeckBtns"] == 3 and q["hasDrawForm"] and q["hasChatInput"] and q["hasQuickChips"], q)
+add("방 상단·카드에 AI 상담사 · 상시 대기 · 무료 · 0 MC 와 '사람 상담사가 아닌 AI' 안내가 있다",
+    q and q["hasBadges"] and q["hasAiNotice"], q)
+add("새로 카드 뽑기·로비로 버튼과 오로라·별빛·유리 카드 배경(luna-shell/aurora/stars)이 있다",
+    q and q["hasNewBtn"] and q["hasLobbyBtns"] and q["hasAurora"] and q["hasLunaShell"] and q["cssPresent"], q)
+add("루나 방 코드 블록에 supabaseClient·fetch·localStorage·외부 AI API 가 전혀 없다",
+    q and q["noSupabaseInLuna"] and q["noFetchInLuna"] and q["noLocalStorageInLuna"] and q["noExternalAi"], q)
+add("딱딱한 오류 문구('이해하지 못했습니다')가 앱 어디에도 없다", q and q["noErrorPhrase"], q)
+add("기존 78장 덱 데이터(FULL_78_DECK)·주제 감지·일상어 풀이를 그대로 재사용한다",
+    q and q["lunaConstsExist"] and q["reuseDeckData"], q)
+add("로그인 마키와 로비 방 목록에 루나 카드가 실제로 연결돼 있다",
+    q and q["marqueeCardInShowcase"] and q["lobbyCardInLobby"], q)
+
+fails = 0
+for name, ok, *rest in checks:
+    print(("통과  " if ok else "실패  ") + name)
+    if not ok:
+        fails += 1
+        if rest:
+            print("      ", json.dumps(rest[0], ensure_ascii=False)[:600])
+print()
+print("총 %d개 · 실패 %d개" % (len(checks), fails))
+raise SystemExit(1 if fails else 0)
