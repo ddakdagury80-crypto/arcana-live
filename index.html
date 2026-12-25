@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261226002837" />
+  <meta name="arcana-build" content="20261226005627" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -3285,6 +3285,104 @@
             문코인은 상담 전용이며 양도·선물·현금교환이 불가하고, 상담에 쓰이면 소멸합니다. 정산은 상담사에게 원화로 지급되며 사업소득 원천징수(3.3%) 대상입니다. 사업자등록 후 세금계산서를 발행하면 3.3%는 공제하지 않습니다.
           </p>
         </div>
+        <!-- 🎙️ 루나봇 · 스푼 방송 매니저 패널 (로그인한 상담사·관리자에게만 보인다 — 일반 내담자에게는 숨김) -->
+        <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 min-w-0 hidden" id="lunaBotPanel">
+          <div class="flex items-start justify-between gap-2 mb-1">
+            <p class="text-xs font-bold text-[#2D2430] keep-all">🎙️ 루나봇 · 스푼 방송 매니저</p>
+            <span id="lunaBotStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-[#6B5E70] border border-[#B76E79]/25 whitespace-nowrap shrink-0">확인 중</span>
+          </div>
+          <p class="text-[11px] text-[#6B5E70] keep-all leading-relaxed mb-2">스푼 라디오 방송을 진행할 때 방장님을 도와드리는 매니저 봇이에요. 동의한 본인 방송에만 인사·좋아요 감사·선물 감사 멘트를 보내 드려요.</p>
+          <p id="lunaBotStatusText" class="text-[11px] font-semibold text-[#6B5E70] keep-all leading-snug mb-2">연동 상태를 확인하고 있어요…</p>
+          <button type="button" id="lunaBotConnectBtn" onclick="app.startLunaBotConnect()" class="w-full rose-gold-btn py-2 rounded-xl text-xs font-bold">스푼으로 루나봇 연동하기</button>
+          <p class="text-[10.5px] text-[#964F5B] mt-1.5 keep-all leading-snug">앱을 등록한 스푼 계정이 곧 봇 계정으로 채팅해요. 등록한 본인 방송에는 연동되지 않으며, 다른 DJ분이 동의해 주신 방송에서만 작동해요.</p>
+
+          <div id="lunaBotControls" class="hidden mt-3 space-y-3">
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="lunaBotModeSendBtn" onclick="app.setLunaBotPreviewMode(false)" class="flex-1 px-2 py-1.5 rounded-lg text-[11px] font-bold border border-[#B76E79] bg-[#B76E79] text-white whitespace-nowrap" aria-pressed="true">📤 실제 보내기</button>
+              <button type="button" id="lunaBotModePreviewBtn" onclick="app.setLunaBotPreviewMode(true)" class="flex-1 px-2 py-1.5 rounded-lg text-[11px] font-bold border border-[#B76E79]/25 bg-white text-[#964F5B] whitespace-nowrap" aria-pressed="false">👁 미리보기</button>
+            </div>
+            <p class="text-[10.5px] text-[#6B5E70] keep-all leading-snug">‘👁 미리보기’를 켜면 실제로 보내지 않고 방송에 나갈 문구만 먼저 확인할 수 있어요.</p>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-[#964F5B] mb-1" for="lunaBotNicknameInput">청취자·내담자 닉네임 (선택)</label>
+              <input id="lunaBotNicknameInput" type="text" maxlength="20" placeholder="예: 달빛" class="w-full px-3 py-2 rounded-xl bg-white border border-[#B76E79]/20 text-xs outline-none" />
+            </div>
+
+            <div class="rounded-xl bg-white border border-[#B76E79]/20 px-3 py-2.5" id="lunaBotManagerBlock">
+              <p class="text-[11px] font-bold text-[#2D2430] mb-1.5 keep-all">기본 방송 매니저 모드 <span class="font-semibold text-[#6B5E70]">· 아르카나 라이브는 첫 자기소개 체크 시에만</span></p>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" onclick="app.sendLunaBot('intro')" class="soft-pill-btn px-2 py-2 rounded-xl text-[11px] font-bold text-[#2D2430] keep-all leading-tight">👋 첫 자기소개</button>
+                <button type="button" onclick="app.sendLunaBot('welcome')" class="soft-pill-btn px-2 py-2 rounded-xl text-[11px] font-bold text-[#2D2430] keep-all leading-tight">🚪 입장 인사</button>
+                <button type="button" onclick="app.sendLunaBot('like_react')" class="soft-pill-btn px-2 py-2 rounded-xl text-[11px] font-bold text-[#2D2430] keep-all leading-tight">💖 좋아요 감사</button>
+                <button type="button" onclick="app.sendLunaBot('thanks_gift')" class="soft-pill-btn px-2 py-2 rounded-xl text-[11px] font-bold text-[#2D2430] keep-all leading-tight">🥄 스푼·선물 감사</button>
+                <button type="button" onclick="app.sendLunaBot('break')" class="soft-pill-btn px-2 py-2 rounded-xl text-[11px] font-bold text-[#2D2430] keep-all leading-tight">☕ 잠시 휴식</button>
+                <button type="button" onclick="app.sendLunaBot('closing')" class="soft-pill-btn px-2 py-2 rounded-xl text-[11px] font-bold text-[#2D2430] keep-all leading-tight">🌙 방송 마감</button>
+              </div>
+              <label class="mt-1.5 flex items-start gap-2 text-[10.5px] font-semibold text-[#6B5E70] cursor-pointer select-none">
+                <input id="lunaBotIntroArcanaToggle" type="checkbox" checked class="w-4 h-4 mt-0.5 accent-[#B76E79] shrink-0" />
+                <span class="keep-all leading-snug">‘👋 첫 자기소개’에 ‘아르카나 라이브’ 이름 넣기 (체크 해제 시 방송 매니저 소개만 전해요)</span>
+              </label>
+              <div class="mt-1.5 space-y-1.5">
+                <button type="button" id="lunaBotMiniTarotBtn" onclick="app.sendLunaBotMiniTarot()" class="w-full soft-pill-btn px-2 py-2 rounded-xl text-[11px] font-bold text-[#964F5B] keep-all leading-tight">🔮 스푼 1장 미니</button>
+                <button type="button" id="lunaBotFlow3Btn" onclick="app.sendLunaBotThreeCardFlow()" class="w-full soft-pill-btn px-2 py-2 rounded-xl text-[11px] font-bold text-[#964F5B] keep-all leading-tight">🌙 스푼 3장 흐름</button>
+                <button type="button" id="lunaBotCelticBtn" onclick="app.sendLunaBotCelticCross()" class="w-full soft-pill-btn px-2 py-2 rounded-xl text-[11px] font-bold text-[#964F5B] keep-all leading-tight">👑 큰 스푼 켈틱 크로스 요약</button>
+              </div>
+              <p class="text-[10.5px] text-[#6B5E70] mt-1 keep-all leading-snug">🥄 스푼·선물 감사 영역: 순수 감사 멘트, 1장 미니, 3장 흐름, 큰 스푼 켈틱 크로스(10장) 중 골라 보내요. 채팅은 200자 이하 요약이고 아르카나 홍보 문구는 넣지 않아요.</p>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-[#2D2430] mb-1" for="lunaBotCustomInput">✍️ 직접 멘트 보내기</label>
+              <textarea id="lunaBotCustomInput" rows="2" maxlength="200" oninput="app.updateLunaBotCustomCount()" placeholder="방송에 보낼 멘트를 200자 이하로 적어 주세요." class="w-full px-3 py-2 rounded-xl bg-white border border-[#B76E79]/20 text-xs outline-none resize-none"></textarea>
+              <div class="flex items-center justify-between gap-2 mt-1">
+                <span id="lunaBotCustomCount" class="text-[10.5px] font-semibold text-[#6B5E70]">0 / 200자</span>
+                <button type="button" id="lunaBotCustomSendBtn" onclick="app.sendLunaBot('custom')" class="rose-gold-btn px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 whitespace-nowrap">보내기</button>
+              </div>
+            </div>
+
+            <div id="lunaBotResultBox" class="hidden rounded-xl bg-white border border-[#B76E79]/25 px-3 py-2.5 min-w-0">
+              <p id="lunaBotResultTitle" class="text-[11px] font-bold text-[#964F5B] mb-1 keep-all"></p>
+              <p id="lunaBotResultText" class="text-xs text-[#2D2430] keep-all break-words whitespace-pre-wrap leading-relaxed"></p>
+              <p id="lunaBotResultMeta" class="text-[10.5px] text-[#6B5E70] mt-1 keep-all"></p>
+            </div>
+
+            <!-- 3장·10장 배열: 채팅 요약에는 없는 전체 카드(위치명·카드명·키워드)를 상담사가 방송에서 직접 풀어 줄 수 있게 보여 준다 -->
+            <div id="lunaBotSpreadBox" class="hidden rounded-xl bg-white border border-[#B76E79]/25 px-3 py-2.5 min-w-0">
+              <p id="lunaBotSpreadTitle" class="text-[11px] font-bold text-[#964F5B] mb-1 keep-all"></p>
+              <ol id="lunaBotSpreadList" class="space-y-1 text-[11px] text-[#2D2430]"></ol>
+              <p class="text-[10.5px] text-[#6B5E70] mt-1.5 keep-all leading-snug">채팅에는 핵심만 요약해 보내고, 이 배열(위치명·카드명·키워드)은 상담사님이 방송에서 직접 풀어 주세요.</p>
+            </div>
+
+            <details id="lunaBotTarotSection" class="rounded-xl bg-white border border-[#B76E79]/20 px-3 py-2">
+              <summary class="text-[11px] font-bold text-[#2D2430] cursor-pointer keep-all">🔮 타로 전용 멘트 (방장님이 원하실 때만)</summary>
+              <div class="grid grid-cols-1 gap-1.5 mt-2">
+                <button type="button" onclick="app.sendLunaBot('call_next')" class="soft-pill-btn px-2 py-2 rounded-xl text-[11px] font-bold text-[#2D2430] keep-all">📣 다음 내담자 부르기</button>
+                <button type="button" onclick="app.sendLunaBot('queue_status')" class="soft-pill-btn px-2 py-2 rounded-xl text-[11px] font-bold text-[#2D2430] keep-all">📋 현재 대기 인원 알리기</button>
+                <button type="button" onclick="app.sendLunaBot('open')" class="soft-pill-btn px-2 py-2 rounded-xl text-[11px] font-bold text-[#2D2430] keep-all">🔮 타로 접수 시작</button>
+              </div>
+              <p class="text-[10.5px] text-[#6B5E70] mt-1.5 keep-all leading-snug">타로 전용 멘트에는 ‘아르카나 라이브’ 안내 문장이 들어가요. ‘다음 내담자 부르기’는 위 닉네임을 적어야 보낼 수 있어요.</p>
+            </details>
+
+            <div class="rounded-xl bg-white border border-[#B76E79]/20 px-3 py-2.5">
+              <p class="text-[11px] font-bold text-[#2D2430] mb-1.5 keep-all">🎚️ 방별 말투 · 자주 쓰는 인사 저장</p>
+              <label class="block text-[10.5px] font-semibold text-[#964F5B] mb-1" for="lunaBotToneSelect">말투</label>
+              <select id="lunaBotToneSelect" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-[#B76E79]/20 text-xs font-semibold outline-none">
+                <option value="warm">따뜻하게</option>
+                <option value="bright">밝게</option>
+                <option value="calm">차분하게</option>
+              </select>
+              <label class="block text-[10.5px] font-semibold text-[#964F5B] mt-2 mb-1" for="lunaBotRoomIntroInput">방 소개 한 줄</label>
+              <input id="lunaBotRoomIntroInput" type="text" maxlength="200" placeholder="예: 편안한 타로 방송입니다." class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-[#B76E79]/20 text-xs outline-none" />
+              <label class="block text-[10.5px] font-semibold text-[#964F5B] mt-2 mb-1" for="lunaBotGreetingsInput">자주 쓰는 인사말 (한 줄에 하나씩 · {nickname} 사용 가능)</label>
+              <textarea id="lunaBotGreetingsInput" rows="2" placeholder="안녕하세요 {nickname}님! 반가워요 :)" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-[#B76E79]/20 text-xs outline-none resize-none"></textarea>
+              <label class="block text-[10.5px] font-semibold text-[#964F5B] mt-2 mb-1" for="lunaBotLikeInput">좋아요 리액션 예시 (한 줄에 하나씩)</label>
+              <textarea id="lunaBotLikeInput" rows="2" placeholder="하트 감사해요!" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-[#B76E79]/20 text-xs outline-none resize-none"></textarea>
+              <label class="block text-[10.5px] font-semibold text-[#964F5B] mt-2 mb-1" for="lunaBotThanksInput">스푼·선물 감사 예시 (한 줄에 하나씩)</label>
+              <textarea id="lunaBotThanksInput" rows="2" placeholder="{nickname}님, 선물 정말 감사합니다!" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-[#B76E79]/20 text-xs outline-none resize-none"></textarea>
+              <button type="button" id="lunaBotStyleSaveBtn" onclick="app.saveLunaBotStyle()" class="w-full mt-2 rose-gold-btn py-2 rounded-xl text-xs font-bold">말투·인사 저장</button>
+              <p id="lunaBotStyleStatus" class="text-[10.5px] text-[#6B5E70] mt-1 keep-all"></p>
+            </div>
+          </div>
+        </div>
         <div>
           <p class="text-xs font-bold text-[#2D2430] mb-1">카드 덱 (그림)</p>
           <div class="grid grid-cols-3 gap-2">
@@ -3436,18 +3534,17 @@
       </form>
     </div>
 
-    <div class="flex items-center justify-between gap-2 mb-3">
-      <div>
-        <h2 class="text-base font-bold text-[#2D2430]">✨ 실시간 1:1 타로 리딩룸</h2>
-        <p class="text-[11px] text-[#6B5E70]">새 상담실 실시간 반영 · 화면을 아래로 당겨 새로고침</p>
-        <p class="text-[11px] font-semibold text-[#964F5B] keep-all">입장 무료 · 상담 중 후원(MC)으로 상담사에게 정산돼요</p>
+    <!-- 로비 상단 제목 줄: 360px 모바일에서는 제목·새로고침 버튼이 첫 줄, 방 개수 배지가 둘째 줄(전체 너비)로 펴진다. -->
+    <div id="roomListHeader" class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 mb-3">
+      <div class="min-w-0 flex-1">
+        <h2 class="text-base font-bold text-[#2D2430] keep-all leading-snug">✨ 실시간 1:1 타로 리딩룸</h2>
+        <p class="text-[11px] text-[#6B5E70] keep-all leading-snug">새 상담실 실시간 반영 · 화면을 아래로 당겨 새로고침</p>
+        <p class="text-[11px] font-semibold text-[#964F5B] keep-all leading-snug">입장 무료 · 상담 중 후원(MC)으로 상담사에게 정산돼요</p>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button type="button" onclick="app.refreshRoomsFromCloud(true)" class="soft-pill-btn px-2.5 py-1 rounded-lg text-[11px] font-bold">
-          새로고침
-        </button>
-        <span id="roomCountBadge" class="text-xs font-semibold text-[#6B5E70]"></span>
-      </div>
+      <button type="button" onclick="app.refreshRoomsFromCloud(true)" class="soft-pill-btn px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 whitespace-nowrap">
+        새로고침
+      </button>
+      <span id="roomCountBadge" class="order-last basis-full w-full sm:basis-auto sm:w-auto text-[11px] sm:text-xs font-semibold text-[#6B5E70] keep-all leading-snug"></span>
     </div>
     <div id="roomListGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
   </section>
@@ -6468,6 +6565,96 @@
     // 상담사 호출 팝업을 닫아 둔 호출 건(줄 행 id + called_at). 같은 호출은 다시 띄우지 않는다.
     const CALL_POPUP_ACK_KEY = 'arcana.callPopupAck';
 
+    // ── 🎙️ 루나봇 · 스푼 방송 매니저 ───────────────────────────────────────
+    // 서버 규격(supabase/functions/README_스푼_봇_연동.md)을 그대로 쓴다.
+    // 프런트는 상태 보기(spoon_connection_status) · 연동 시작(arcana_spoon_oauth_start) ·
+    // 방별 말투 저장(arcana_spoon_set_bot_style) · 멘트 전송(spoon-bot-send)만 호출한다.
+    const LUNA_BOT_KIND_LABELS = {
+      intro: '👋 첫 자기소개',
+      welcome: '🚪 입장 인사',
+      like_react: '💖 좋아요 감사',
+      thanks_gift: '🥄 스푼·선물 감사',
+      break: '☕ 잠시 휴식',
+      closing: '🌙 방송 마감',
+      custom: '✍️ 직접 멘트',
+      call_next: '📣 다음 내담자 부르기',
+      queue_status: '📋 현재 대기 인원 알리기',
+      open: '🔮 타로 접수 시작',
+      mini_tarot: '🔮 스푼 1장 미니',
+      flow3: '🌙 스푼 3장 흐름',
+      celtic: '👑 큰 스푼 켈틱 크로스 요약'
+    };
+    const LUNA_BOT_ALLOWED_KINDS = ['intro', 'welcome', 'like_react', 'thanks_gift', 'break', 'closing', 'custom', 'call_next', 'queue_status', 'open'];
+    // 👋 첫 자기소개 – 방장이 체크(기본)한 경우에만 '아르카나 라이브' 이름이 들어간다.
+    const LUNA_BOT_INTRO_ARCANA = '안녕하세요! 아르카나 라이브 AI타로봇 루나예요. 방장님 방송 진행과 타로 리액션을 도와드릴게요 :)';
+    const LUNA_BOT_INTRO_PLAIN = '안녕하세요! 방장님 방송 진행을 도와드리는 AI타로봇 루나예요. 편하게 즐겨 주세요 :)';
+    // 🌙 스푼 3장 흐름 – 위치 3곳
+    const LUNA_BOT_FLOW_POSITIONS = ['과거', '현재', '흐름'];
+    // 👑 큰 스푼 켈틱 크로스 – 위치 10곳 (요약은 현재 · 걸림돌 · 최종 결과 3곳만)
+    const LUNA_BOT_CELTIC_POSITIONS = ['현재', '걸림돌', '바탕', '과거', '목표', '가까운 미래', '나의 태도', '주변 환경', '바람과 두려움', '최종 결과'];
+    const LUNA_BOT_CELTIC_KEY_POSITIONS = [0, 1, 9];
+    // 3장 흐름 · 켈틱 크로스 짧은 총평 (문구가 200자를 넘지 않게 짧게 유지)
+    const LUNA_BOT_FLOW_SUMMARY_LINES = [
+      '과거의 흐름이 현재를 거쳐 새 방향으로 이어지는 중이에요 ✨',
+      '지금 흐름대로 가면 한 걸음 더 가벼워져요 ✨',
+      '한 박자 쉬어 가면 흐름이 더 또렷해져요 ✨',
+      '작은 변화 하나가 전체 흐름을 바꿔요 ✨',
+      '조급해하지 않으면 좋은 흐름이 이어져요 ✨',
+      '지금 잡은 중심을 지키면 길이 열려요 ✨'
+    ];
+    const LUNA_BOT_CELTIC_SUMMARY_LINES = [
+      '큰 흐름은 열려 있어요. 걸림돌만 비켜 가면 결과가 밝아요 ✨',
+      '한 번 정리하고 나면 원하는 쪽으로 흐름이 열려요 ✨',
+      '서두르지 않으면 최종 결과가 차분하게 따라와요 ✨',
+      '지금의 걸림돌을 알아챈 것만으로 반은 풀렸어요 ✨',
+      '작은 용기 하나가 최종 결과를 바꾸는 큰 스푼이에요 ✨',
+      '중심을 지키고 천천히 가면 좋은 결실이 와요 ✨'
+    ];
+    // 미니 타로 한 줄 응원 문구 (200자 안에 여유 있게 들어감)
+    const LUNA_BOT_MINI_TAROT_HOOKS = [
+      '기다리던 좋은 흐름이 슬쩍 열리는 날이에요',
+      '작은 용기 한 번이 오늘의 운을 데려와요',
+      '한 박자 여유를 두면 답이 보이는 날이에요',
+      '따뜻한 한마디가 좋은 기운을 불러와요',
+      '지금 흐름에 살짝 올라타 보기 좋은 날이에요',
+      '나를 위한 작은 칭찬 한 번이 오늘의 행운 열쇠예요',
+      '조급함만 내려놓으면 길이 보이는 날이에요'
+    ];
+    // 스푼 OAuth 콜백 실패 코드별 한국어 안내 (spoon_msg 가 없을 때만 씀)
+    const LUNA_BOT_CALLBACK_MESSAGES = {
+      invalid_state: '스푼 연동 시간이 지났거나 이미 사용된 요청이에요. 다시 ‘스푼으로 루나봇 연동하기’를 눌러 주세요.',
+      denied: '스푼 연동 동의를 취소하셨어요. 다시 연동하시려면 버튼을 눌러 주세요.',
+      invalid_scope: '스푼 연동 권한이 부족해요. 다시 연동해 주세요.',
+      oauth_error: '스푼 동의 화면에서 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
+      missing_code: '스푼 연동 응답이 올바르지 않아요. 다시 시도해 주세요.',
+      invalid_code: '스푼 연동 인증에 실패했어요. 다시 시도해 주세요.',
+      forbidden: '상담사·관리자 계정만 스푼을 연동할 수 있어요.',
+      server_config: '스푼 연동 설정을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.',
+      code_expired: '스푼 인증 시간이 지났어요. 다시 시도해 주세요.',
+      token_failed: '스푼 연동 토큰을 받지 못했어요. 잠시 후 다시 시도해 주세요.',
+      me_failed: '스푼 계정 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      save_failed: '스푼 연동 정보를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      server_error: '스푼 연동 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.'
+    };
+    // spoon-bot-send 실패 코드별 한국어 안내 (서버 message 가 없을 때만 씀)
+    const LUNA_BOT_ERROR_TEXT = {
+      forbidden_role: '상담사·관리자만 루나봇을 쓸 수 있어요.',
+      not_connected: '스푼 연동을 먼저 해 주세요.',
+      reauth_required: '스푼 연동이 만료됐어요. 다시 연동해 주세요.',
+      not_live: '지금 스푼 방송 중이 아니에요. 방송을 켠 뒤 다시 시도해 주세요.',
+      chat_frozen: '방송 채팅이 얼려져 있어 보낼 수 없어요. 방송에서 채팅을 풀어 주세요.',
+      bot_blocked: '봇이 차단되어 있어 보낼 수 없어요. 스푼 방송에서 봇 차단을 풀어 주세요.',
+      missing_scope: '스푼 권한이 부족해요. 스푼 연동을 다시 해 주세요.',
+      rate_limited: '잠시 너무 많은 요청이 있었어요. 잠깐 뒤에 다시 시도해 주세요.',
+      upstream_error: '스푼 서버가 잠시 불안정해요. 잠시 후 다시 시도해 주세요.',
+      invalid_nickname: '닉네임을 확인해 주세요.',
+      invalid_message: '보낼 멘트가 비어 있어요.',
+      message_too_long: '멘트는 200자까지 보낼 수 있어요.',
+      invalid_kind: '멘트 종류가 올바르지 않아요.',
+      invalid_count: '대기 인원 값이 올바르지 않아요.',
+      bad_request: '요청 값을 확인해 주세요.'
+    };
+
     const app = {
       state: loadState(),
       // 가입 유형은 처음에 아무것도 선택하지 않은 상태로 시작한다. (반드시 본인이 고르게)
@@ -6506,6 +6693,12 @@
       _ptrStartY: 0,
       _ptrPulling: false,
       _ptrReady: false,
+      // 🎙️ 루나봇 · 스푼 방송 매니저 상태 (연동 상태 조회 결과 · 미리보기 모드)
+      _lunaBotStatus: null,
+      _lunaBotData: null,
+      _lunaBotStatusTask: null,
+      _lunaBotPreviewMode: false,
+      _lunaBotConnecting: false,
 
       save() {
         try {
@@ -8007,6 +8200,7 @@
         this.subscribeRoomsRealtime();
         this.toast(user.name + '님, 환영합니다.');
         this.maybeShowAnnualTaxNotice();
+        if (this.lunaBotIsStaff() && !this.lunaBotIsDemo()) this.loadLunaBotStatus(true);
       },
 
       // 상담사·관리자(체험 모드 제외)가 로그인해 있을 때, 로그아웃 때문에 '부재중(away)'이 된
@@ -10045,13 +10239,585 @@
         this._catTalkTimer = null;
       },
 
+      // ── 🎙️ 루나봇 · 스푼 방송 매니저 ───────────────────────────────────
+      // 상담사·관리자만 쓴다. (일반 내담자는 패널이 숨겨지고 호출도 거부된다)
+      lunaBotIsStaff() {
+        const u = this.getCurrentUser();
+        return Boolean(u && (u.role === 'counselor' || u.role === 'admin'));
+      },
+
+      lunaBotIsDemo() {
+        const u = this.getCurrentUser();
+        return Boolean(u && u.demo);
+      },
+
+      // 패널 보임/숨김 + 연동 상태(미연동 · 재연동 필요 · 연동됨)에 맞는 안내·버튼 표시.
+      renderLunaBotPanel() {
+        const panel = document.getElementById('lunaBotPanel');
+        if (!panel) return;
+        const staff = this.lunaBotIsStaff();
+        panel.classList.toggle('hidden', !staff);
+        if (!staff) return;
+
+        const st = this._lunaBotStatus || 'unknown';
+        const connected = st === 'connected';
+        const demo = this.lunaBotIsDemo();
+        const badge = document.getElementById('lunaBotStatusBadge');
+        if (badge) {
+          const badgeLabel = connected ? '연동됨'
+            : st === 'reauth_required' ? '재연동 필요'
+            : st === 'revoked' ? '연동 해제됨'
+            : st === 'none' ? '미연동'
+            : st === 'demo' ? '체험 모드'
+            : st === 'error' ? '확인 실패'
+            : '확인 중';
+          badge.textContent = badgeLabel;
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap shrink-0 ' + (
+            connected ? 'bg-[#FDF4F7] text-[#964F5B] border-[#B76E79]/45'
+            : (st === 'reauth_required' || st === 'error') ? 'bg-amber-50 text-amber-700 border-amber-300'
+            : 'bg-white text-[#6B5E70] border-[#B76E79]/25'
+          );
+        }
+
+        const statusText = document.getElementById('lunaBotStatusText');
+        const connectBtn = document.getElementById('lunaBotConnectBtn');
+        const controls = document.getElementById('lunaBotControls');
+        const lastErr = this._lunaBotData && this._lunaBotData.last_error ? String(this._lunaBotData.last_error) : '';
+
+        let line = '';
+        if (demo) line = '🧪 체험 모드에서는 스푼 연동을 할 수 없어요. 실제 상담사 계정으로 로그인해 주세요.';
+        else if (connected) line = '스푼 연동이 완료됐어요. 스푼 방송을 켠 상태에서 아래 버튼으로 방송 멘트를 보낼 수 있어요.';
+        else if (st === 'reauth_required') line = '스푼 연동이 만료돼 다시 동의가 필요해요.' + (lastErr ? ' (' + lastErr + ')' : '') + ' 아래 버튼으로 다시 연동해 주세요.';
+        else if (st === 'revoked') line = '스푼 연동이 해제됐어요. 아래 버튼으로 다시 연동해 주세요.';
+        else if (st === 'none') line = '아직 스푼 계정과 연결되지 않았어요. 아래 버튼을 누르면 스푼 동의 화면으로 이동해요.';
+        else if (st === 'error') line = '연동 상태를 불러오지 못했어요. 잠시 후 ‘상담사 설정 · 정산’을 다시 열어 주세요.';
+        else line = '연동 상태를 확인하고 있어요…';
+        if (statusText) statusText.textContent = line;
+
+        if (connectBtn) {
+          const showConnect = !demo && !connected;
+          connectBtn.classList.toggle('hidden', !showConnect);
+          connectBtn.disabled = (st === 'unknown');
+          connectBtn.classList.toggle('opacity-60', st === 'unknown');
+          connectBtn.textContent = st === 'reauth_required' ? '스푼으로 루나봇 다시 연동하기' : '스푼으로 루나봇 연동하기';
+        }
+        if (controls) controls.classList.toggle('hidden', !connected);
+
+        // 📤 실제 보내기 / 👁 미리보기(dryRun) 모드 버튼 표시
+        const sendBtn = document.getElementById('lunaBotModeSendBtn');
+        const prevBtn = document.getElementById('lunaBotModePreviewBtn');
+        const preview = Boolean(this._lunaBotPreviewMode);
+        if (sendBtn) {
+          sendBtn.className = 'flex-1 px-2 py-1.5 rounded-lg text-[11px] font-bold border whitespace-nowrap ' + (preview ? 'border-[#B76E79]/25 bg-white text-[#964F5B]' : 'border-[#B76E79] bg-[#B76E79] text-white');
+          if (typeof sendBtn.setAttribute === 'function') sendBtn.setAttribute('aria-pressed', preview ? 'false' : 'true');
+        }
+        if (prevBtn) {
+          prevBtn.className = 'flex-1 px-2 py-1.5 rounded-lg text-[11px] font-bold border whitespace-nowrap ' + (preview ? 'border-[#B76E79] bg-[#B76E79] text-white' : 'border-[#B76E79]/25 bg-white text-[#964F5B]');
+          if (typeof prevBtn.setAttribute === 'function') prevBtn.setAttribute('aria-pressed', preview ? 'true' : 'false');
+        }
+      },
+
+      // 연동 상태 조회 — 토큰 없는 상태 보기(spoon_connection_status)만 읽는다.
+      async loadLunaBotStatus(force) {
+        if (!this.lunaBotIsStaff()) { this._lunaBotStatus = null; this.renderLunaBotPanel(); return { ok: false, reason: 'counselor_only' }; }
+        if (this.lunaBotIsDemo()) { this._lunaBotStatus = 'demo'; this.renderLunaBotPanel(); return { ok: false, reason: 'demo' }; }
+        if (!supabaseClient || typeof supabaseClient.from !== 'function') { this._lunaBotStatus = 'error'; this.renderLunaBotPanel(); return { ok: false, reason: 'no_client' }; }
+        if (this._lunaBotStatusTask && !force) return this._lunaBotStatusTask;
+        const task = (async () => {
+          try {
+            const { data, error } = await supabaseClient.from('spoon_connection_status').select('*').maybeSingle();
+            if (error) {
+              this._lunaBotStatus = 'error';
+              this._lunaBotData = null;
+              this.renderLunaBotPanel();
+              return { ok: false, reason: 'db_error' };
+            }
+            this._lunaBotData = data || null;
+            this._lunaBotStatus = data && data.status ? String(data.status) : 'none';
+            if (data && data.bot_style) this.applyLunaBotStyleFields(data.bot_style);
+            this.renderLunaBotPanel();
+            return { ok: true, status: this._lunaBotStatus };
+          } catch (err) {
+            this._lunaBotStatus = 'error';
+            this.renderLunaBotPanel();
+            return { ok: false, reason: 'network' };
+          } finally {
+            this._lunaBotStatusTask = null;
+          }
+        })();
+        this._lunaBotStatusTask = task;
+        return task;
+      },
+
+      // 저장된 방별 말투·예시 문구를 입력칸에 채운다.
+      applyLunaBotStyleFields(style) {
+        const s = style && typeof style === 'object' ? style : {};
+        const tone = document.getElementById('lunaBotToneSelect');
+        if (tone) tone.value = ['warm', 'bright', 'calm'].indexOf(s.tone) !== -1 ? s.tone : (tone.value || 'warm');
+        const intro = document.getElementById('lunaBotRoomIntroInput');
+        if (intro && document.activeElement !== intro) intro.value = typeof s.roomIntro === 'string' ? s.roomIntro : '';
+        const lists = { lunaBotGreetingsInput: s.greetings, lunaBotLikeInput: s.likeReactions, lunaBotThanksInput: s.thanksReactions };
+        Object.keys(lists).forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && document.activeElement !== el) el.value = Array.isArray(lists[id]) ? lists[id].join('\n') : '';
+        });
+      },
+
+      // ‘스푼으로 루나봇 연동하기’ — arcana_spoon_oauth_start 로 동의 주소를 받아 이동한다.
+      async startLunaBotConnect() {
+        if (!this.lunaBotIsStaff()) { this.toast('상담사·관리자만 스푼 연동을 할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (this.lunaBotIsDemo()) { this.toast('체험 모드에서는 스푼 연동을 할 수 없어요. 실제 상담사 계정으로 로그인해 주세요.'); return { ok: false, reason: 'demo' }; }
+        if (!supabaseClient || typeof supabaseClient.rpc !== 'function') { this.toast('서버 연결을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.'); return { ok: false, reason: 'no_client' }; }
+        if (this._lunaBotConnecting) return { ok: false, reason: 'busy' };
+        this._lunaBotConnecting = true;
+        try {
+          const { data, error } = await supabaseClient.rpc('arcana_spoon_oauth_start');
+          if (error || !data || data.ok !== true || !data.authorize_url) {
+            const reason = data && data.reason ? String(data.reason) : '';
+            let msg = '스푼 연동을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.';
+            if (reason === 'not_authenticated') msg = '로그인 후 다시 시도해 주세요.';
+            else if (reason === 'counselor_only') msg = '상담사 또는 관리자만 스푼 연동을 할 수 있습니다.';
+            else if (data && data.message) msg = String(data.message);
+            this.toast(msg);
+            return { ok: false, reason: reason || 'start_failed' };
+          }
+          this._lunaBotAuthorizeUrl = String(data.authorize_url);
+          try { window.location.href = this._lunaBotAuthorizeUrl; } catch (err) {}
+          return { ok: true, authorize_url: this._lunaBotAuthorizeUrl };
+        } catch (err) {
+          this.toast('스푼 연동을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
+          return { ok: false, reason: 'network' };
+        } finally {
+          this._lunaBotConnecting = false;
+        }
+      },
+
+      // 콜백 주소(?spoon=connected / ?spoon=error&spoon_code=..&spoon_msg=..)를 읽는다.
+      // (URLSearchParams 없이 간단히 직접 파싱 — 구형 웹뷰에서도 동작)
+      readSpoonCallbackParams(search) {
+        const raw = String(search || '').replace(/^\?/, '');
+        if (!raw) return null;
+        const map = {};
+        raw.split('&').forEach((part) => {
+          if (!part) return;
+          const at = part.indexOf('=');
+          const key = at === -1 ? part : part.slice(0, at);
+          let val = at === -1 ? '' : part.slice(at + 1);
+          try { val = decodeURIComponent(val.replace(/\+/g, ' ')); } catch (err) {}
+          if (key) map[key] = val;
+        });
+        if (!Object.prototype.hasOwnProperty.call(map, 'spoon')) return null;
+        const status = String(map.spoon || '');
+        if (!status) return null;
+        return { status: status, code: String(map.spoon_code || ''), msg: String(map.spoon_msg || '') };
+      },
+
+      // 주소에서 spoon 관련 쿼리만 지운다. (다른 쿼리 · 해시는 유지)
+      cleanSpoonQueryFromUrl() {
+        try {
+          const href = String((window.location && window.location.href) || '');
+          const hashAt = href.indexOf('#');
+          const hash = hashAt >= 0 ? href.slice(hashAt) : '';
+          const base = hashAt >= 0 ? href.slice(0, hashAt) : href;
+          const qAt = base.indexOf('?');
+          if (qAt === -1) return '';
+          const parts = base.slice(qAt + 1).split('&').filter((p) => p && !/^spoon(_code|_msg)?=/.test(p));
+          const cleaned = base.slice(0, qAt) + (parts.length ? '?' + parts.join('&') : '') + hash;
+          if (window.history && typeof window.history.replaceState === 'function') {
+            window.history.replaceState(null, '', cleaned);
+          }
+          return cleaned;
+        } catch (err) { return ''; }
+      },
+
+      // 콜백으로 돌아왔을 때: 토스트 안내 + 주소 정리 + 연동 상태 새로고침.
+      consumeSpoonCallback() {
+        if (typeof window === 'undefined' || !window.location) return null;
+        const info = this.readSpoonCallbackParams(window.location.search || '');
+        if (!info) return null;
+        this.cleanSpoonQueryFromUrl();
+        if (info.status === 'connected') {
+          this.toast('🎙️ 스푼 연동이 완료됐어요! 아래 루나봇 버튼으로 방송 멘트를 보낼 수 있어요.', 4600);
+          if (this.lunaBotIsStaff() && !this.lunaBotIsDemo()) {
+            try { Promise.resolve(this.loadLunaBotStatus(true)).catch(function () {}); } catch (err) {}
+          }
+          return { ok: true, status: 'connected' };
+        }
+        const msg = info.msg || LUNA_BOT_CALLBACK_MESSAGES[info.code] || '스푼 연동에 실패했어요. 잠시 후 다시 시도해 주세요.';
+        this.toast('⚠️ ' + msg, 4800);
+        if (this.lunaBotIsStaff() && !this.lunaBotIsDemo()) {
+          try { Promise.resolve(this.loadLunaBotStatus(true)).catch(function () {}); } catch (err) {}
+        }
+        return { ok: false, status: info.status, code: info.code, message: msg };
+      },
+
+      setLunaBotPreviewMode(on) {
+        this._lunaBotPreviewMode = Boolean(on);
+        this.renderLunaBotPanel();
+        return this._lunaBotPreviewMode;
+      },
+
+      updateLunaBotCustomCount() {
+        const el = document.getElementById('lunaBotCustomInput');
+        const count = document.getElementById('lunaBotCustomCount');
+        const n = String((el && el.value) || '').length;
+        if (!count) return n;
+        count.textContent = n + ' / 200자';
+        count.className = 'text-[10.5px] font-semibold ' + (n > 200 ? 'text-red-500' : 'text-[#6B5E70]');
+        const btn = document.getElementById('lunaBotCustomSendBtn');
+        if (btn) btn.classList.toggle('opacity-50', n <= 0 || n > 200);
+        return n;
+      },
+
+      // 결과 · 미리보기 영역에 보낸(또는 만들어진) 문구를 보여 준다.
+      showLunaBotResult(kind, payload) {
+        const box = document.getElementById('lunaBotResultBox');
+        const title = document.getElementById('lunaBotResultTitle');
+        const text = document.getElementById('lunaBotResultText');
+        const meta = document.getElementById('lunaBotResultMeta');
+        if (!box) return;
+        const label = LUNA_BOT_KIND_LABELS[kind] || '방송 멘트';
+        box.classList.remove('hidden');
+        if (payload && payload.ok === true) {
+          const isDry = payload.code === 'dry_run';
+          const body = String(payload.text || '');
+          if (title) title.textContent = (isDry ? '👁 미리보기 · ' : '✅ 전송 완료 · ') + label;
+          if (text) text.textContent = body;
+          let metaText = '글자 수 ' + (payload.length != null ? payload.length : body.length) + ' / 200자';
+          if (payload.mentionsArcana === true) metaText += ' · 아르카나 라이브 안내 포함';
+          else if (isDry) metaText += ' · 아르카나 라이브 언급 없음';
+          if (payload.kind === 'queue_status' && payload.count != null) metaText += ' · 대기 ' + payload.count + '명';
+          if (!isDry && payload.live && payload.live.title) metaText += ' · 방송: ' + payload.live.title;
+          if (meta) meta.textContent = metaText;
+        } else {
+          if (title) title.textContent = '⚠️ 보내지 못했어요 · ' + label;
+          if (text) text.textContent = (payload && payload.message) ? String(payload.message) : '잠시 후 다시 시도해 주세요.';
+          if (meta) meta.textContent = (payload && payload.code) ? '코드: ' + payload.code : '';
+        }
+      },
+
+      // spoon-bot-send 호출 공통 처리. (body.kind · nickname · message · dryRun)
+      async invokeLunaBotSend(body, displayKind) {
+        const labelKind = displayKind || (body && body.kind) || 'custom';
+        if (!supabaseClient || !supabaseClient.functions || typeof supabaseClient.functions.invoke !== 'function') {
+          const msg = '서버 연결을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.';
+          this.showLunaBotResult(labelKind, { ok: false, message: msg });
+          this.toast('⚠️ ' + msg);
+          return { ok: false, code: 'no_client', message: msg };
+        }
+        let res = null;
+        try {
+          res = await supabaseClient.functions.invoke('spoon-bot-send', { body: body });
+        } catch (err) {
+          const netMsg = '스푼 봇 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
+          const netOut = { ok: false, code: 'network', message: netMsg };
+          this.showLunaBotResult(labelKind, netOut);
+          this.toast('⚠️ ' + netMsg, 4200);
+          return netOut;
+        }
+        const data = res ? res.data : null;
+        const error = res ? res.error : null;
+        let payload = data;
+        if (error) {
+          payload = null;
+          try {
+            if (error.context && typeof error.context.json === 'function') payload = await error.context.json();
+          } catch (err2) { payload = null; }
+          if (!payload || typeof payload !== 'object') {
+            payload = { ok: false, code: 'http_error', message: '스푼 봇 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.' };
+          }
+        }
+        if (!payload || typeof payload !== 'object') payload = { ok: false, code: 'empty', message: '응답이 비어 있어요. 잠시 후 다시 시도해 주세요.' };
+
+        if (payload.ok === true) {
+          this.showLunaBotResult(labelKind, payload);
+          if (payload.code === 'dry_run') this.toast('👁 미리보기예요. 실제로 보내지 않았어요.');
+          else this.toast('✅ 스푼 방송 채팅으로 보냈어요.');
+          return payload;
+        }
+
+        const code = String(payload.code || '');
+        if (code === 'not_connected' || code === 'reauth_required') {
+          this._lunaBotStatus = code === 'not_connected' ? 'none' : 'reauth_required';
+          this.renderLunaBotPanel();
+        }
+        const msg = payload.message ? String(payload.message) : (LUNA_BOT_ERROR_TEXT[code] || '잠시 후 다시 시도해 주세요.');
+        const out = Object.assign({}, payload, { ok: false, code: code || 'failed', message: msg });
+        this.showLunaBotResult(labelKind, out);
+        this.toast('⚠️ ' + msg, 4200);
+        return out;
+      },
+
+      // 기본 매니저 7종 + 타로 전용 3종 버튼.
+      async sendLunaBot(kind) {
+        if (!this.lunaBotIsStaff()) { this.toast('루나봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (this.lunaBotIsDemo()) { this.toast('체험 모드에서는 루나봇을 보낼 수 없어요. 실제 상담사 계정으로 로그인해 주세요.'); return { ok: false, reason: 'demo' }; }
+        const k = String(kind || '');
+        if (LUNA_BOT_ALLOWED_KINDS.indexOf(k) === -1) { this.toast('알 수 없는 멘트 종류예요.'); return { ok: false, reason: 'invalid_kind' }; }
+
+        // 👋 첫 자기소개는 방장이 고른 소개 문구를 custom 으로 보낸다.
+        //    (체크박스 lunaBotIntroArcanaToggle = includeArcana, 기본 체크)
+        if (k === 'intro') {
+          const toggle = document.getElementById('lunaBotIntroArcanaToggle');
+          const includeArcana = toggle ? Boolean(toggle.checked) : true;
+          const introBody = { kind: 'custom', message: this.buildLunaBotIntroMessage(includeArcana) };
+          if (this._lunaBotPreviewMode) introBody.dryRun = true;
+          this.renderLunaBotSpreadBox('', null);
+          return this.invokeLunaBotSend(introBody, 'intro');
+        }
+
+        const body = { kind: k };
+        const nickEl = document.getElementById('lunaBotNicknameInput');
+        const nickname = String((nickEl && nickEl.value) || '').trim();
+        if (k === 'call_next') {
+          if (!nickname) { this.toast('부를 내담자 닉네임을 먼저 적어 주세요.'); return { ok: false, reason: 'invalid_nickname' }; }
+          body.nickname = nickname;
+        } else if (k === 'welcome' || k === 'like_react' || k === 'thanks_gift') {
+          if (nickname) body.nickname = nickname;
+        } else if (k === 'custom') {
+          const msgEl = document.getElementById('lunaBotCustomInput');
+          const message = String((msgEl && msgEl.value) || '').trim();
+          if (!message) { this.toast('보낼 멘트를 입력해 주세요.'); return { ok: false, reason: 'invalid_message' }; }
+          if (message.length > 200) { this.toast('멘트는 200자까지 보낼 수 있어요. (' + message.length + '자)'); return { ok: false, reason: 'message_too_long' }; }
+          body.message = message;
+        }
+        if (this._lunaBotPreviewMode) body.dryRun = true;
+        this.renderLunaBotSpreadBox('', null);
+        return this.invokeLunaBotSend(body, k);
+      },
+
+      // 👋 첫 자기소개 문구 — 체크(기본)면 '아르카나 라이브' 이름을 넣고, 저장된 방 소개(roomIntro)가 있으면
+      //    뒤에 붙인다. (200자 이하)
+      buildLunaBotIntroMessage(includeArcana) {
+        const useArcana = includeArcana !== false;
+        let message = useArcana ? LUNA_BOT_INTRO_ARCANA : LUNA_BOT_INTRO_PLAIN;
+        const style = this._lunaBotData && this._lunaBotData.bot_style ? this._lunaBotData.bot_style : null;
+        const roomIntro = style && typeof style.roomIntro === 'string' ? style.roomIntro.trim() : '';
+        if (useArcana && roomIntro) {
+          if (message.length + 1 + roomIntro.length <= 200) message = message + ' ' + roomIntro;
+          else message = (message + ' ' + roomIntro.slice(0, Math.max(0, 200 - message.length - 1))).slice(0, 200);
+        }
+        return message.slice(0, 200);
+      },
+
+      // 카드의 짧은 표시 이름과 첫 키워드 — 메이저는 '17. 별' → '별', 마이너는 '완드 에이스' 그대로.
+      lunaBotCardBrief(card) {
+        const nameKo = String((card && card.nameKo) || '오늘의 카드');
+        const isMajor = Boolean(card && card.arcana === '메이저 아르카나');
+        const name = (isMajor ? nameKo.replace(/^[^.]+\.[\s\u00a0]*/, '') : nameKo).trim() || '오늘의 카드';
+        const keyword = String((card && card.keywords) || '').split('·')[0].trim() || '좋은 기운';
+        return { name: name, keyword: keyword };
+      },
+
+      // 랜덤 뽑기 — count 장을 중복 없이 뽑는다. (테스트에서는 app._lunaBotRng 로 난수를 바꿔 끼운다)
+      drawLunaBotSpread(count) {
+        const pool = FULL_78_DECK.slice();
+        const rng = typeof this._lunaBotRng === 'function' ? this._lunaBotRng : Math.random;
+        const want = Math.max(1, Math.min(Number(count) || 1, pool.length));
+        const out = [];
+        for (let i = 0; i < want; i++) {
+          let r = Number(rng());
+          if (!(r >= 0 && r < 1)) r = 0;
+          const idx = Math.floor(r * pool.length) % pool.length;
+          out.push(pool.splice(idx, 1)[0]);
+        }
+        return out;
+      },
+
+      lunaBotPickLine(pool) {
+        const rng = typeof this._lunaBotRng === 'function' ? this._lunaBotRng : Math.random;
+        let r = Number(rng());
+        if (!(r >= 0 && r < 1)) r = 0;
+        return pool[Math.floor(r * pool.length) % pool.length];
+      },
+
+      // 🔮 스푼 1장 미니 — 브라우저에서 78장 중 1장을 랜덤으로 뽑아
+      //    spoon-bot-send 의 kind:'custom' 으로 보낸다. (아르카나 홍보 문구 없음 · dryRun 미리보기도 동일)
+      drawLunaBotMiniTarotCard() {
+        const pool = FULL_78_DECK;
+        const rng = typeof this._lunaBotRng === 'function' ? this._lunaBotRng : Math.random;
+        let r = Number(rng());
+        if (!(r >= 0 && r < 1)) r = 0;
+        const idx = Math.floor(r * pool.length) % pool.length;
+        return pool[idx];
+      },
+
+      buildLunaBotMiniTarotMessage(nickname) {
+        const card = this.drawLunaBotMiniTarotCard();
+        const brief = this.lunaBotCardBrief(card);
+        const hook = this.lunaBotPickLine(LUNA_BOT_MINI_TAROT_HOOKS);
+        const nick = String(nickname || '').trim();
+        const head = nick ? nick + '님 스푼 감사합니다!' : '스푼 감사합니다!';
+        const cardLabel = '[' + brief.name + ' · ' + brief.keyword + ']';
+        let message = head + ' 오늘의 카드: ' + cardLabel + ' — ' + hook + ' ✨';
+        if (message.length > 200) {
+          const shortMsg = head + ' 오늘의 카드: ' + cardLabel + ' ✨';
+          message = shortMsg.length <= 200 ? shortMsg : shortMsg.slice(0, 200);
+        }
+        const cardId = card && card.id ? card.id : '';
+        return { message: message, cardId: cardId, cardName: brief.name, keyword: brief.keyword, nickname: nick, spread: [{ position: '오늘의 카드', cardId: cardId, name: brief.name, keyword: brief.keyword }] };
+      },
+
+      // 🌙 스푼 3장 흐름 — 중복 없는 랜덤 3장(과거·현재·흐름) + 짧은 총평
+      buildLunaBotThreeCardMessage(nickname) {
+        const cards = this.drawLunaBotSpread(3);
+        const briefs = cards.map((c) => this.lunaBotCardBrief(c));
+        const pos = LUNA_BOT_FLOW_POSITIONS;
+        const nick = String(nickname || '').trim();
+        const head = nick ? nick + '님 스푼 감사해요!' : '스푼 감사해요!';
+        const summary = this.lunaBotPickLine(LUNA_BOT_FLOW_SUMMARY_LINES);
+        const withKw = pos.map((p, i) => '[' + p + '] ' + briefs[i].name + ' · ' + briefs[i].keyword).join(' · ');
+        const noKw = pos.map((p, i) => '[' + p + '] ' + briefs[i].name).join(' · ');
+        let message = head + ' ' + withKw + ' — ' + summary;
+        if (message.length > 200) message = head + ' ' + noKw + ' — ' + summary;
+        if (message.length > 200) message = head + ' ' + noKw;
+        if (message.length > 200) message = message.slice(0, 200);
+        const spread = pos.map((p, i) => ({ position: p, cardId: cards[i].id, name: briefs[i].name, keyword: briefs[i].keyword }));
+        return { message: message, spread: spread, nickname: nick };
+      },
+
+      // 👑 큰 스푼 켈틱 크로스 — 중복 없는 랜덤 10장을 뽑고, 채팅에는 핵심 3곳(현재·걸림돌·최종 결과)만 요약.
+      //    10장 전체 배열은 화면(lunaBotSpreadBox)에 보여 준다.
+      buildLunaBotCelticMessage(nickname) {
+        const cards = this.drawLunaBotSpread(10);
+        const briefs = cards.map((c) => this.lunaBotCardBrief(c));
+        const pos = LUNA_BOT_CELTIC_POSITIONS;
+        const nick = String(nickname || '').trim();
+        const head = nick ? nick + '님 큰 스푼 감사합니다!' : '큰 스푼 감사합니다!';
+        const summary = this.lunaBotPickLine(LUNA_BOT_CELTIC_SUMMARY_LINES);
+        const keyIdx = LUNA_BOT_CELTIC_KEY_POSITIONS;
+        const withKw = keyIdx.map((i) => '[' + pos[i] + '] ' + briefs[i].name + ' · ' + briefs[i].keyword).join(' · ');
+        const noKw = keyIdx.map((i) => '[' + pos[i] + '] ' + briefs[i].name).join(' · ');
+        let message = head + ' ' + withKw + ' — ' + summary;
+        if (message.length > 200) message = head + ' ' + noKw + ' — ' + summary;
+        if (message.length > 200) message = head + ' ' + noKw;
+        if (message.length > 200) message = message.slice(0, 200);
+        const spread = pos.map((p, i) => ({ position: p, cardId: cards[i].id, name: briefs[i].name, keyword: briefs[i].keyword }));
+        return { message: message, spread: spread, nickname: nick };
+      },
+
+      // 3장·10장 배열을 결과 박스 아래에 보여 준다. (1장 미니 · 일반 멘트는 숨김)
+      renderLunaBotSpreadBox(kind, built) {
+        const box = document.getElementById('lunaBotSpreadBox');
+        const title = document.getElementById('lunaBotSpreadTitle');
+        const list = document.getElementById('lunaBotSpreadList');
+        if (!box) return;
+        const spread = built && Array.isArray(built.spread) ? built.spread : null;
+        const showFor = (kind === 'flow3' || kind === 'celtic') && spread && spread.length > 1;
+        if (!showFor) {
+          box.classList.add('hidden');
+          if (list) list.innerHTML = '';
+          return;
+        }
+        if (title) {
+          title.textContent = kind === 'celtic'
+            ? '👑 큰 스푼 켈틱 크로스 · 10장 배열'
+            : '🌙 스푼 3장 흐름 · 3장 배열';
+        }
+        if (list) {
+          const esc = (v) => this.speakerEscape(v);
+          list.innerHTML = spread.map((row, i) =>
+            '<li class="flex items-start gap-1.5 keep-all leading-snug">' +
+              '<span class="font-bold text-[#964F5B] shrink-0">' + (i + 1) + '. ' + esc(row.position) + '</span>' +
+              '<span class="min-w-0"><span class="font-bold text-[#2D2430]">' + esc(row.name) + '</span>' +
+              '<span class="text-[#6B5E70]"> · ' + esc(row.keyword) + '</span></span>' +
+            '</li>'
+          ).join('');
+        }
+        box.classList.remove('hidden');
+      },
+
+      async sendLunaBotTarotReaction(mode) {
+        if (!this.lunaBotIsStaff()) { this.toast('루나봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (this.lunaBotIsDemo()) { this.toast('체험 모드에서는 루나봇을 보낼 수 없어요. 실제 상담사 계정으로 로그인해 주세요.'); return { ok: false, reason: 'demo' }; }
+        const nickEl = document.getElementById('lunaBotNicknameInput');
+        const nickname = String((nickEl && nickEl.value) || '').trim();
+        let built = null;
+        let labelKind = 'mini_tarot';
+        if (mode === 'flow3') { built = this.buildLunaBotThreeCardMessage(nickname); labelKind = 'flow3'; }
+        else if (mode === 'celtic') { built = this.buildLunaBotCelticMessage(nickname); labelKind = 'celtic'; }
+        else { built = this.buildLunaBotMiniTarotMessage(nickname); labelKind = 'mini_tarot'; }
+        this._lunaBotLastMini = built;
+        this.renderLunaBotSpreadBox(labelKind, built);
+        const body = { kind: 'custom', message: built.message };
+        if (this._lunaBotPreviewMode) body.dryRun = true;
+        const out = await this.invokeLunaBotSend(body, labelKind);
+        out.cardName = built.cardName || '';
+        out.keyword = built.keyword || '';
+        out.spread = built.spread || null;
+        return out;
+      },
+
+      async sendLunaBotMiniTarot() {
+        return this.sendLunaBotTarotReaction('mini_tarot');
+      },
+
+      async sendLunaBotThreeCardFlow() {
+        return this.sendLunaBotTarotReaction('flow3');
+      },
+
+      async sendLunaBotCelticCross() {
+        return this.sendLunaBotTarotReaction('celtic');
+      },
+
+      // 🎚️ 방별 말투·자주 쓰는 인사 저장 — arcana_spoon_set_bot_style RPC
+      async saveLunaBotStyle() {
+        if (!this.lunaBotIsStaff()) { this.toast('상담사·관리자만 저장할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (this.lunaBotIsDemo()) { this.toast('체험 모드에서는 저장할 수 없어요. 실제 상담사 계정으로 로그인해 주세요.'); return { ok: false, reason: 'demo' }; }
+        if (!supabaseClient || typeof supabaseClient.rpc !== 'function') { this.toast('서버 연결을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.'); return { ok: false, reason: 'no_client' }; }
+        const toneEl = document.getElementById('lunaBotToneSelect');
+        const tone = ['warm', 'bright', 'calm'].indexOf(toneEl && toneEl.value) !== -1 ? toneEl.value : 'warm';
+        const introEl = document.getElementById('lunaBotRoomIntroInput');
+        const roomIntro = String((introEl && introEl.value) || '').trim().slice(0, 200);
+        const linesOf = (id) => {
+          const el = document.getElementById(id);
+          return String((el && el.value) || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, 12);
+        };
+        const p_style = {
+          tone: tone,
+          roomIntro: roomIntro,
+          greetings: linesOf('lunaBotGreetingsInput'),
+          likeReactions: linesOf('lunaBotLikeInput'),
+          thanksReactions: linesOf('lunaBotThanksInput')
+        };
+        const statusEl = document.getElementById('lunaBotStyleStatus');
+        if (statusEl) statusEl.textContent = '저장 중…';
+        let res = null;
+        try {
+          res = await supabaseClient.rpc('arcana_spoon_set_bot_style', { p_style: p_style });
+        } catch (err) { res = null; }
+        const data = res ? res.data : null;
+        const error = res ? res.error : null;
+        if (error || !data || data.ok !== true) {
+          const reason = data && data.reason ? String(data.reason) : '';
+          let msg = '말투·인사를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+          if (reason === 'not_connected') msg = '스푼 연동을 먼저 해 주세요.';
+          else if (reason === 'counselor_only') msg = '상담사·관리자만 저장할 수 있어요.';
+          else if (reason === 'not_authenticated') msg = '로그인 후 다시 시도해 주세요.';
+          if (reason === 'not_connected') { this._lunaBotStatus = 'none'; this.renderLunaBotPanel(); }
+          if (statusEl) statusEl.textContent = '⚠️ ' + msg;
+          this.toast('⚠️ ' + msg);
+          return { ok: false, reason: reason || 'save_failed', message: msg };
+        }
+        const saved = data.bot_style || p_style;
+        this._lunaBotData = Object.assign({}, this._lunaBotData || {}, { bot_style: saved });
+        this.applyLunaBotStyleFields(saved);
+        if (statusEl) statusEl.textContent = '✅ 방 말투와 인사 문구를 저장했어요.';
+        this.toast('🎚️ 방별 말투·인사를 저장했어요.');
+        return { ok: true, bot_style: saved };
+      },
+
       toggleCounselorSettings() {
         const body = document.getElementById('counselorSettingsBody');
         const btn = document.getElementById('counselorSettingsToggle');
         if (!body) return;
         const open = body.classList.toggle('hidden') === false;
         if (btn) btn.textContent = open ? '닫기' : '상담사 설정 · 정산';
-        if (open) this.applyCounselorSettings();
+        if (open) {
+          this.applyCounselorSettings();
+          this.renderLunaBotPanel();
+          if (this.lunaBotIsStaff() && !this.lunaBotIsDemo()) this.loadLunaBotStatus(true);
+        }
       },
 
       // 바깥 정산 배너에서 바로 정산 카드로 이동한다.
@@ -10455,6 +11221,7 @@
         this.renderCounselorSettlementCard();
         this.renderCounselorProfileFields();
         this.applyCounselorSettings();
+        this.renderLunaBotPanel();
 
         document.getElementById('roomCountBadge').textContent = '총 ' + this.state.rooms.length + '개 방 운영중 · AI 루나 상시 대기';
         const grid = document.getElementById('roomListGrid');
@@ -15278,6 +16045,11 @@
             this.subscribeRoomsRealtime();
           }
         }
+        // 스푼 OAuth 콜백으로 돌아온 주소(?spoon=connected / ?spoon=error&spoon_msg=...)면
+        // 안내 토스트를 띄우고 주소에서 spoon 쿼리를 정리한 뒤 연동 상태를 새로고침한다.
+        this.consumeSpoonCallback();
+        // 상담사·관리자로 로그인돼 있으면 루나봇 연동 상태를 한 번 확인한다.
+        if (current && (current.role === 'counselor' || current.role === 'admin') && !current.demo) this.loadLunaBotStatus();
         this._initializing = false;
         // 첫 화면이 선 뒤에야 불린 내담자를 상담방으로 안내하고 호출 팝업을 띄운다.
         this.syncClientRoomByQueue();
