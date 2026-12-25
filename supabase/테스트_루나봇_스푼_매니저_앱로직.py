@@ -106,6 +106,8 @@ window.scrollTo = function () {};
 window.matchMedia = function () { return { matches: false }; };
 window.navigator = { standalone: false };
 var APP_BASE = 'https://ddakdagury80-crypto.github.io/arcana-live/';
+var openCalls = [];
+window.open = function (url, target, features) { openCalls.push({ url: String(url), target: String(target || ''), features: String(features || '') }); return {}; };
 window.location = { hash: '', search: '', href: APP_BASE, hostname: 'ddakdagury80-crypto.github.io', origin: 'https://ddakdagury80-crypto.github.io', pathname: '/arcana-live/' };
 var historyCalls = [];
 window.history = {
@@ -222,6 +224,7 @@ function reset() {
   logs.length = 0;
   pendingTimers.length = 0;
   historyCalls.length = 0;
+  if (typeof openCalls !== 'undefined') openCalls.length = 0;
   window.location.href = APP_BASE;
   window.location.search = '';
   window.location.hash = '';
@@ -496,7 +499,7 @@ globalThis.__done = false;
     };
     window.location.href = APP_BASE;
     logs.length = 0; fake.calls.length = 0;
-    fake.rpcResult = { data: { ok: false, reason: 'counselor_only', message: '상담사 또는 관리자만 스푼 연동을 할 수 있습니다.' }, error: null };
+    fake.rpcResult = { data: { ok: false, reason: 'member_only', message: '아르카나 라이브 정식 회원만 스푼 연동을 할 수 있습니다.' }, error: null };
     var r2 = await app.startLunaBotConnect();
     var fail = { ok: r2.ok, reason: r2.reason, href: window.location.href, toast: lastToast() };
     fake.rpcResult = { data: null, error: { message: 'boom' } };
@@ -1149,7 +1152,7 @@ gerr = (g or {}).get("err") or {}
 add("연동 시작 버튼은 arcana_spoon_oauth_start 를 인자 없이 부르고 성공하면 location.href = data.authorize_url 로 이동한다",
     g and gok.get("ok") and gok.get("rpcName") == "arcana_spoon_oauth_start" and gok.get("rpcArgs") is None and gok.get("href", "").startswith("https://developers.spooncast.net/kr/oauth/authorize?") and gok.get("authorize_url") == gok.get("href"), g)
 add("RPC 가 거절하거나 오류면 이동하지 않고 한국어 안내 토스트만 띄운다",
-    g and gfail.get("ok") is False and gfail.get("href") == "https://ddakdagury80-crypto.github.io/arcana-live/" and "상담사 또는 관리자만" in gfail.get("toast", "") and gerr.get("ok") is False and "스푼 연동을 시작하지 못했어요" in gerr.get("toast", ""), g)
+    g and gfail.get("ok") is False and gfail.get("href") == "https://ddakdagury80-crypto.github.io/arcana-live/" and "정식 회원만" in gfail.get("toast", "") and gerr.get("ok") is False and "스푼 연동을 시작하지 못했어요" in gerr.get("toast", ""), g)
 
 h = res["콜백: ?spoon=connected → 완료 토스트 · 상태 새로고침 · 주소에서 spoon 쿼리만 정리"]
 add("?spoon=connected 로 돌아오면 연동 완료 토스트를 띄우고 주소에서 spoon 만 지워 다른 쿼리(v=20261226)는 남긴다",

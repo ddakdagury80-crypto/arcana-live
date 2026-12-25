@@ -486,10 +486,15 @@ globalThis.__done = false;
     var r2 = app.startLunaBotAuto(1700000000000);
     var noContent = { ok: r2.ok, reason: r2.reason, running: app.autoRunning, intervals: activeIntervalIds().length, toast: lastToast() };
     reset();
-    app.role = 'client';
+    app.role = '';
     var r3 = app.startLunaBotAuto(1700000000000);
     var client = { ok: r3.ok, reason: r3.reason, running: app.autoRunning };
-    globalThis.__res = { notConn: notConn, noContent: noContent, client: client };
+    // 내담자(client)는 정식 회원이라 자동 멘트를 시작할 수 있다
+    await staffReady('client');
+    var r4 = app.startLunaBotAuto(1700000000000);
+    var clientOk = { ok: r4.ok, running: app.autoRunning };
+    app.stopLunaBotAuto('user');
+    globalThis.__res = { notConn: notConn, noContent: noContent, client: client, clientOk: clientOk };
   } catch (e) { globalThis.__res = { error: String(e) }; }
   globalThis.__done = true;
 })();
@@ -1137,10 +1142,11 @@ add("미연동 상태면 not_connected 로 거부하고 타이머를 만들지 �
     s2 and (s2.get("notConn") or {}).get("ok") is False and (s2.get("notConn") or {}).get("reason") == "not_connected"
     and (s2.get("notConn") or {}).get("running") is False and (s2.get("notConn") or {}).get("intervals") == 0
     and "스푼 연동을 먼저" in (s2.get("notConn") or {}).get("toast", ""), s2)
-add("내용을 하나도 체크하지 않으면 no_content 로 거부하고, 상담사·관리자가 아니면 counselor_only 로 거부한다",
+add("내용을 하나도 체크하지 않으면 no_content 로 거부하고, 로그인 전(비회원)이면 member_only 로 거부한다",
     s2 and (s2.get("noContent") or {}).get("ok") is False and (s2.get("noContent") or {}).get("reason") == "no_content"
     and (s2.get("noContent") or {}).get("intervals") == 0 and "하나 이상 체크" in (s2.get("noContent") or {}).get("toast", "")
-    and (s2.get("client") or {}).get("ok") is False and (s2.get("client") or {}).get("reason") == "counselor_only", s2)
+    and (s2.get("client") or {}).get("ok") is False and (s2.get("client") or {}).get("reason") == "member_only"
+    and (s2.get("clientOk") or {}).get("ok") is True and (s2.get("clientOk") or {}).get("running") is True, s2)
 
 # ── 날씨 ─────────────────────────────────────────────────────────────────
 w1 = res["날씨: 실제 Open-Meteo 응답으로 문구를 만들고(영하·반올림·조사) 요청 주소가 맞다"]

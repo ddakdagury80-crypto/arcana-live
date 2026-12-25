@@ -2,15 +2,16 @@
 #   사용법: python3 supabase/테스트_루나봇_전용페이지_바로가기_앱로직.py
 #
 # 확인하는 것
-#   · 로비 상단(헤더 바로 아래)에 상담사·관리자 전용 '🎙️ 아르카나 봇' 바로가기 버튼(#lunaBotShortcutRow)이 있고
-#     처음엔 숨김이며, 내담자·비로그인에게는 숨고 상담사·관리자에게만 보이는지
-#   · 바로가기를 누르면 '상담사 설정 · 정산'을 열고 #lunaBotPanel 로 부드럽게 스크롤 +
-#     금빛 링 강조(.lunabot-focus-flash)를 잠깐 표시한 뒤 풀리는지 (내담자는 거부)
+#   · 로비 상단(헤더 바로 아래)에 '🎙️ 아르카나 봇' 바로가기 버튼(#lunaBotShortcutRow)이 있고
+#     처음엔 숨김이며, 정식 로그인한 모든 회원(내담자·상담사·관리자)에게 보이고 체험 모드·비로그인에게는 숨는지
+#   · 바로가기를 누르면 로비는 그대로 두고 ./lunabot/ 전용 리모컨 페이지를 새 화면(_blank·noopener)으로 여는지
+#     (체험 모드·비로그인은 열지 않고 안내만)
+#   · '상담사 설정 · 정산' 안 #lunaBotPanel(상담사·관리자 전용)과 스크롤·금빛 링 강조(.lunabot-focus-flash)는 그대로 있는지
 #   · 아르카나 봇 패널 안에 '📱 전용 화면으로 열기' 링크(./lunabot/)가 있는지
 #   · 로비 제목 줄(#roomListHeader)은 손대지 않았는지(바로가기가 제목 줄 밖에 있는지)
 #   · lunabot/index.html: PWA(manifest·아이콘·sw) / 미노출(robots·noindex) /
-#     미로그인·익명·내담자 → '← 아르카나 라이브로 로그인하기'(../) 안내 /
-#     상담사·관리자 → 바로 리모컨(상태 배지·연동·미리보기·기본 매니저 6종·직접 멘트 200자·
+#     미로그인·익명·프로필 없음 → '← 아르카나 라이브로 로그인하기'(../) 안내 /
+#     정식 회원(내담자·상담사·관리자) → 바로 리모컨(상태 배지·연동·미리보기·기본 매니저 6종·직접 멘트 200자·
 #     타로 리액션 3단계(1장·3장·켈틱 크로스 10장)·타로 전용 접힘 섹션·방별 말투 저장)
 #   · 타로 리액션 300회 반복: 중복 없음 · 200자 이하 · 아르카나 홍보 문구 없음
 #   · lunabot/index.html 덱 78장이 index.html FULL_78_DECK 과 같은지
@@ -290,6 +291,10 @@ globalThis.__res = {
   titleLunaBot: /<title>[^<]*아르카나 봇/.test(h),
   backLinkTop: h.indexOf('id="backToArcanaLink" href="../"') !== -1 && h.indexOf('← 아르카나 라이브') !== -1 && h.indexOf('id="backToArcanaLink"') < h.indexOf('id="loadingView"'),
   goLoginBtn: /id="goLoginBtn" href="\.\.\/"/.test(h) && h.indexOf('← 아르카나 라이브로 로그인하기') !== -1,
+  guideTitleMember: h.indexOf('아르카나 라이브 정식 회원 전용 리모컨이에요') !== -1,
+  freeForMembers: h.indexOf('로그인한 회원이라면 누구나 무료로 쓸 수 있어요') !== -1,
+  noStaffOnlyGuide: h.indexOf('상담사·관리자 전용') === -1 && h.indexOf('상담사·관리자 계정으로 로그인') === -1 && h.indexOf('상담사·관리자가 아니에요') === -1,
+  guideStepLogin: h.indexOf('아르카나 라이브에 로그인 → ‘스푼으로 아르카나 봇 연동하기’') !== -1,
   hasViews: ['loadingView', 'loginGuideView', 'botView'].every(function (id) { return h.indexOf('id="' + id + '"') !== -1; }),
   notice: h.indexOf('앱을 등록한 스푼 계정이 곧 봇 계정으로 채팅해요. 등록한 본인 방송에는 연동되지 않으며, 다른 DJ분이 동의해 주신 방송에서만 작동해요.') !== -1,
   noOfficial: h.indexOf('스푼 공식') === -1 && h.indexOf('제휴') === -1,
@@ -339,23 +344,79 @@ globalThis.__done = false;
   globalThis.__done = true;
 })();
 """,
-    "권한: 내담자 계정은 상담사·관리자 전용 안내만 보여 주고 스푼 상태·멘트 버튼을 열지 않는다": r"""
+    "권한: 내담자(client) 계정도 정식 회원이라 바로 리모컨이 열리고 연동 상태를 조회한다": r"""
 reset();
 fake.session = makeSession('u-client', false);
 fake.profileRow = { role: 'client' };
+fake.spoonRow = null;
 globalThis.__done = false;
 (async function () {
   try {
     var r = await app.bootstrap();
     globalThis.__res = {
       ok: r.ok, reason: r.reason, role: app.role,
-      guideShown: !hidden('loginGuideView'), botHidden: hidden('botView'),
-      guideText: el('loginGuideText').textContent,
+      guideShown: !hidden('loginGuideView'), botShown: !hidden('botView'), loadingHidden: hidden('loadingView'),
+      badge: el('lunaBotStatusBadge').textContent,
+      connectShown: !hidden('lunaBotConnectBtn'), connectLabel: el('lunaBotConnectBtn').textContent,
+      controlsHidden: hidden('lunaBotControls'),
+      statusText: el('lunaBotStatusText').textContent,
       profileSelect: callsOf('select').filter(function (c) { return c.table === 'profiles'; }).map(function (c) { return c.cols; })[0] || '',
       profileEq: callsOf('eq').filter(function (c) { return c.table === 'profiles'; }).map(function (c) { return c.col + '=' + c.val; })[0] || '',
-      spoonQueries: callsOf('select').filter(function (c) { return c.table === 'spoon_connection_status'; }).length,
+      queried: callsOf('select').filter(function (c) { return c.table === 'spoon_connection_status'; }).map(function (c) { return c.cols; })[0] || '',
+      single: callsOf('maybeSingle').filter(function (c) { return c.table === 'spoon_connection_status'; }).length,
+      touchedTokenTable: callsOf('select').some(function (c) { return c.table === 'spoon_connections'; }),
       rpcs: callsOf('rpc').length,
       invokes: invokes().length
+    };
+  } catch (e) { globalThis.__res = { error: String(e) }; }
+  globalThis.__done = true;
+})();
+""",
+    "권한: profiles 행이 없는 로그인(익명 세션 등)은 정식 회원이 아니라 안내만 보여 준다": r"""
+reset();
+fake.session = makeSession('u-noprofile', false);
+fake.profileRow = null;
+globalThis.__done = false;
+(async function () {
+  try {
+    var r = await app.bootstrap();
+    var missing = {
+      ok: r.ok, reason: r.reason, role: app.role,
+      guideShown: !hidden('loginGuideView'), botHidden: hidden('botView'),
+      guideText: el('loginGuideText').textContent,
+      spoonQueries: callsOf('select').filter(function (c) { return c.table === 'spoon_connection_status'; }).length
+    };
+    reset();
+    fake.session = makeSession('u-client', false);
+    fake.profileError = { message: 'db down' };
+    var r2 = await app.bootstrap();
+    var failed = { ok: r2.ok, reason: r2.reason, role: app.role, guideShown: !hidden('loginGuideView'), botHidden: hidden('botView'), guideText: el('loginGuideText').textContent };
+    globalThis.__res = { missing: missing, failed: failed };
+  } catch (e) { globalThis.__res = { error: String(e) }; }
+  globalThis.__done = true;
+})();
+""",
+    "권한: 내담자(client)도 연동되면 멘트 보내기와 말투 저장을 할 수 있다": r"""
+reset();
+fake.session = makeSession('u-client', false);
+fake.profileRow = { role: 'client' };
+fake.spoonRow = { user_id: 'u-client', status: 'connected', bot_style: { tone: 'warm' } };
+globalThis.__done = false;
+(async function () {
+  try {
+    await app.bootstrap();
+    var controlsShown = !hidden('lunaBotControls');
+    fake.invokeResult = { data: { ok: true, code: 'dry_run', kind: 'welcome', text: '어서 오세요!', length: 6, mentionsArcana: false }, error: null };
+    app.setLunaBotPreviewMode(true);
+    var out = await app.sendLunaBot('welcome');
+    var invokeBody = lastInvoke() ? lastInvoke().body : null;
+    fake.rpcResult = { data: { ok: true, bot_style: { tone: 'warm' } }, error: null };
+    el('lunaBotToneSelect').value = 'warm';
+    var sv = await app.saveLunaBotStyle();
+    var rpcCall = callsOf('rpc')[0] || {};
+    globalThis.__res = {
+      controlsShown: controlsShown, sendOk: out && out.ok, invokeName: lastInvoke() ? lastInvoke().name : '', invokeBody: invokeBody,
+      saveOk: sv && sv.ok, rpcName: rpcCall.name || ''
     };
   } catch (e) { globalThis.__res = { error: String(e) }; }
   globalThis.__done = true;
@@ -474,7 +535,7 @@ globalThis.__done = false;
     fake.session = makeSession('u-staff', false);
     fake.profileRow = { role: 'counselor' };
     fake.spoonRow = null;
-    fake.rpcResult = { data: { ok: false, reason: 'counselor_only', message: '상담사 또는 관리자만 스푼 연동을 할 수 있습니다.' }, error: null };
+    fake.rpcResult = { data: { ok: false, reason: 'member_only', message: '아르카나 라이브 정식 회원만 스푼 연동을 할 수 있습니다.' }, error: null };
     await app.bootstrap();
     var r2 = await app.startLunaBotConnect();
     var failOut = { ok: r2.ok, reason: r2.reason, href: window.location.href, toast: lastToast() };
@@ -776,6 +837,8 @@ add("lunabot/index.html: manifest·theme-color·apple-touch-icon·noindex·제�
     a and a["hasManifest"] and a["hasThemeColor"] and a["hasAppleIcon"] and a["hasNoindex"] and a["titleLunaBot"], a)
 add("상단에 '← 아르카나 라이브' 돌아가기 링크(../)가 있고, 미로그인 안내 버튼 '← 아르카나 라이브로 로그인하기'(../)도 있다",
     a and a["backLinkTop"] and a["goLoginBtn"], a)
+add("안내 화면은 '아르카나 라이브 정식 회원 전용 리모컨이에요'와 '로그인한 회원이라면 누구나 무료로 쓸 수 있어요'를 쓰고 '상담사·관리자 전용' 문구는 없으며, 연동 안내도 '아르카나 라이브에 로그인'으로 바뀌었다",
+    a and a["guideTitleMember"] and a["freeForMembers"] and a["noStaffOnlyGuide"] and a["guideStepLogin"], a)
 add("확인 중·로그인 안내·리모컨 3개 화면(#loadingView · #loginGuideView · #botView)이 있다",
     a and a["hasViews"], a)
 add("스푼 주의 문구가 공식 문장 그대로 있고 '스푼 공식/제휴' 표현·안내 문구 누락이 없다",
@@ -807,12 +870,30 @@ add("세션이 없으면 로그인 안내 화면만 보이고(리모컨 숨김) 
 add("익명(자동) 세션도 로그인 안내만 보여 주고 리모컨을 열지 않는다",
     p1 and an.get("ok") is False and an.get("guideShown") and an.get("botHidden") and an.get("spoonQueries") == 0, p1)
 
-p2 = res["권한: 내담자 계정은 상담사·관리자 전용 안내만 보여 주고 스푼 상태·멘트 버튼을 열지 않는다"]
-add("내담자 계정은 role='client' 로 판정돼 안내 문구에 '상담사·관리자' 안내가 뜨고, 상태 조회·RPC·전송은 하지 않는다",
-    p2 and p2.get("ok") is False and p2.get("reason") == "counselor_only" and p2.get("role") == "client" and p2.get("guideShown") and p2.get("botHidden")
-    and "상담사·관리자" in p2.get("guideText", "") and p2.get("spoonQueries") == 0 and p2.get("rpcs") == 0 and p2.get("invokes") == 0, p2)
+p2 = res["권한: 내담자(client) 계정도 정식 회원이라 바로 리모컨이 열리고 연동 상태를 조회한다"]
+add("내담자(client) 계정은 role='client' 로 판정돼 리모컨(#botView)이 열리고, 미연동 상태 조회·배지 '미연동'·연동 버튼이 나온다",
+    p2 and p2.get("ok") is True and p2.get("reason") is None and p2.get("role") == "client" and p2.get("botShown") and p2.get("guideShown") is False
+    and p2.get("loadingHidden") and p2.get("badge") == "미연동" and p2.get("connectShown") and p2.get("connectLabel") == "스푼으로 아르카나 봇 연동하기"
+    and p2.get("controlsHidden") and "연결되지 않았" in p2.get("statusText", "")
+    and p2.get("rpcs") == 0 and p2.get("invokes") == 0, p2)
+add("내담자도 연동 상태는 spoon_connection_status 를 select('*').maybeSingle() 로만 읽는다 (토큰 표 접근 없음)",
+    p2 and p2.get("queried") == "*" and p2.get("single") == 1 and p2.get("touchedTokenTable") is False, p2)
 add("프로필은 profiles 를 select('role').eq('id', 내 id) 로만 확인한다",
     p2 and p2.get("profileSelect") == "role" and p2.get("profileEq") == "id=u-client", p2)
+
+p2b = res["권한: profiles 행이 없는 로그인(익명 세션 등)은 정식 회원이 아니라 안내만 보여 준다"]
+ms, fl = (p2b or {}).get("missing") or {}, (p2b or {}).get("failed") or {}
+add("profiles 행이 없으면(익명 세션·가입 안 된 계정) member_only 로 막고 role 을 비우며 리모컨·스푸 상태 조회를 열지 않는다",
+    p2b and ms.get("ok") is False and ms.get("reason") == "member_only" and ms.get("role") == "" and ms.get("guideShown") and ms.get("botHidden")
+    and len(ms.get("guideText", "")) > 5 and ms.get("spoonQueries") == 0, p2b)
+add("프로필 조회가 실패하면 profile_error 로 막고 리모컨을 열지 않는다",
+    p2b and fl.get("ok") is False and fl.get("reason") == "profile_error" and fl.get("role") == "" and fl.get("guideShown") and fl.get("botHidden")
+    and "불러오지 못했" in fl.get("guideText", ""), p2b)
+
+p2c = res["권한: 내담자(client)도 연동되면 멘트 보내기와 말투 저장을 할 수 있다"]
+add("연동된 내담자 계정도 멘트 영역이 열리고 spoon-bot-send(welcome) 와 arcana_spoon_set_bot_style 저장을 호출한다",
+    p2c and p2c.get("controlsShown") and p2c.get("sendOk") and p2c.get("invokeName") == "spoon-bot-send"
+    and p2c.get("invokeBody") == {"kind": "welcome", "dryRun": True} and p2c.get("saveOk") and p2c.get("rpcName") == "arcana_spoon_set_bot_style", p2c)
 
 p3 = res["권한: 상담사·관리자 계정은 바로 리모컨이 열리고 연동 상태를 조회한다"]
 cs, ad = (p3 or {}).get("counselor") or {}, (p3 or {}).get("admin") or {}
@@ -846,7 +927,7 @@ ok6, fail6 = (p6 or {}).get("okOut") or {}, (p6 or {}).get("failOut") or {}
 add("연동 시작 버튼은 arcana_spoon_oauth_start 를 부르고 성공하면 data.authorize_url 로 이동한다",
     p6 and ok6.get("ok") and ok6.get("rpcName") == "arcana_spoon_oauth_start" and ok6.get("href") == "https://developers.spooncast.net/kr/oauth/authorize?client_id=x&state=abc", p6)
 add("연동 시작이 거절되면 이동하지 않고 한국어 안내를 띄운다",
-    p6 and fail6.get("ok") is False and fail6.get("reason") == "counselor_only" and fail6.get("href", "").endswith("/arcana-live/lunabot/") and "상담사 또는 관리자" in fail6.get("toast", ""), p6)
+    p6 and fail6.get("ok") is False and fail6.get("reason") == "member_only" and fail6.get("href", "").endswith("/arcana-live/lunabot/") and "정식 회원만" in fail6.get("toast", ""), p6)
 
 # ── 보내기 ──────────────────────────────────────────────────────────────
 b1 = res["보내기: 기본 매니저 6종 + 미리보기(dryRun) + 결과 박스 + 200자 직접 멘트"]
@@ -964,22 +1045,25 @@ row_block = index_html[row_at - 5: row_close]
 panel_at = index_html.index('id="lunaBotPanel"')
 panel_block = index_html[panel_at: index_html.index('id="counselorRoomCreator"', panel_at)]
 
-add("로비 상단(헤더 바로 아래·내담자 줄 위)에 숨김 상태의 #lunaBotShortcutRow 바로가기가 있고 onclick 은 app.openLunaBotPanel() 이다",
-    row_at > header_end_at and row_at < queue_at and 'class="hidden mb-3"' in row_block and 'onclick="app.openLunaBotPanel()"' in row_block
+add("로비 상단(헤더 바로 아래·내담자 줄 위)에 숨김 상태의 #lunaBotShortcutRow 바로가기가 있고 onclick 은 app.openLunaBotPage() 이다",
+    row_at > header_end_at and row_at < queue_at and 'class="hidden mb-3"' in row_block and 'onclick="app.openLunaBotPage()"' in row_block
     and 'id="lunaBotShortcutBtn"' in row_block, row_block[:300])
+add("바로가기 동작 app.openLunaBotPage 는 './lunabot/' 를 window.open(url, '_blank', 'noopener') 로 새 화면에 열고, 로비는 그대로 둔다",
+    'openLunaBotPage()' in index_html and "const url = './lunabot/';" in index_html and "window.open(url, '_blank', 'noopener')" in index_html
+    and "openLunaBotPage() {" in index_html and index_html.index('openLunaBotPage() {') > 0, None)
 add("바로가기 버튼에 '🎙️ 아르카나 봇' 이름과 '스푼 방송 매니저 · 한 번 눌러 바로 열기' 안내, '바로 열기 →' 표시가 있다",
     '🎙️ 아르카나 봇' in row_block and '스푼 방송 매니저' in row_block and '바로 열기' in row_block, row_block[:400])
 add("바로가기는 로비 제목 줄(#roomListHeader) 밖(위)에 있어 제목 줄 두 줄 정돈 구조를 건드리지 않는다",
     row_at < index_html.index('id="roomListHeader"'), None)
 add("아르카나 봇 패널 안에 '📱 전용 화면으로 열기' 링크(href=\"./lunabot/\", 새 창)가 있다",
     'id="lunaBotOpenPageLink" href="./lunabot/" target="_blank" rel="noopener"' in panel_block and '📱 전용 화면으로 열기' in panel_block, None)
-add("바로가기 강조용 CSS(#lunaBotPanel.lunabot-focus-flash · @keyframes lunabotPanelFlash)와 동작 메서드 openLunaBotPanel 이 있다",
+add("상담사 설정 패널 강조용 CSS(#lunaBotPanel.lunabot-focus-flash · @keyframes lunabotPanelFlash)와 패널 이동 메서드 openLunaBotPanel 이 그대로 있다",
     '@keyframes lunabotPanelFlash' in index_html and '#lunaBotPanel.lunabot-focus-flash' in index_html and 'openLunaBotPanel()' in index_html
     and "panel.scrollIntoView({ behavior: 'smooth', block: 'center' })" in index_html, None)
 
 # ── index.html: 바로가기 동작 (quickjs) ──────────────────────────────────
 S_I = {
-    "바로가기 보임/숨김: 로비 렌더에서 상담사·관리자·체험 상담사에게만 보이고 내담자·비로그인에게는 숨는다": r"""
+    "바로가기 보임/숨김: 로비 렌더에서 정식 로그인한 모든 회원(상담사·관리자·내담자)에게 보이고 체험 모드·비로그인에게는 숨는다": r"""
 reset();
 app.state.rooms = [];
 fake.spoonRow = null;
@@ -989,18 +1073,55 @@ var staffShown = !hidden('lunaBotShortcutRow');
 app.state.currentUser = 'u-admin';
 app.renderLobby();
 var adminShown = !hidden('lunaBotShortcutRow');
-app.state.currentUser = '00000000-0000-4000-8000-000000000003';
-app.renderLobby();
-var demoShown = !hidden('lunaBotShortcutRow');
 app.state.currentUser = 'u-client';
 app.renderLobby();
-var clientHidden = hidden('lunaBotShortcutRow');
+var clientShown = !hidden('lunaBotShortcutRow');
+app.state.currentUser = '00000000-0000-4000-8000-000000000003';
+app.renderLobby();
+var demoHidden = hidden('lunaBotShortcutRow');
 app.state.currentUser = null;
 app.renderLunaBotPanel();
 var noUserHidden = hidden('lunaBotShortcutRow');
-globalThis.__res = { staffShown: staffShown, adminShown: adminShown, demoShown: demoShown, clientHidden: clientHidden, noUserHidden: noUserHidden };
+globalThis.__res = { staffShown: staffShown, adminShown: adminShown, clientShown: clientShown, demoHidden: demoHidden, noUserHidden: noUserHidden };
 """,
-    "바로가기 클릭: 상담사 설정을 열고 #lunaBotPanel 로 스크롤 + 금빛 링 강조(잠깐) 후 해제, 상태도 새로 조회": r"""
+    "바로가기 클릭: 상담사·관리자·내담자 모두 로비는 그대로 두고 ./lunabot/ 를 새 화면(_blank·noopener)으로 연다": r"""
+reset();
+app.state.rooms = [];
+fake.spoonRow = null;
+var out = {};
+var roles = ['u-counselor', 'u-admin', 'u-client'];
+for (var i = 0; i < roles.length; i++) {
+  app.state.currentUser = roles[i];
+  app.renderLobby();
+  document.getElementById('lobbyView').classList.remove('hidden');
+  openCalls.length = 0;
+  var r = app.openLunaBotPage();
+  out[roles[i]] = {
+    ok: r && r.ok, url: r && r.url, target: r && r.target,
+    opens: openCalls.length, open: openCalls[0] || null,
+    lobbyShown: !hidden('lobbyView'),
+    settingsStillHidden: hidden('counselorSettingsBody')
+  };
+}
+globalThis.__res = out;
+""",
+    "바로가기 클릭: 체험 모드·비로그인은 열지 않고 안내만 띄운다": r"""
+reset();
+app.state.rooms = [];
+fake.spoonRow = null;
+app.state.currentUser = '00000000-0000-4000-8000-000000000003';
+app.renderLobby();
+openCalls.length = 0;
+var r1 = app.openLunaBotPage();
+var demo = { ok: r1.ok, reason: r1.reason, opens: openCalls.length, toast: lastToast() };
+app.state.currentUser = null;
+app.renderLunaBotPanel();
+openCalls.length = 0;
+var r2 = app.openLunaBotPage();
+var noUser = { ok: r2.ok, reason: r2.reason, opens: openCalls.length, toast: lastToast() };
+globalThis.__res = { demo: demo, noUser: noUser };
+""",
+    "상담사 설정 패널: 상담사가 openLunaBotPanel 을 부르면 설정을 열고 #lunaBotPanel 로 스크롤 + 금빛 링 강조(잠깐) 후 해제, 상태도 새로 조회": r"""
 reset();
 app.state.rooms = [];
 fake.spoonRow = null;
@@ -1041,7 +1162,7 @@ globalThis.__done = false;
   globalThis.__done = true;
 })();
 """,
-    "바로가기 클릭: 내담자는 열리지 않고 스크롤·강조도 하지 않으며 안내만 띄운다": r"""
+    "상담사 설정 패널: 내담자가 openLunaBotPanel 을 불러도 열리지 않고 스크롤·강조도 하지 않으며 안내만 띄운다": r"""
 reset();
 app.state.rooms = [];
 fake.spoonRow = null;
@@ -1066,19 +1187,34 @@ res_i = {}
 for name, code in S_I.items():
     res_i[name] = run(ctx_i, code)
 
-sv1 = res_i["바로가기 보임/숨김: 로비 렌더에서 상담사·관리자·체험 상담사에게만 보이고 내담자·비로그인에게는 숨는다"]
-add("로비를 그리면 상담사·관리자·체험 상담사에게 바로가기가 보이고, 내담자·비로그인에게는 숨는다",
-    sv1 and sv1.get("staffShown") and sv1.get("adminShown") and sv1.get("demoShown") and sv1.get("clientHidden") and sv1.get("noUserHidden"), sv1)
+sv1 = res_i["바로가기 보임/숨김: 로비 렌더에서 정식 로그인한 모든 회원(상담사·관리자·내담자)에게 보이고 체험 모드·비로그인에게는 숨는다"]
+add("로비를 그리면 상담사·관리자·내담자에게 바로가기가 보이고, 체험 모드·비로그인에게는 숨는다",
+    sv1 and sv1.get("staffShown") and sv1.get("adminShown") and sv1.get("clientShown") and sv1.get("demoHidden") and sv1.get("noUserHidden"), sv1)
 
-sv2 = res_i["바로가기 클릭: 상담사 설정을 열고 #lunaBotPanel 로 스크롤 + 금빛 링 강조(잠깐) 후 해제, 상태도 새로 조회"]
-add("상담사가 바로가기를 누르면 상담사 설정이 열고(버튼 '닫기') 아르카나 봇 패널이 보이며, 상태 조회를 새로 한다",
+svl = res_i["바로가기 클릭: 상담사·관리자·내담자 모두 로비는 그대로 두고 ./lunabot/ 를 새 화면(_blank·noopener)으로 연다"]
+add("상담사·관리자·내담자 모두 openLunaBotPage 가 ok:true 를 돌려주고 window.open('./lunabot/', '_blank', 'noopener') 를 한 번씩 부른다",
+    all(svl and (svl.get(k) or {}).get("ok") is True and (svl.get(k) or {}).get("url") == "./lunabot/" and (svl.get(k) or {}).get("target") == "_blank"
+        and (svl.get(k) or {}).get("opens") == 1 and (svl.get(k) or {}).get("open") == {"url": "./lunabot/", "target": "_blank", "features": "noopener"}
+        for k in ["u-counselor", "u-admin", "u-client"]), svl)
+add("바로가기를 눌러도 로비 화면은 그대로 남아 있고 상담사 설정 패널도 열지 않는다",
+    all((svl.get(k) or {}).get("lobbyShown") and (svl.get(k) or {}).get("settingsStillHidden") for k in ["u-counselor", "u-admin", "u-client"]), svl)
+
+svc = res_i["바로가기 클릭: 체험 모드·비로그인은 열지 않고 안내만 띄운다"]
+add("체험 모드·비로그인은 openLunaBotPage 가 member_only 로 거부하고 창을 열지 않으며 안내 토스트만 띄운다",
+    svc and (svc.get("demo") or {}).get("ok") is False and (svc.get("demo") or {}).get("reason") == "member_only" and (svc.get("demo") or {}).get("opens") == 0
+    and "회원만" in (svc.get("demo") or {}).get("toast", "")
+    and (svc.get("noUser") or {}).get("ok") is False and (svc.get("noUser") or {}).get("reason") == "member_only" and (svc.get("noUser") or {}).get("opens") == 0
+    and "회원만" in (svc.get("noUser") or {}).get("toast", ""), svc)
+
+sv2 = res_i["상담사 설정 패널: 상담사가 openLunaBotPanel 을 부르면 설정을 열고 #lunaBotPanel 로 스크롤 + 금빛 링 강조(잠깐) 후 해제, 상태도 새로 조회"]
+add("상담사가 openLunaBotPanel 을 부르면 상담사 설정이 열고(버튼 '닫기') 아르카나 봇 패널이 보이며, 상태 조회를 새로 한다",
     sv2 and sv2.get("ok") and sv2.get("opened") and sv2.get("panelShown") and sv2.get("toggleLabel") == "닫기"
     and sv2.get("statusQueried") and sv2.get("statusAfter") == "none", sv2)
 add("패널이 부드럽게 스크롤되고(panel.scrollIntoView) 금빛 링 강조가 붙었다가 타이머(2.4초) 뒤 풀리며, 다시 눌러도 또 스크롤·강조된다",
     sv2 and sv2.get("scrolled1") == 1 and sv2.get("flashSync") and sv2.get("flashAfterTimer") is False
     and sv2.get("scrolled2") == 2 and sv2.get("flashAgain"), sv2)
 
-sv3 = res_i["바로가기 클릭: 내담자는 열리지 않고 스크롤·강조도 하지 않으며 안내만 띄운다"]
+sv3 = res_i["상담사 설정 패널: 내담자가 openLunaBotPanel 을 불러도 열리지 않고 스크롤·강조도 하지 않으며 안내만 띄운다"]
 add("내담자가 openLunaBotPanel 을 불러도 열리지 않고(counselor_only) 스크롤·강조 없이 안내 토스트만 나온다",
     sv3 and sv3.get("ok") is False and sv3.get("reason") == "counselor_only" and sv3.get("stillHidden") and sv3.get("panelStillHidden")
     and sv3.get("notScrolled") and sv3.get("noFlash") and "상담사·관리자만" in sv3.get("toast", ""), sv3)

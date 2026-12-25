@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261226070053" />
+  <meta name="arcana-build" content="20261226072559" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="description" content="아르카나 라이브 아르카나 봇 · 스푼 방송 매니저 전용 리모컨 화면" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -217,12 +217,12 @@
     <!-- ② 미로그인 · 내담자 계정 안내 -->
     <section id="loginGuideView" class="card center-card hidden">
       <p class="big-emoji">🎙️</p>
-      <h1 class="guide-title">상담사·관리자 전용 리모컨이에요</h1>
-      <p id="loginGuideText" class="muted keep-all">아르카나 라이브에 상담사·관리자 계정으로 로그인한 뒤 다시 열어 주세요.</p>
+      <h1 class="guide-title">아르카나 라이브 정식 회원 전용 리모컨이에요</h1>
+      <p id="loginGuideText" class="muted keep-all">아르카나 라이브에 로그인한 회원이라면 누구나 무료로 쓸 수 있어요. 로그인한 뒤 다시 열어 주세요.</p>
       <a id="goLoginBtn" href="../" class="btn btn-gold btn-block">← 아르카나 라이브로 로그인하기</a>
     </section>
 
-    <!-- ③ 아르카나 봇 리모컨 (상담사·관리자 · 실제 계정 세션) -->
+    <!-- ③ 아르카나 봇 리모컨 (정식 회원: 내담자·상담사·관리자 · 실제 계정 세션) -->
     <main id="botView" class="hidden">
       <section class="card">
         <p class="card-title">🎙️ 아르카나 봇 · 스푼 방송 매니저</p>
@@ -235,7 +235,7 @@
       <details id="lunaBotGuideDetails" class="card">
         <summary>📖 사용법 안내 (처음에 한 번만 읽어 보세요)</summary>
         <ol class="guide-steps">
-          <li><b>처음 한 번 연동</b>: 아르카나 라이브에 상담사 로그인 → ‘스푼으로 아르카나 봇 연동하기’ → 동의
+          <li><b>처음 한 번 연동</b>: 아르카나 라이브에 로그인 → ‘스푼으로 아르카나 봇 연동하기’ → 동의
             <small>봇 계정의 본인 방송에는 붙지 않아요. 다른 DJ분 계정으로 동의해 주세요!</small></li>
           <li><b>방송 중 리모컨 쓰기</b>: 스푼 방송을 켠 상태에서 ‘📤 실제 보내기’를 고르고 버튼을 누르면 방송 채팅에 올라가요.
             <small>방송 전에는 ‘👁 미리보기’로 먼저 확인할 수 있어요.</small></li>
@@ -426,7 +426,7 @@
         <section id="lunaBotSpreadBox" class="card hidden">
           <p id="lunaBotSpreadTitle" class="result-title"></p>
           <ol id="lunaBotSpreadList" class="spread-list"></ol>
-          <p class="hint keep-all">채팅에는 핵심만 요약해 보내고, 이 배열(위치명·카드명·키워드)은 상담사님이 방송에서 직접 풀어 주세요.</p>
+          <p class="hint keep-all">채팅에는 핵심만 요약해 보내고, 이 배열(위치명·카드명·키워드)은 방장님이 방송에서 직접 풀어 주세요.</p>
         </section>
 
         <details id="lunaBotTarotSection" class="card">
@@ -533,7 +533,7 @@
     ];
     // spoon-bot-send 실패 코드별 한국어 안내 (서버 message 가 없을 때만 씀)
     const LUNA_BOT_ERROR_TEXT = {
-      forbidden_role: '상담사·관리자만 아르카나 봇을 쓸 수 있어요.',
+      forbidden_role: '아르카나 라이브 회원만 아르카나 봇을 쓸 수 있어요.',
       not_connected: '스푼 연동을 먼저 해 주세요.',
       reauth_required: '스푼 연동이 만료됐어요. 다시 연동해 주세요.',
       not_live: '지금 스푼 방송 중이 아니에요. 방송을 켠 뒤 다시 시도해 주세요.',
@@ -780,8 +780,10 @@
       memoKeeps: [],
       memoKeepSeq: 0,
 
-      isStaff() {
-        return this.role === 'counselor' || this.role === 'admin';
+      // 아르카나 라이브 정식 회원(내담자 client · 상담사 counselor · 관리자 admin)이면 누구나 쓴다.
+      // 로그인 전(role '')·익명 세션·프로필 없음은 거부한다.
+      isMember() {
+        return this.role === 'client' || this.role === 'counselor' || this.role === 'admin';
       },
 
       toast(msg, durationMs) {
@@ -829,24 +831,32 @@
           session = res && res.data ? res.data.session : null;
         } catch (err) { session = null; }
         const authUser = session && session.user ? session.user : null;
-        // 로그인 세션이 없거나 익명(자동) 세션이면 상담사·관리자 화면을 열지 않는다.
+        // 로그인 세션이 없거나 익명(자동) 세션이면 리모컨 화면을 열지 않는다.
         if (!authUser || authUser.is_anonymous === true) {
           this.role = '';
-          this.showGuide('아르카나 라이브에 상담사·관리자 계정으로 로그인한 뒤 다시 열어 주세요. 같은 기기에서 로그인하면 이 화면이 바로 리모컨으로 바뀌어요.');
+          this.showGuide('아르카나 라이브에 로그인한 회원이라면 누구나 무료로 쓸 수 있어요. 로그인한 뒤 다시 열어 주세요. 같은 기기에서 로그인하면 이 화면이 바로 리모컨으로 바뀌어요.');
           return { ok: false, reason: 'not_logged_in' };
         }
         let profile = null;
+        let profileFailed = false;
         try {
           const res = await supabaseClient.from('profiles').select('role').eq('id', authUser.id).maybeSingle();
           if (res && !res.error) profile = res.data || null;
-        } catch (err) { profile = null; }
-        const metaRole = String((authUser.user_metadata && authUser.user_metadata.role) || '').toLowerCase();
-        const raw = String((profile && profile.role) || metaRole || 'client').toLowerCase();
-        this.role = raw === 'admin' ? 'admin' : (raw === 'counselor' ? 'counselor' : 'client');
+          else profileFailed = true;
+        } catch (err) { profileFailed = true; }
+        if (profileFailed) {
+          this.role = '';
+          this.showGuide('회원 정보를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.');
+          return { ok: false, reason: 'profile_error' };
+        }
+        // profiles 행이 없으면(익명 세션·가입되지 않은 계정) 정식 회원이 아니므로 차단한다.
+        const raw = String((profile && profile.role) || '').toLowerCase();
+        this.role = raw === 'admin' ? 'admin' : (raw === 'counselor' ? 'counselor' : (raw === 'client' ? 'client' : ''));
         this.userId = authUser.id || '';
-        if (!this.isStaff()) {
-          this.showGuide('지금 로그인한 계정은 상담사·관리자가 아니에요. 상담사·관리자 계정으로 로그인한 뒤 다시 열어 주세요.');
-          return { ok: false, reason: 'counselor_only', role: this.role };
+        if (!profile || !this.isMember()) {
+          this.role = '';
+          this.showGuide('아르카나 라이브에 정식 회원으로 로그인한 뒤 다시 열어 주세요. 로그인한 회원(내담자·상담사·관리자)이라면 누구나 무료로 쓸 수 있어요.');
+          return { ok: false, reason: 'member_only' };
         }
         this.showView('bot');
         this.render();
@@ -856,7 +866,7 @@
 
       // ── 연동 상태 표시 ───────────────────────────────────────────────
       render() {
-        if (!this.isStaff()) return;
+        if (!this.isMember()) return;
         const st = this.status || 'unknown';
         const connected = st === 'connected';
         // 연동이 풀리면 돌던 자동 멘트도 바로 멈춘다.
@@ -911,7 +921,7 @@
 
       // 연동 상태 조회 — 토큰 없는 상태 보기(spoon_connection_status)만 읽는다.
       async loadStatus(force) {
-        if (!this.isStaff()) { this.status = null; return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.status = null; return { ok: false, reason: 'member_only' }; }
         if (!supabaseClient || typeof supabaseClient.from !== 'function') { this.status = 'error'; this.render(); return { ok: false, reason: 'no_client' }; }
         if (this.statusTask && !force) return this.statusTask;
         const task = (async () => {
@@ -956,7 +966,7 @@
       // ‘스푼으로 아르카나 봇 연동하기’ — arcana_spoon_oauth_start 로 동의 주소를 받아 이동한다.
       // (동의 뒤 콜백은 기존처럼 ../?spoon=connected 로 돌아온다 — 아르카나 라이브가 안내·주소 정리를 맡는다)
       async startLunaBotConnect() {
-        if (!this.isStaff()) { this.toast('상담사·관리자만 스푼 연동을 할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 라이브 정식 회원만 스푼 연동을 할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         if (!supabaseClient || typeof supabaseClient.rpc !== 'function') { this.toast('서버 연결을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.'); return { ok: false, reason: 'no_client' }; }
         if (this.connecting) return { ok: false, reason: 'busy' };
         this.connecting = true;
@@ -966,7 +976,7 @@
             const reason = data && data.reason ? String(data.reason) : '';
             let msg = '스푼 연동을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.';
             if (reason === 'not_authenticated') msg = '로그인 후 다시 시도해 주세요.';
-            else if (reason === 'counselor_only') msg = '상담사 또는 관리자만 스푼 연동을 할 수 있습니다.';
+            else if (reason === 'member_only' || reason === 'counselor_only') msg = '아르카나 라이브 정식 회원만 스푼 연동을 할 수 있습니다.';
             else if (data && data.message) msg = String(data.message);
             this.toast(msg);
             return { ok: false, reason: reason || 'start_failed' };
@@ -1081,7 +1091,7 @@
 
       // 기본 매니저 6종 + 직접 멘트 + 타로 전용 3종 버튼.
       async sendLunaBot(kind) {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         const k = String(kind || '');
         if (LUNA_BOT_ALLOWED_KINDS.indexOf(k) === -1) { this.toast('알 수 없는 멘트 종류예요.'); return { ok: false, reason: 'invalid_kind' }; }
 
@@ -1254,7 +1264,7 @@
       },
 
       async sendTarotReaction(mode) {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         const nickEl = document.getElementById('lunaBotNicknameInput');
         const nickname = String((nickEl && nickEl.value) || '').trim();
         let built = null;
@@ -1345,7 +1355,7 @@
 
       // 돌리기만 하면 결과만 보여 주고 자동으로 보내지 않는다. (실수 방지)
       spinLunaBotRoulette() {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         const items = this.rouletteItems();
         if (!items.length) { this.toast('룰렛 항목을 한 줄에 하나씩 적어 주세요.'); return { ok: false, reason: 'no_items' }; }
         const nickEl = document.getElementById('lunaBotNicknameInput');
@@ -1379,7 +1389,7 @@
       },
 
       async sendLunaBotRoulette() {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         const last = this.lastRoulette;
         if (!last || !last.message) { this.toast('먼저 🎰 룰렛 돌리기를 눌러 주세요.'); return { ok: false, reason: 'no_result' }; }
         const body = { kind: 'custom', message: lunaBotClampMessage(last.message) };
@@ -1437,7 +1447,7 @@
       },
 
       drawLunaBotRaffle() {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         const entries = this.raffleEntries();
         if (!entries.length) { this.toast('참여자 목록에 이름을 먼저 적어 주세요.'); return { ok: false, reason: 'no_entries' }; }
         // 줄바꿈·쉼표·빈 칸·중복을 정리한 목록을 입력칸에 반영한다.
@@ -1477,7 +1487,7 @@
       },
 
       async sendLunaBotRaffle() {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         const last = this.lastRaffle;
         if (!last || !last.message) { this.toast('먼저 🎯 1명 뽑기를 눌러 주세요.'); return { ok: false, reason: 'no_result' }; }
         const body = { kind: 'custom', message: lunaBotClampMessage(last.message) };
@@ -1522,7 +1532,7 @@
       },
 
       adjustLunaBotShield(delta) {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         const d = Math.floor(Number(delta) || 0);
         const prev = Math.max(0, Math.floor(Number(this.memoShield) || 0));
         this.memoShield = Math.max(0, prev + d);
@@ -1532,7 +1542,7 @@
       },
 
       resetLunaBotShield() {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         this.memoShield = 0;
         this.saveLunaBotMemoSettings();
         this.renderLunaBotShield();
@@ -1541,7 +1551,7 @@
       },
 
       async sendLunaBotShield() {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         const body = { kind: 'custom', message: lunaBotShieldMessage(this.memoShield) };
         if (this.previewMode) body.dryRun = true;
         this.renderSpreadBox('', null);
@@ -1557,7 +1567,7 @@
       },
 
       addLunaBotKeep() {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         const nickEl = document.getElementById('lunaBotKeepNicknameInput');
         const contentEl = document.getElementById('lunaBotKeepContentInput');
         const nickname = String((nickEl && nickEl.value) || '').trim().slice(0, 20);
@@ -1575,7 +1585,7 @@
       },
 
       completeLunaBotKeep(id) {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         const idx = this.findLunaBotKeep(id);
         if (idx === -1) { this.toast('이미 정리된 킵이에요.'); return { ok: false, reason: 'not_found' }; }
         const removed = this.memoKeeps.splice(idx, 1)[0];
@@ -1599,7 +1609,7 @@
       },
 
       async sendLunaBotKeep(id) {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         const idx = this.findLunaBotKeep(id);
         if (idx === -1) { this.toast('이미 정리된 킵이에요.'); return { ok: false, reason: 'not_found' }; }
         const body = { kind: 'custom', message: this.buildKeepMessage(this.memoKeeps[idx]) };
@@ -1630,7 +1640,7 @@
 
       // 🎚️ 방별 말투·자주 쓰는 인사 저장 — arcana_spoon_set_bot_style RPC
       async saveLunaBotStyle() {
-        if (!this.isStaff()) { this.toast('상담사·관리자만 저장할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 라이브 회원만 저장할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         if (!supabaseClient || typeof supabaseClient.rpc !== 'function') { this.toast('서버 연결을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.'); return { ok: false, reason: 'no_client' }; }
         const toneEl = document.getElementById('lunaBotToneSelect');
         const tone = ['warm', 'bright', 'calm'].indexOf(toneEl && toneEl.value) !== -1 ? toneEl.value : 'warm';
@@ -1659,7 +1669,7 @@
           const reason = data && data.reason ? String(data.reason) : '';
           let msg = '말투·인사를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
           if (reason === 'not_connected') msg = '스푼 연동을 먼저 해 주세요.';
-          else if (reason === 'counselor_only') msg = '상담사·관리자만 저장할 수 있어요.';
+          else if (reason === 'member_only' || reason === 'counselor_only') msg = '아르카나 라이브 회원만 저장할 수 있어요.';
           else if (reason === 'not_authenticated') msg = '로그인 후 다시 시도해 주세요.';
           if (reason === 'not_connected') { this.status = 'none'; this.render(); }
           if (statusEl) statusEl.textContent = '⚠️ ' + msg;
@@ -1819,7 +1829,7 @@
       },
 
       startLunaBotAuto(nowMs) {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return { ok: false, reason: 'member_only' }; }
         if (this.status !== 'connected') { this.toast('스푼 연동을 먼저 해 주세요.'); return { ok: false, reason: 'not_connected' }; }
         if (this.autoRunning) return { ok: false, reason: 'already_running' };
         const kinds = this.lunaBotAutoEnabledKinds();
@@ -1987,7 +1997,7 @@
       // 자동 멘트 한 통 만들기 — 체크된 내용을 순서대로 돌아가며, 모두 custom · UTF-16 200자 이하 · 아르카나 홍보 없음.
       async sendLunaBotAuto(trigger, nowMs) {
         const now = Number.isFinite(nowMs) ? nowMs : Date.now();
-        if (!this.isStaff()) return { ok: false, code: 'forbidden_role', message: '상담사·관리자만 아르카나 봇을 쓸 수 있어요.' };
+        if (!this.isMember()) return { ok: false, code: 'forbidden_role', message: '아르카나 라이브 회원만 아르카나 봇을 쓸 수 있어요.' };
         const kinds = this.lunaBotAutoEnabledKinds();
         if (!kinds.length) {
           const msg = '보낼 내용을 하나 이상 체크해 주세요.';
@@ -2048,7 +2058,7 @@
 
       // 🎲 퀴즈 정답 자동 공개 — 문제를 보낸 뒤 정한 간격이 지나면 한 통 보낸다. (미리보기 존중 · 실패 시 자동 정지)
       async sendLunaBotQuizAnswer(trigger, nowMs) {
-        if (!this.isStaff()) return { ok: false, code: 'forbidden_role', message: '상담사·관리자만 아르카나 봇을 쓸 수 있어요.' };
+        if (!this.isMember()) return { ok: false, code: 'forbidden_role', message: '아르카나 라이브 회원만 아르카나 봇을 쓸 수 있어요.' };
         const message = this.buildAutoQuizAnswer();
         if (!message) return { ok: false, code: 'no_quiz', message: '대기 중인 퀴즈가 없어요.' };
         const body = { kind: 'custom', message: message };
@@ -2071,7 +2081,7 @@
 
       // ‘지금 한 번 보내기’ — 자동 실행 중이어도 한 번 바로 보내고 다음 시각을 다시 잡는다. (미리보기 모드 존중)
       sendLunaBotAutoNow() {
-        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return Promise.resolve({ ok: false, reason: 'counselor_only' }); }
+        if (!this.isMember()) { this.toast('아르카나 봇은 아르카나 라이브 회원만 사용할 수 있어요.'); return Promise.resolve({ ok: false, reason: 'member_only' }); }
         if (this.status !== 'connected') { this.toast('스푼 연동을 먼저 해 주세요.'); return Promise.resolve({ ok: false, reason: 'not_connected' }); }
         if (this.autoBusy) { this.toast('지금 보내는 중이에요. 잠깐만 기다려 주세요.'); return Promise.resolve({ ok: false, reason: 'busy' }); }
         return this.sendLunaBotAuto('now');
@@ -2095,7 +2105,7 @@
     window.addEventListener('DOMContentLoaded', () => { app.init(); });
     window.addEventListener('pagehide', () => { try { if (app.autoRunning) app.stopLunaBotAuto('pagehide'); } catch (err) {} });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && app.isStaff() && !app.statusTask) {
+      if (document.visibilityState === 'visible' && app.isMember() && !app.statusTask) {
         try { Promise.resolve(app.loadStatus(true)).catch(function () {}); } catch (err) {}
       }
       if (document.visibilityState === 'visible' && app.autoRunning) {

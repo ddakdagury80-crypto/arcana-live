@@ -7,7 +7,7 @@
 #   · 🎰 간단 룰렛(#lunaBotRouletteBlock): 항목 한 줄에 하나(기본 5개) · localStorage 저장 · 돌리면 결과만 크게 표시(자동 전송 없음) · '채팅으로 보내기'(미리보기 존중)
 #   · 🎯 랜덤 추첨(#lunaBotRaffleBlock): 줄바꿈·쉼표·빈 줄·중복 자동 정리 · 참여 인원 수 · '🎯 1명 뽑기' · '당첨자 목록에서 빼기' 체크박스(기본 꺼짐) · '당첨 발표 보내기'
 #   · 📒 킵 · 실드 메모장(#lunaBotMemoBlock): 실드 +1/+10/-1/초기화(0 아래로 안 내려감) · '실드 수 채팅 알리기' · 킵 닉네임/내용 추가 · 목록의 '완료(삭제)'·'채팅 알리기' · localStorage 저장
-#   · 모든 채팅 문구 UTF-16 200자 이하 · 아르카나 홍보 문구 없음 · 미리보기(dryRun) 존중 · 상담사·관리자만 사용 · HTML 이스케이프
+#   · 모든 채팅 문구 UTF-16 200자 이하 · 아르카나 홍보 문구 없음 · 미리보기(dryRun) 존중 · 정식 회원(내담자·상담사·관리자)만 사용 · HTML 이스케이프
 
 import json, os, re, quickjs
 
@@ -375,7 +375,7 @@ globalThis.__res = {
   guideSummary: guide.indexOf('<summary>📖 사용법 안내') !== -1,
   guideListCount: (guide.match(/<li>/g) || []).length,
   guideOrdered: guide.indexOf('<ol class="guide-steps">') !== -1,
-  guideTexts: ['처음 한 번 연동', '아르카나 라이브에 상담사 로그인', '스푼으로 아르카나 봇 연동하기', '동의', '본인 방송', '다른 DJ분',
+  guideTexts: ['처음 한 번 연동', '아르카나 라이브에 로그인', '스푼으로 아르카나 봇 연동하기', '동의', '본인 방송', '다른 DJ분',
                '방송 중 리모컨 쓰기', '스푼 방송을 켠 상태', '실제 보내기', '미리보기',
                '자동 멘트', '도시', '날씨·인사·퀴즈·출첵', '▶ 자동 멘트 시작', '화면을 켜 둔 동안만', '제한에 걸리면 자동으로 멈춰요',
                '놀이 도구', '룰렛', '랜덤 추첨', '킵·실드 메모장', '이 기기에 자동 저장', '방송 채팅에 올려요',
@@ -805,7 +805,7 @@ globalThis.__done = false;
 })();
 """,
 
-    "권한과 미리보기: 상담사·관리자만 쓸 수 있고, 결과 없이 보내면 거부하며, 미리보기면 dryRun 만 나간다": r"""
+    "권한과 미리보기: 정식 회원(내담자 포함)만 쓸 수 있고, 결과 없이 보내면 거부하며, 미리보기면 dryRun 만 나간다": r"""
 reset();
 globalThis.__done = false;
 (async function () {
@@ -817,9 +817,9 @@ globalThis.__done = false;
     var nrToast = lastToast();
     var invokesAfterNoResult = invokes().length;
 
-    // 내담자(client): 전부 counselor_only, 서버 호출 없음
+    // 로그인 전(role ''): 비회원 — 전부 member_only, 서버 호출 없음
     reset();
-    app.role = 'client';
+    app.role = '';
     var c1 = app.spinLunaBotRoulette();
     var c2 = app.drawLunaBotRaffle();
     var c3 = app.adjustLunaBotShield(1);
@@ -831,6 +831,27 @@ globalThis.__done = false;
     var c9 = await app.sendLunaBotShield();
     var c10 = await app.sendLunaBotKeep('k1');
     var clientRes = { c1: c1.reason, c2: c2.reason, c3: c3.reason, c4: c4.reason, c5: c5.reason, c6: c6.reason, c7: c7.reason, c8: c8.reason, c9: c9.reason, c10: c10.reason, invokes: invokes().length };
+
+    // 내담자(client): 아르카나 라이브 정식 회원이므로 도구를 쓸 수 있다 (서버 전송 dryRun 미리보기)
+    reset();
+    app.role = 'client';
+    el('lunaBotRouletteItems').value = '노래';
+    app.rng = function () { return 0; };
+    var d1 = app.spinLunaBotRoulette();
+    el('lunaBotRaffleEntries').value = '달빛, 별빛';
+    app.onLunaBotRaffleInput();
+    var d2 = app.drawLunaBotRaffle();
+    var d3 = app.adjustLunaBotShield(1);
+    el('lunaBotKeepNicknameInput').value = '달빛';
+    el('lunaBotKeepContentInput').value = '노래 1곡';
+    var d4 = app.addLunaBotKeep();
+    echoInvoke();
+    app.setLunaBotPreviewMode(true);
+    var d5 = await app.sendLunaBotRoulette();
+    var d6 = await app.sendLunaBotRaffle();
+    var d7 = await app.sendLunaBotShield();
+    var d8 = await app.sendLunaBotKeep(app.memoKeeps[0].id);
+    var clientAllowed = { role: app.role, d1: d1.ok, d2: d2.ok, d3: d3.ok, d4: d4.ok, d5: d5 && d5.ok, d6: d6 && d6.ok, d7: d7 && d7.ok, d8: d8 && d8.ok, invokes: invokes().length };
 
     // 관리자(admin): 사용 가능
     reset();
@@ -856,7 +877,7 @@ globalThis.__done = false;
     app.setLunaBotPreviewMode(false);
     var adminRes = { role: app.role, aR: aR.ok, aF: aF.ok, aS: aS.ok, aK: aK.ok, pR: pR && pR.ok, pF: pF && pF.ok, pS: pS && pS.ok, pK: pK && pK.ok, pvBodies: pvBodies, pvTitles: pvTitles };
 
-    globalThis.__res = { nr1: nr1, nr2: nr2, nrToast: nrToast, invokesAfterNoResult: invokesAfterNoResult, clientRes: clientRes, adminRes: adminRes };
+    globalThis.__res = { nr1: nr1, nr2: nr2, nrToast: nrToast, invokesAfterNoResult: invokesAfterNoResult, clientRes: clientRes, clientAllowed: clientAllowed, adminRes: adminRes };
   } catch (e) { globalThis.__res = { error: String(e) }; }
   globalThis.__done = true;
 })();
@@ -1050,14 +1071,17 @@ add("이상한 저장값(문자열 룰렛·깨진 참여자 JSON·음수 실드�
     and sz.get("shield") == 0 and sz.get("keeps") == [{"id": "badid", "nickname": "달빛", "content": "노래 1곡"}], (wd, sz))
 
 # ── 권한 · 미리보기 ───────────────────────────────────────────────────────
-pm = res["권한과 미리보기: 상담사·관리자만 쓸 수 있고, 결과 없이 보내면 거부하며, 미리보기면 dryRun 만 나간다"]
-cr, ar = (pm or {}).get("clientRes") or {}, (pm or {}).get("adminRes") or {}
+pm = res["권한과 미리보기: 정식 회원(내담자 포함)만 쓸 수 있고, 결과 없이 보내면 거부하며, 미리보기면 dryRun 만 나간다"]
+cr, ar, cl = (pm or {}).get("clientRes") or {}, (pm or {}).get("adminRes") or {}, (pm or {}).get("clientAllowed") or {}
 add("결과 없이 보내기를 누르면 no_result 로 거부하고 서버를 부르지 않는다('먼저 … 눌러 주세요' 안내)",
     pm and (pm.get("nr1") or {}).get("ok") is False and (pm.get("nr1") or {}).get("reason") == "no_result"
     and (pm.get("nr2") or {}).get("ok") is False and (pm.get("nr2") or {}).get("reason") == "no_result"
     and pm.get("invokesAfterNoResult") == 0 and "먼저" in pm.get("nrToast", ""), pm)
-add("상담사·관리자가 아니면 돌리기·뽑기·실드·킵·보내기 10가지가 모두 counselor_only 로 거부되고 서버 호출이 없다",
-    pm and all(cr.get(k) == "counselor_only" for k in ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10"]) and cr.get("invokes") == 0, cr)
+add("로그인 전(비회원)이면 돌리기·뽑기·실드·킵·보내기 10가지가 모두 member_only 로 거부되고 서버 호출이 없다",
+    pm and all(cr.get(k) == "member_only" for k in ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10"]) and cr.get("invokes") == 0, cr)
+add("내담자(client)도 정식 회원이라 룰렛·추첨·실드·킵 4가지와 미리보기 보내기 4가지가 모두 되고 실제로 4번 전송된다",
+    pm and cl.get("role") == "client" and cl.get("d1") and cl.get("d2") and cl.get("d3") and cl.get("d4")
+    and cl.get("d5") and cl.get("d6") and cl.get("d7") and cl.get("d8") and cl.get("invokes") == 4, cl)
 add("관리자(admin)는 모두 쓸 수 있고, 미리보기 모드에서는 네 가지 보내기가 전부 dryRun:true 로만 나간다",
     pm and ar.get("role") == "admin" and ar.get("aR") and ar.get("aF") and ar.get("aS") and ar.get("aK")
     and ar.get("pR") and ar.get("pF") and ar.get("pS") and ar.get("pK")

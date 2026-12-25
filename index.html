@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261226070053" />
+  <meta name="arcana-build" content="20261226072559" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -3172,12 +3172,13 @@
       </div>
     </header>
 
-    <!-- 🎙️ 아르카나 봇 바로가기: 로그인한 상담사·관리자에게만 보인다 (일반 내담자·비로그인에게는 숨김 — renderLunaBotPanel 이 토글) -->
+    <!-- 🎙️ 아르카나 봇 바로가기: 정식 로그인한 모든 회원(내담자·상담사·관리자)에게 보인다 (체험 모드·비로그인·익명에게는 숨김 — renderLunaBotPanel 이 토글)
+         누르면 로비는 그대로 두고 ./lunabot/ 전용 리모컨 페이지를 새 화면(새 탭)으로 연다. -->
     <div id="lunaBotShortcutRow" class="hidden mb-3">
-      <button type="button" id="lunaBotShortcutBtn" onclick="app.openLunaBotPanel()" class="w-full opal-glass rounded-2xl px-4 py-3 flex items-center justify-between gap-2 text-left active:scale-[0.99] transition" aria-label="🎙️ 아르카나 봇 바로가기 — 스푼 방송 매니저 열기">
+      <button type="button" id="lunaBotShortcutBtn" onclick="app.openLunaBotPage()" class="w-full opal-glass rounded-2xl px-4 py-3 flex items-center justify-between gap-2 text-left active:scale-[0.99] transition" aria-label="🎙️ 아르카나 봇 바로가기 — 새 화면으로 스푼 방송 매니저 열기">
         <span class="min-w-0">
           <span class="block text-sm font-bold text-[#2D2430] whitespace-nowrap">🎙️ 아르카나 봇</span>
-          <span class="block text-[11px] font-semibold text-[#6B5E70] keep-all leading-snug">스푼 방송 매니저 · 한 번 눌러 바로 열기</span>
+          <span class="block text-[11px] font-semibold text-[#6B5E70] keep-all leading-snug">스푼 방송 매니저 · 새 화면에서 바로 열기</span>
         </span>
         <span class="rose-gold-btn px-3 py-2 rounded-xl text-[11px] font-bold whitespace-nowrap shrink-0">바로 열기 →</span>
       </button>
@@ -3308,7 +3309,7 @@
             문코인은 상담 전용이며 양도·선물·현금교환이 불가하고, 상담에 쓰이면 소멸합니다. 정산은 상담사에게 원화로 지급되며 사업소득 원천징수(3.3%) 대상입니다. 사업자등록 후 세금계산서를 발행하면 3.3%는 공제하지 않습니다.
           </p>
         </div>
-        <!-- 🎙️ 아르카나 봇 · 스푼 방송 매니저 패널 (로그인한 상담사·관리자에게만 보인다 — 일반 내담자에게는 숨김) -->
+        <!-- 🎙️ 아르카나 봇 · 스푼 방송 매니저 패널 (상담사 설정 안: 로그인한 상담사·관리자에게만 보인다 — 내담자는 로비 바로가기로 ./lunabot/ 새 화면을 쓴다) -->
         <div class="p-3 rounded-2xl bg-[#FDFBF7] border border-[#B76E79]/20 min-w-0 hidden" id="lunaBotPanel">
           <div class="flex items-start justify-between gap-2 mb-1">
             <p class="text-xs font-bold text-[#2D2430] keep-all">🎙️ 아르카나 봇 · 스푼 방송 매니저</p>
@@ -6652,7 +6653,7 @@
       oauth_error: '스푼 동의 화면에서 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
       missing_code: '스푼 연동 응답이 올바르지 않아요. 다시 시도해 주세요.',
       invalid_code: '스푼 연동 인증에 실패했어요. 다시 시도해 주세요.',
-      forbidden: '상담사·관리자 계정만 스푼을 연동할 수 있어요.',
+      forbidden: '아르카나 라이브 정식 회원만 스푼을 연동할 수 있어요.',
       server_config: '스푼 연동 설정을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.',
       code_expired: '스푼 인증 시간이 지났어요. 다시 시도해 주세요.',
       token_failed: '스푼 연동 토큰을 받지 못했어요. 잠시 후 다시 시도해 주세요.',
@@ -6662,7 +6663,7 @@
     };
     // spoon-bot-send 실패 코드별 한국어 안내 (서버 message 가 없을 때만 씀)
     const LUNA_BOT_ERROR_TEXT = {
-      forbidden_role: '상담사·관리자만 아르카나 봇을 쓸 수 있어요.',
+      forbidden_role: '아르카나 라이브 회원만 아르카나 봇을 쓸 수 있어요.',
       not_connected: '스푼 연동을 먼저 해 주세요.',
       reauth_required: '스푼 연동이 만료됐어요. 다시 연동해 주세요.',
       not_live: '지금 스푼 방송 중이 아니에요. 방송을 켠 뒤 다시 시도해 주세요.',
@@ -10265,10 +10266,29 @@
       },
 
       // ── 🎙️ 아르카나 봇 · 스푼 방송 매니저 ───────────────────────────────────
-      // 상담사·관리자만 쓴다. (일반 내담자는 패널이 숨겨지고 호출도 거부된다)
+      // 상담사 설정 안의 패널은 상담사·관리자만 쓴다. (일반 내담자는 패널이 숨겨지고 호출도 거부된다)
       lunaBotIsStaff() {
         const u = this.getCurrentUser();
         return Boolean(u && (u.role === 'counselor' || u.role === 'admin'));
+      },
+
+      // 로비 ‘🎙️ 아르카나 봇’ 바로가기는 정식 로그인한 모든 회원(내담자·상담사·관리자)에게 보인다.
+      // 체험 모드(실제 계정 아님)·비로그인에게는 숨긴다.
+      lunaBotIsMember() {
+        const u = this.getCurrentUser();
+        return Boolean(u && !u.demo && (u.role === 'client' || u.role === 'counselor' || u.role === 'admin'));
+      },
+
+      // 로비 상단 ‘🎙️ 아르카나 봇’ 바로가기 — 구분 없이 ./lunabot/ 전용 리모컨 페이지를 새 화면(새 탭)으로 연다.
+      // (로비 화면은 그대로 유지된다)
+      openLunaBotPage() {
+        if (!this.lunaBotIsMember()) {
+          this.toast('아르카나 봇은 아르카나 라이브에 로그인한 회원만 사용할 수 있어요.');
+          return { ok: false, reason: 'member_only' };
+        }
+        const url = './lunabot/';
+        try { window.open(url, '_blank', 'noopener'); } catch (err) {}
+        return { ok: true, url: url, target: '_blank' };
       },
 
       lunaBotIsDemo() {
@@ -10280,9 +10300,10 @@
       renderLunaBotPanel() {
         const panel = document.getElementById('lunaBotPanel');
         const staff = this.lunaBotIsStaff();
-        // 로비 상단 ‘🎙️ 아르카나 봇’ 바로가기 버튼도 같은 규칙(상담사·관리자만)으로 보임/숨김.
+        // 로비 상단 ‘🎙️ 아르카나 봇’ 바로가기는 정식 로그인한 모든 회원(내담자 포함)에게 보인다.
+        // (체험 모드·비로그인·익명에게는 숨김 — 새 화면으로 ./lunabot/ 를 연다)
         const shortcutRow = document.getElementById('lunaBotShortcutRow');
-        if (shortcutRow) shortcutRow.classList.toggle('hidden', !staff);
+        if (shortcutRow) shortcutRow.classList.toggle('hidden', !this.lunaBotIsMember());
         if (!panel) return;
         panel.classList.toggle('hidden', !staff);
         if (!staff) return;
@@ -10404,7 +10425,7 @@
             const reason = data && data.reason ? String(data.reason) : '';
             let msg = '스푼 연동을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.';
             if (reason === 'not_authenticated') msg = '로그인 후 다시 시도해 주세요.';
-            else if (reason === 'counselor_only') msg = '상담사 또는 관리자만 스푼 연동을 할 수 있습니다.';
+            else if (reason === 'member_only' || reason === 'counselor_only') msg = '아르카나 라이브 정식 회원만 스푼 연동을 할 수 있습니다.';
             else if (data && data.message) msg = String(data.message);
             this.toast(msg);
             return { ok: false, reason: reason || 'start_failed' };
@@ -10820,7 +10841,7 @@
           const reason = data && data.reason ? String(data.reason) : '';
           let msg = '말투·인사를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
           if (reason === 'not_connected') msg = '스푼 연동을 먼저 해 주세요.';
-          else if (reason === 'counselor_only') msg = '상담사·관리자만 저장할 수 있어요.';
+          else if (reason === 'member_only' || reason === 'counselor_only') msg = '아르카나 라이브 회원만 저장할 수 있어요.';
           else if (reason === 'not_authenticated') msg = '로그인 후 다시 시도해 주세요.';
           if (reason === 'not_connected') { this._lunaBotStatus = 'none'; this.renderLunaBotPanel(); }
           if (statusEl) statusEl.textContent = '⚠️ ' + msg;
