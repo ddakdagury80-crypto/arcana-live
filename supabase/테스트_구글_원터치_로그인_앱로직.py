@@ -547,15 +547,19 @@ STATIC_TESTS = r"""
   check('버튼 문구가 "구글 계정으로 바로 시작하기"', html.indexOf('구글 계정으로 바로 시작하기') >= 0);
   check('버튼 안에 구글 G 로고(인라인 SVG)가 있다', html.indexOf('auth-google-mark') >= 0 && html.indexOf('class="auth-google-btn"') >= 0);
   check('예전 "카카오·구글 원터치 로그인은 준비 중" 박스는 없어졌다', html.split('<script>')[0].indexOf('카카오·구글 원터치 로그인은') === -1);
-  check('카카오 원터치 로그인 한 줄 준비 중 안내는 남아 있다', html.split('<script>')[0].indexOf('카카오 원터치 로그인은') >= 0 && html.indexOf('auth-social-note') >= 0);
+  check('카카오 원터치 로그인 준비 중 안내는 실제 카카오 버튼으로 바뀌었다', html.split('<script>')[0].indexOf('카카오 원터치 로그인은') === -1 && html.indexOf('id="kakaoOAuthBtn"') >= 0 && html.indexOf('app.startKakaoLogin()') >= 0);
   check('흰색/골드 테두리 버튼 스타일(auth-google-btn)이 있다', html.indexOf('#authScreen .auth-google-btn') >= 0 && html.indexOf('auth-google-btn {') >= 0);
 
-  var start = String(app.startGoogleLogin);
-  check('startGoogleLogin 이 signInWithOAuth 로 provider: google 을 부른다',
-    start.indexOf('signInWithOAuth') >= 0 && start.indexOf("provider: 'google'") >= 0);
+  var start = String(app.startOAuthLogin);
+  var startGoogle = String(app.startGoogleLogin);
+  var startKakao = String(app.startKakaoLogin);
+  check('공통 startOAuthLogin 이 signInWithOAuth 로 provider(인자)를 부른다',
+    start.indexOf('signInWithOAuth') >= 0 && start.indexOf('provider: providerKey') >= 0);
+  check('startGoogleLogin 은 google, startKakaoLogin 은 kakao 로 공통 로직을 부른다',
+    startGoogle.indexOf("startOAuthLogin('google')") >= 0 && startKakao.indexOf("startOAuthLogin('kakao')") >= 0);
   check('redirectTo 는 현재 주소(origin + pathname)다',
     start.indexOf('redirectTo: window.location.origin + window.location.pathname') >= 0);
-  check('startGoogleLogin 은 비밀번호·다른 API 로 우회하지 않는다',
+  check('공통 startOAuthLogin 은 비밀번호·다른 API 로 우회하지 않는다',
     start.indexOf('signInWithPassword') === -1 && start.indexOf('signUp') === -1);
 
   var consume = String(app.consumeOAuthCallback);
@@ -587,9 +591,9 @@ STATIC_TESTS = r"""
     && html.indexOf('구글로 타로 상담사 바로 가입하기') >= 0
     && html.indexOf('구글로 일반 내담자 바로 가입하기') >= 0);
   check('유형 미선택 차단 안내 문구가 있다',
-    String(app.startGoogleLogin).indexOf("먼저 위에서 '타로 상담사' 또는 '일반 내담자'를 골라 주세요.") >= 0);
-  check('단계 안내 한 줄(① 유형 → ② 구글)이 마크업에 있다',
-    html.indexOf('① 위에서 유형 고르기 → ② 구글 버튼 누르기 (비밀번호 없이 끝)') >= 0);
+    String(app.startOAuthLogin).indexOf("먼저 위에서 '타로 상담사' 또는 '일반 내담자'를 골라 주세요.") >= 0);
+  check('단계 안내 한 줄(① 유형 → ② 구글·카카오)이 마크업에 있다',
+    html.indexOf('① 위에서 유형 고르기 → ② 구글·카카오 버튼 누르기 (비밀번호 없이 끝)') >= 0);
   check('임시 가입 유형 키(arcana_oauth_pending_role)를 sessionStorage 에 썼다 지운다',
     html.indexOf("OAUTH_PENDING_ROLE_KEY = 'arcana_oauth_pending_role'") >= 0
     && String(app.consumeOAuthCallback).indexOf('readOAuthPendingRole') >= 0

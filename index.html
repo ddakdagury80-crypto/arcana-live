@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261224112151" />
+  <meta name="arcana-build" content="20261225101145" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -1002,7 +1002,71 @@
       line-height: 1.3;
     }
 
-    /* 유형을 고르지 않고 구글 버튼을 눌렀을 때 두 유형 카드를 잠깐 강조한다 */
+    /* 카카오 원터치 로그인: 카카오 공식 노란색(#FEE500) 바탕 + #191919 글자·말풍선 아이콘 */
+    #authScreen .auth-kakao-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px 12px;
+      border-radius: 14px;
+      background: #FEE500;
+      border: 1.5px solid rgba(216, 180, 106, 0.92);
+      color: #191919;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      box-shadow: 0 8px 20px rgba(2, 3, 14, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: transform 0.12s ease, box-shadow 0.16s ease, filter 0.16s ease;
+      cursor: pointer;
+    }
+
+    #authScreen .auth-kakao-btn:hover {
+      filter: brightness(0.97);
+      box-shadow: 0 10px 24px rgba(2, 3, 14, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    #authScreen .auth-kakao-btn:active { transform: scale(0.98); }
+
+    #authScreen .auth-kakao-btn:disabled { opacity: 0.7; cursor: progress; }
+
+    #authScreen .auth-kakao-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    #authScreen .auth-kakao-label {
+      white-space: normal;
+      line-height: 1.3;
+      word-break: keep-all;
+    }
+
+    /* 회원가입 탭 카카오 버튼: 카카오 노란색은 유지하고 선택 상태만 테두리·빛으로 구분한다 */
+    #authScreen .auth-kakao-btn.is-register-await {
+      border-style: dashed;
+      border-color: rgba(216, 180, 106, 0.72);
+      box-shadow: 0 6px 16px rgba(2, 3, 14, 0.34);
+    }
+
+    #authScreen .auth-kakao-btn.is-register-await .auth-kakao-mark { opacity: 0.7; }
+
+    #authScreen .auth-kakao-btn.is-register-counselor {
+      border-color: #fff3c4;
+      box-shadow: 0 10px 26px rgba(254, 229, 0, 0.34), 0 0 0 2px rgba(231, 199, 122, 0.6);
+    }
+
+    #authScreen .auth-kakao-btn.is-register-client {
+      border-color: #fff8dc;
+      box-shadow: 0 8px 20px rgba(2, 3, 14, 0.4), 0 0 0 2px rgba(255, 248, 220, 0.55);
+    }
+
+    /* 유형을 고르지 않고 구글·카카오 버튼을 눌렀을 때 두 유형 카드를 잠깐 강조한다 */
     @keyframes arcanaRoleNeedPulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(253, 230, 138, 0); }
       50% { box-shadow: 0 0 0 4px rgba(253, 230, 138, 0.55), 0 0 18px rgba(231, 199, 122, 0.55); border-color: #fde68a; }
@@ -1010,20 +1074,6 @@
 
     #authScreen button.reg-role-card.is-need-attention {
       animation: arcanaRoleNeedPulse 0.7s ease-in-out 3;
-    }
-
-    #authScreen #authCard > .auth-social > p.auth-social-note {
-      margin: 8px 0 0;
-      text-align: center;
-      font-size: 12px;
-      line-height: 1.45;
-      color: #b8b5d2;
-      word-break: keep-all;
-    }
-
-    #authScreen #authCard > .auth-social > p.auth-social-note strong {
-      color: #e7c77a;
-      font-weight: 700;
     }
 
     /* 대표 관리자 접속 */
@@ -2467,8 +2517,8 @@
         </form>
 
         <div class="auth-social mt-4 pt-4 border-t border-[#B76E79]/15">
-          <!-- 회원가입 탭에서만 보이는 단계 안내: 유형을 먼저 고르고 구글 버튼을 누른다 -->
-          <p id="googleRoleStepNote" class="auth-google-step hidden">① 위에서 유형 고르기 → ② 구글 버튼 누르기 (비밀번호 없이 끝)</p>
+          <!-- 회원가입 탭에서만 보이는 단계 안내: 유형을 먼저 고르고 구글·카카오 버튼을 누른다 -->
+          <p id="googleRoleStepNote" class="auth-google-step hidden">① 위에서 유형 고르기 → ② 구글·카카오 버튼 누르기 (비밀번호 없이 끝)</p>
           <!-- 구글 원터치 로그인: 실제 Supabase Auth OAuth(signInWithOAuth)로 연결 -->
           <button type="button" id="googleOAuthBtn" onclick="app.startGoogleLogin()" aria-label="구글 계정으로 바로 시작하기" class="auth-google-btn">
             <span class="auth-google-mark" aria-hidden="true">
@@ -2481,7 +2531,15 @@
             </span>
             <span class="auth-google-label" id="googleOAuthLabel">구글 계정으로 바로 시작하기</span>
           </button>
-          <p class="auth-social-note">카카오 원터치 로그인은 <strong>준비 중</strong>이에요.</p>
+          <!-- 카카오 원터치 로그인: 실제 Supabase Auth OAuth(signInWithOAuth)로 연결 -->
+          <button type="button" id="kakaoOAuthBtn" onclick="app.startKakaoLogin()" aria-label="카카오 계정으로 바로 시작하기" class="auth-kakao-btn">
+            <span class="auth-kakao-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" focusable="false" aria-hidden="true">
+                <path fill="#191919" d="M12 3C6.5 3 2 6.54 2 10.9c0 2.78 1.83 5.22 4.6 6.67-.2.7-.73 2.53-.84 2.93-.13.49.19.48.4.35.16-.1 2.57-1.74 3.62-2.45.72.1 1.46.16 2.22.16 5.5 0 10-3.54 10-7.9S17.5 3 12 3z"/>
+              </svg>
+            </span>
+            <span class="auth-kakao-label" id="kakaoOAuthLabel">카카오로 바로 시작하기</span>
+          </button>
         </div>
 
         <!-- 연습용 체험 모드: 실제 회원 계정과 분리된 '화면 둘러보기'. 폼 아래쪽에 접어 두어 정식 회원가입과 헷갈리지 않게 한다. -->
@@ -3441,12 +3499,31 @@
       } catch (err) {}
     }
 
-    // ── 구글 가입 시 고른 '가입 유형' 임시 기억(sessionStorage) ────────────────
-    // 회원가입 탭에서 고른 유형( counselor / client )을 구글 OAuth 리디렉션 왕복 동안만
+    // ── 구글·카카오 가입 시 고른 '가입 유형' 임시 기억(sessionStorage) ────────────────
+    // 회원가입 탭에서 고른 유형( counselor / client )을 OAuth 리디렉션 왕복 동안만
     // 잠시 적어 둔다. 돌아오면 consumeOAuthCallback / applyAccountSession 이 즉시 읽고 지운다.
     // (비밀번호·토큰 같은 인증 정보는 여기에 넣지 않는다)
     const OAUTH_PENDING_ROLE_KEY = 'arcana_oauth_pending_role';
     const OAUTH_PENDING_ROLE_TTL_MS = 10 * 60 * 1000;
+    // 방금 시작한 원터치 로그인 제공자(구글/카카오)만 잠시 기억한다. (오류·입장 안내 문구용, 비밀 아님)
+    const OAUTH_LAST_PROVIDER_KEY = 'arcana_oauth_last_provider';
+
+    function saveOAuthProviderHint(provider) {
+      try { sessionStorage.setItem(OAUTH_LAST_PROVIDER_KEY, provider === 'kakao' ? 'kakao' : 'google'); } catch (err) {}
+    }
+
+    function readOAuthProviderHint() {
+      try {
+        const value = sessionStorage.getItem(OAUTH_LAST_PROVIDER_KEY);
+        return (value === 'kakao' || value === 'google') ? value : '';
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function clearOAuthProviderHint() {
+      try { sessionStorage.removeItem(OAUTH_LAST_PROVIDER_KEY); } catch (err) {}
+    }
 
     function saveOAuthPendingRole(role) {
       try {
@@ -5216,6 +5293,8 @@
       authMode: 'login',
       // consumeOAuthCallback 이 sessionStorage 에서 꺼내 넘기는 가입 유형 (적용 후 바로 비운다)
       _oauthPendingRole: '',
+      // 방금 돌아온 원터치 로그인의 제공자('google' | 'kakao') — 입장 안내 문구에만 쓴다
+      _oauthProvider: '',
       adminUserFilter: 'all',
       _serverRoomIds: null,
       socialProvider: 'kakao',
@@ -5340,38 +5419,66 @@
         this.updateGoogleAuthButton();
       },
 
-      // 탭(로그인/회원가입)과 고른 가입 유형에 맞춰 구글 버튼 문구·느낌·단계 안내를 바꾼다.
-      //  · 로그인 탭: '구글 계정으로 바로 시작하기' (기존 그대로)
-      //  · 회원가입 탭: 유형 미선택 / 타로 상담사 / 일반 내담자 으로 나눠 표시
+      // 탭(로그인/회원가입)과 고른 가입 유형에 맞춰 구글·카카오 버튼 문구·느낌·단계 안내를 바꾼다.
+      //  · 로그인 탭: 구글 '구글 계정으로 바로 시작하기' / 카카오 '카카오로 바로 시작하기'
+      //  · 회원가입 탭: 유형 미선택 / 타로 상담사 / 일반 내담자 으로 나눠 표시 (두 버튼 모두 실시간 변경)
       updateGoogleAuthButton() {
-        const btn = document.getElementById('googleOAuthBtn');
-        if (!btn) return;
         const isRegister = this.authMode === 'register';
         const role = this.registerRole === 'counselor' ? 'counselor' : (this.registerRole === 'client' ? 'client' : '');
-        const label = document.getElementById('googleOAuthLabel') || (typeof btn.querySelector === 'function' ? btn.querySelector('.auth-google-label') : null);
         const stepNote = document.getElementById('googleRoleStepNote');
-        if (btn.classList) {
-          btn.classList.remove('is-register-await', 'is-register-counselor', 'is-register-client');
+        const stateClass = isRegister
+          ? (role === 'counselor' ? 'is-register-counselor' : (role === 'client' ? 'is-register-client' : 'is-register-await'))
+          : '';
+
+        // ── 구글 버튼 ──
+        const btn = document.getElementById('googleOAuthBtn');
+        if (btn) {
+          const label = document.getElementById('googleOAuthLabel') || (typeof btn.querySelector === 'function' ? btn.querySelector('.auth-google-label') : null);
+          if (btn.classList) {
+            btn.classList.remove('is-register-await', 'is-register-counselor', 'is-register-client');
+            if (stateClass) btn.classList.add(stateClass);
+          }
+          let text = '구글 계정으로 바로 시작하기';
+          let aria = '구글 계정으로 바로 시작하기';
           if (isRegister) {
-            btn.classList.add(role === 'counselor' ? 'is-register-counselor' : (role === 'client' ? 'is-register-client' : 'is-register-await'));
+            if (role === 'counselor') {
+              text = '구글로 타로 상담사 바로 가입하기';
+              aria = '구글로 타로 상담사 바로 가입하기';
+            } else if (role === 'client') {
+              text = '구글로 일반 내담자 바로 가입하기';
+              aria = '구글로 일반 내담자 바로 가입하기';
+            } else {
+              text = '위에서 유형 먼저 선택 후 구글 가입';
+              aria = '위에서 가입 유형을 먼저 선택한 뒤 구글 가입하기';
+            }
           }
+          if (label) label.textContent = text;
+          if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-label', aria);
         }
-        let text = '구글 계정으로 바로 시작하기';
-        let aria = '구글 계정으로 바로 시작하기';
-        if (isRegister) {
-          if (role === 'counselor') {
-            text = '구글로 타로 상담사 바로 가입하기';
-            aria = '구글로 타로 상담사 바로 가입하기';
-          } else if (role === 'client') {
-            text = '구글로 일반 내담자 바로 가입하기';
-            aria = '구글로 일반 내담자 바로 가입하기';
-          } else {
-            text = '위에서 유형 먼저 선택 후 구글 가입';
-            aria = '위에서 가입 유형을 먼저 선택한 뒤 구글 가입하기';
+
+        // ── 카카오 버튼 ──
+        const kakaoBtn = document.getElementById('kakaoOAuthBtn');
+        if (kakaoBtn) {
+          const kakaoLabel = document.getElementById('kakaoOAuthLabel') || (typeof kakaoBtn.querySelector === 'function' ? kakaoBtn.querySelector('.auth-kakao-label') : null);
+          if (kakaoBtn.classList) {
+            kakaoBtn.classList.remove('is-register-await', 'is-register-counselor', 'is-register-client');
+            if (stateClass) kakaoBtn.classList.add(stateClass);
           }
+          let kakaoText = '카카오로 바로 시작하기';
+          let kakaoAria = '카카오 계정으로 바로 시작하기';
+          if (isRegister) {
+            if (role === 'counselor') {
+              kakaoText = '타로 상담사로 카카오 바로 가입하기';
+              kakaoAria = '카카오로 타로 상담사 바로 가입하기';
+            } else if (role === 'client') {
+              kakaoText = '일반 내담자로 카카오 바로 가입하기';
+              kakaoAria = '카카오로 일반 내담자 바로 가입하기';
+            }
+          }
+          if (kakaoLabel) kakaoLabel.textContent = kakaoText;
+          if (typeof kakaoBtn.setAttribute === 'function') kakaoBtn.setAttribute('aria-label', kakaoAria);
         }
-        if (label) label.textContent = text;
-        if (typeof btn.setAttribute === 'function') btn.setAttribute('aria-label', aria);
+
         if (stepNote && stepNote.classList) stepNote.classList.toggle('hidden', !isRegister);
       },
 
@@ -5495,7 +5602,12 @@
         const email = row.email || (authUser && authUser.email) || '';
         const rawRole = String(row.role || meta.role || 'client').toLowerCase();
         const role = rawRole === 'admin' ? 'admin' : (rawRole === 'counselor' ? 'counselor' : 'client');
-        const nickname = String(row.nickname || meta.nickname || meta.full_name || meta.name || (email ? email.split('@')[0] : '회원')).trim() || '회원';
+        // 카카오 로그인은 이메일 동의를 받지 않으면 email 이 null/빈 값일 수 있다.
+        // (external_kakao_email_optional) 그래서 닉네임은 메타데이터 이름들로, 없으면 '카카오회원'으로 안전하게 대신한다.
+        const provider = String(meta.provider || (authUser && authUser.app_metadata && authUser.app_metadata.provider) || '').toLowerCase();
+        const fallbackName = provider === 'kakao' ? '카카오회원' : '회원';
+        const metaName = String(meta.nickname || meta.full_name || meta.name || meta.preferred_username || meta.user_name || '').trim();
+        const nickname = String(row.nickname || metaName || (email ? email.split('@')[0] : fallbackName)).trim() || fallbackName;
         return {
           id: row.id || (authUser && authUser.id) || '',
           name: nickname,
@@ -5518,8 +5630,12 @@
         if (found) return found;
         const meta = authUser.user_metadata || {};
         const role = meta.role === 'counselor' ? 'counselor' : 'client';
-        const nickname = String(meta.nickname || meta.full_name || meta.name || (authUser.email ? authUser.email.split('@')[0] : '회원')).trim() || '회원';
+        // 카카오는 이메일이 없을 수 있다(null/undefined/''). 이름은 메타데이터에서, 없으면 '카카오회원'으로 대신한다.
+        const provider = String(meta.provider || (authUser.app_metadata && authUser.app_metadata.provider) || '').toLowerCase();
+        const fallbackName = provider === 'kakao' ? '카카오회원' : '회원';
+        const metaName = String(meta.nickname || meta.full_name || meta.name || meta.preferred_username || meta.user_name || '').trim();
         const email = authUser.email || '';
+        const nickname = String(metaName || (email ? email.split('@')[0] : fallbackName)).trim() || fallbackName;
         if (supabaseClient) {
           try {
             await supabaseClient.from('profiles').upsert([{
@@ -5771,13 +5887,26 @@
         }
       },
 
-      // ── 구글 원터치 로그인 (Supabase Auth OAuth) ─────────────────────
+      // ── 구글·카카오 원터치 로그인 (Supabase Auth OAuth) ─────────────────────
       // 카카오·구글 모의 계정(@social.arcanalave.kr) 생성 경로는 계속 막아 둔다.
-      // 구글만 실제 Supabase OAuth(signInWithOAuth → authorize → accounts.google.com)로 인증한다.
+      // 구글·카카오 모두 실제 Supabase OAuth(signInWithOAuth → authorize → 각 로그인 화면)로 인증한다.
       async startGoogleLogin() {
+        return this.startOAuthLogin('google');
+      },
+
+      async startKakaoLogin() {
+        return this.startOAuthLogin('kakao');
+      },
+
+      // 구글·카카오 공통 OAuth 시작 로직
+      //  · 회원가입 탭: 유형을 먼저 고르게 하고, 고른 유형을 잠시 기억해 돌아오면 1회 반영한다.
+      //  · 로그인 탭: 유형을 기억하지 않고 바로 로그인한다.
+      async startOAuthLogin(provider) {
+        const providerKey = provider === 'kakao' ? 'kakao' : 'google';
+        const providerLabel = providerKey === 'kakao' ? '카카오' : '구글';
         if (this._googleLoggingIn) return;
         // 회원가입 탭에서는 유형을 먼저 고르게 한다.
-        // 유형 없이 바로 구글 계정으로 넘어가 엉뚱한 유형(기본 내담자)으로 가입되는 실수를 막는다.
+        // 유형 없이 바로 넘어가 엉뚱한 유형(기본 내담자)으로 가입되는 실수를 막는다.
         if (this.authMode === 'register') {
           const chosenRole = this.registerRole === 'counselor' ? 'counselor' : (this.registerRole === 'client' ? 'client' : '');
           if (!chosenRole) {
@@ -5793,34 +5922,38 @@
           clearOAuthPendingRole();
           this._oauthPendingRole = '';
         }
+        // 오류·입장 안내에서 구글/카카오를 구분하려고 방금 누른 제공자만 잠시 적어 둔다.
+        saveOAuthProviderHint(providerKey);
         if (!supabaseClient || !supabaseClient.auth || typeof supabaseClient.auth.signInWithOAuth !== 'function') {
-          this.toast('지금은 구글 로그인을 할 수 없어요. 잠시 뒤 다시 시도해 주세요.');
+          this.toast('지금은 ' + providerLabel + ' 로그인을 할 수 없어요. 잠시 뒤 다시 시도해 주세요.');
           return;
         }
-        const btn = document.getElementById('googleOAuthBtn');
+        const btn = document.getElementById(providerKey === 'kakao' ? 'kakaoOAuthBtn' : 'googleOAuthBtn');
         if (btn) btn.disabled = true;
         this._googleLoggingIn = true;
         try {
           const { error } = await supabaseClient.auth.signInWithOAuth({
-            provider: 'google',
+            provider: providerKey,
             options: { redirectTo: window.location.origin + window.location.pathname }
           });
           if (error) {
             this._googleLoggingIn = false;
             if (btn) btn.disabled = false;
-            this.toast(this.googleAuthErrorMessage(error, '구글 로그인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
+            this.toast(this.socialAuthErrorMessage(providerKey, error, providerLabel + ' 로그인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
           }
-          // 성공하면 브라우저가 구글 로그인 화면으로 이동한다.
+          // 성공하면 브라우저가 구글·카카오 로그인 화면으로 이동한다.
           // (돌아오면 consumeOAuthCallback 이 세션을 복구하고 프로필을 불러 로비에 입장한다)
         } catch (err) {
           this._googleLoggingIn = false;
           if (btn) btn.disabled = false;
-          this.toast(this.googleAuthErrorMessage(err, '구글 로그인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
+          this.toast(this.socialAuthErrorMessage(providerKey, err, providerLabel + ' 로그인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
         }
       },
 
-      // 구글 OAuth 오류를 사용자가 바로 이해할 수 있는 한국어 문장으로 바꾼다.
-      googleAuthErrorMessage(error, fallback) {
+      // 구글·카카오 OAuth 오류를 사용자가 바로 이해할 수 있는 한국어 문장으로 바꾼다.
+      socialAuthErrorMessage(provider, error, fallback) {
+        const isKakao = provider === 'kakao';
+        const label = isKakao ? '카카오' : '구글';
         const raw = String((error && (error.message || error.error_description || error.msg)) || error || '').trim();
         const code = String((error && (error.code || error.error_code)) || '').toLowerCase();
         const low = raw.toLowerCase();
@@ -5828,19 +5961,25 @@
           || low.indexOf('access blocked') !== -1 || low.indexOf('not authorized') !== -1
           || low.indexOf('unauthorized') !== -1 || low.indexOf('not allowed') !== -1
           || low.indexOf('test users') !== -1 || low.indexOf('testing') !== -1) {
+          if (isKakao) return '카카오 로그인이 취소됐거나 허용되지 않았어요. 다시 시도하거나 일반 이메일 가입을 이용해 주세요.';
           return '현재 구글 로그인은 테스트 운영 중이에요. 일반 이메일 가입을 이용해 주세요.';
         }
         if (code === 'provider_not_enabled' || low.indexOf('provider is not enabled') !== -1
           || low.indexOf('unsupported provider') !== -1) {
-          return '지금은 구글 로그인을 사용할 수 없어요. 일반 이메일 가입을 이용해 주세요.';
+          return '지금은 ' + label + ' 로그인을 사용할 수 없어요. 일반 이메일 가입을 이용해 주세요.';
         }
         if (low.indexOf('redirect') !== -1) {
-          return '구글 로그인 연결 주소를 확인하지 못했어요. 잠시 뒤 다시 시도하거나 일반 이메일 가입을 이용해 주세요.';
+          return label + ' 로그인 연결 주소를 확인하지 못했어요. 잠시 뒤 다시 시도하거나 일반 이메일 가입을 이용해 주세요.';
         }
         if (low.indexOf('failed to fetch') !== -1 || low.indexOf('network') !== -1 || code === 'request_timeout') {
           return '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
         }
-        return fallback || raw || '구글 로그인을 하지 못했어요. 일반 이메일 가입을 이용해 주세요.';
+        return fallback || raw || (label + ' 로그인을 하지 못했어요. 일반 이메일 가입을 이용해 주세요.');
+      },
+
+      // 구글 OAuth 전용 오류 문구 (기존 호출부 호환용)
+      googleAuthErrorMessage(error, fallback) {
+        return this.socialAuthErrorMessage('google', error, fallback);
       },
 
       // 돌아온 주소(#access_token=... 또는 #error=...)를 확인해 세션을 복구한다.
@@ -5859,12 +5998,16 @@
           if (!errCode && !errDesc && !accessToken && !code) return null;
 
           clearOAuthUrlParams();
+          // 방금 시작한 제공자(구글/카카오). 없으면 구글 문구로 안내한다.
+          const providerHint = readOAuthProviderHint() || 'google';
 
           if (errCode || errDesc) {
             clearOAuthPendingRole();
             this._oauthPendingRole = '';
-            const msg = this.googleAuthErrorMessage({ code: errCode, message: errDesc },
-              '구글 로그인을 하지 못했어요. 일반 이메일 가입을 이용해 주세요.');
+            clearOAuthProviderHint();
+            const msg = providerHint === 'kakao'
+              ? this.socialAuthErrorMessage('kakao', { code: errCode, message: errDesc }, '카카오 로그인을 하지 못했어요. 일반 이메일 가입을 이용해 주세요.')
+              : this.googleAuthErrorMessage({ code: errCode, message: errDesc }, '구글 로그인을 하지 못했어요. 일반 이메일 가입을 이용해 주세요.');
             setTimeout(() => { try { this.toast(msg); } catch (err) {} }, 400);
             return null;
           }
@@ -5874,7 +6017,9 @@
           if (accessToken && refreshToken && typeof supabaseClient.auth.setSession === 'function') {
             const res = await supabaseClient.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
             if (res && res.error) {
-              const msg = this.googleAuthErrorMessage(res.error, '구글 로그인 정보를 확인하지 못했어요. 다시 시도해 주세요.');
+              const msg = providerHint === 'kakao'
+                ? this.socialAuthErrorMessage('kakao', res.error, '카카오 로그인 정보를 확인하지 못했어요. 다시 시도해 주세요.')
+                : this.googleAuthErrorMessage(res.error, '구글 로그인 정보를 확인하지 못했어요. 다시 시도해 주세요.');
               setTimeout(() => { try { this.toast(msg); } catch (err) {} }, 400);
               return null;
             }
@@ -5882,13 +6027,20 @@
           } else if (code && typeof supabaseClient.auth.exchangeCodeForSession === 'function') {
             const res = await supabaseClient.auth.exchangeCodeForSession(code);
             if (res && res.error) {
-              const msg = this.googleAuthErrorMessage(res.error, '구글 로그인 정보를 확인하지 못했어요. 다시 시도해 주세요.');
+              const msg = providerHint === 'kakao'
+                ? this.socialAuthErrorMessage('kakao', res.error, '카카오 로그인 정보를 확인하지 못했어요. 다시 시도해 주세요.')
+                : this.googleAuthErrorMessage(res.error, '구글 로그인 정보를 확인하지 못했어요. 다시 시도해 주세요.');
               setTimeout(() => { try { this.toast(msg); } catch (err) {} }, 400);
               return null;
             }
             session = res && res.data ? res.data.session : null;
           }
           if (session && session.user) {
+            // 돌아온 세션의 제공자를 기억해 입장 안내를 구글/카카오에 맞춘다.
+            const appProvider = String((session.user.app_metadata && session.user.app_metadata.provider) || '').toLowerCase();
+            const metaProvider = String((session.user.user_metadata && session.user.user_metadata.provider) || '').toLowerCase();
+            this._oauthProvider = (appProvider === 'kakao' || metaProvider === 'kakao' || providerHint === 'kakao') ? 'kakao' : 'google';
+            clearOAuthProviderHint();
             // 회원가입 탭에서 적어 둔 가입 유형은 여기서 바로 읽고 지운다. (다음 단계에서 한 번만 사용)
             this._oauthPendingRole = readOAuthPendingRole();
             clearOAuthPendingRole();
@@ -5898,7 +6050,9 @@
           }
           return null;
         } catch (err) {
-          const msg = this.googleAuthErrorMessage(err, '구글 로그인을 마무리하지 못했어요. 다시 시도해 주세요.');
+          const msg = readOAuthProviderHint() === 'kakao'
+            ? this.socialAuthErrorMessage('kakao', err, '카카오 로그인을 마무리하지 못했어요. 다시 시도해 주세요.')
+            : this.googleAuthErrorMessage(err, '구글 로그인을 마무리하지 못했어요. 다시 시도해 주세요.');
           setTimeout(() => { try { this.toast(msg); } catch (err2) {} }, 400);
           return null;
         }
@@ -9061,6 +9215,13 @@
         }
       },
 
+      // 로비 상단 회원 요약 한 줄. 카카오처럼 이메일이 없는 회원은 이름만 보여 준다.
+      lobbyUserSummary(user) {
+        if (!user) return '';
+        if (user.demo) return user.name + ' · 체험 계정 (방 저장·삭제 불가)';
+        return user.email ? (user.name + ' · ' + user.email) : String(user.name || '');
+      },
+
       renderLobby() {
         const user = this.getCurrentUser();
         if (!user) return;
@@ -9071,9 +9232,7 @@
           user.role === 'counselor' ? '🎙️ 타로 상담사' : '🙋 일반 내담자';
 
         document.getElementById('lobbyRoleBadge').textContent = roleLabel;
-        document.getElementById('lobbyUserSummary').textContent = user.demo
-          ? user.name + ' · 체험 계정 (방 저장·삭제 불가)'
-          : user.name + ' · ' + user.email;
+        document.getElementById('lobbyUserSummary').textContent = this.lobbyUserSummary(user);
         document.getElementById('lobbyCoinBalance').textContent = user.coins;
         document.getElementById('dbStatusText').textContent = this.dbStatusSummary;
         // 개발용 공용 DB 상태 바는 상담사·관리자에게만 보여 준다.
@@ -13412,10 +13571,11 @@
           } else if (keepNotice) {
             this.toast(keepNotice, 4200);
           } else {
-            this.toast('✨ ' + current.name + '님, 구글 계정으로 로그인했습니다.');
+            this.toast('✨ ' + current.name + '님, ' + (this._oauthProvider === 'kakao' ? '카카오' : '구글') + ' 계정으로 로그인했습니다.');
           }
+          this._oauthProvider = '';
         }
-        // 로그인·회원가입 탭 상태에 맞춰 구글 버튼 문구를 한 번 맞춘다.
+        // 로그인·회원가입 탭 상태에 맞춰 구글·카카오 버튼 문구를 한 번 맞춘다.
         this.updateGoogleAuthButton();
       }
     };
