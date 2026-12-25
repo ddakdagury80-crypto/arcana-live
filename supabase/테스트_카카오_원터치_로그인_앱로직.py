@@ -462,6 +462,19 @@ app.consumeOAuthCallback().then(function (s) {
   globalThis.__done = true;
 });
 """,
+    "카카오 로그인 화면에서 뒤로 가기 복귀 → 버튼 잠금 해제": r"""
+reset();
+app._googleLoggingIn = true;
+document.getElementById('kakaoOAuthBtn').disabled = true;
+document.getElementById('googleOAuthBtn').disabled = true;
+app.resetOAuthButtonLocksOnReturn();
+globalThis.__res = {
+  locked: app._googleLoggingIn,
+  kakaoDisabled: document.getElementById('kakaoOAuthBtn').disabled,
+  googleDisabled: document.getElementById('googleOAuthBtn').disabled
+};
+globalThis.__done = true;
+""",
     "카카오 signInWithOAuth 오류(provider 비활성) 안내·잠금 해제": r"""
 reset();
 fake.oauthError = { message: 'Unsupported provider: provider is not enabled' };
@@ -545,6 +558,9 @@ STATIC_TESTS = r"""
     String(app.init).indexOf("this._oauthProvider === 'kakao' ? '카카오' : '구글'") >= 0);
   check('updateGoogleAuthButton 이 카카오 버튼 문구도 함께 바꾼다',
     String(app.updateGoogleAuthButton).indexOf('kakaoOAuthLabel') >= 0 && String(app.updateGoogleAuthButton).indexOf('kakaoOAuthBtn') >= 0);
+  check('뒤로 가기 복귀(pageshow) 때 구글·카카오 버튼 잠금을 풀어 준다',
+    html.indexOf("window.addEventListener('pageshow'") >= 0 && html.indexOf('resetOAuthButtonLocksOnReturn()') >= 0
+    && String(app.resetOAuthButtonLocksOnReturn).indexOf('kakaoOAuthBtn') >= 0);
 })();
 """
 
@@ -653,6 +669,9 @@ s = r['카카오 오류 콜백(취소·거부) → 카카오 전용 한국어 �
 checks.append(('카카오 취소·거부 리디렉션이면 카카오 전용 한국어 안내가 뜬다', bool(s) and any('카카오 로그인이 취소됐거나 허용되지 않았어요. 다시 시도하거나 일반 이메일 가입을 이용해 주세요.' in t for t in s['toasts']), s))
 checks.append(('카카오 오류 리디렉션에서는 setSession 을 부르지 않는다', bool(s) and s['set'] == 0 and s['returned'] is None, s))
 checks.append(('오류 뒤에도 주소창 흔적을 지우고 제공자 힌트를 비운다', bool(s) and s['history'] == ['/arcana-live/'] and s['hintLeft'] is None, s))
+
+s = r['카카오 로그인 화면에서 뒤로 가기 복귀 → 버튼 잠금 해제']
+checks.append(('뒤로 가기로 돌아오면 OAuth 잠금과 두 버튼이 모두 풀린다', bool(s) and s['locked'] is False and s['kakaoDisabled'] is False and s['googleDisabled'] is False, s))
 
 s = r['카카오 signInWithOAuth 오류(provider 비활성) 안내·잠금 해제']
 checks.append(('카카오 provider 비활성 오류면 카카오 로그인 사용 불가 안내', bool(s) and any('지금은 카카오 로그인을 사용할 수 없어요. 일반 이메일 가입을 이용해 주세요.' in t for t in s['toasts']), s))

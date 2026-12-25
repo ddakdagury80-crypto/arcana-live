@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261225101145" />
+  <meta name="arcana-build" content="20261225101419" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -5980,6 +5980,16 @@
       // 구글 OAuth 전용 오류 문구 (기존 호출부 호환용)
       googleAuthErrorMessage(error, fallback) {
         return this.socialAuthErrorMessage('google', error, fallback);
+      },
+
+      // 카카오·구글 로그인 화면에 갔다가 뒤로 가기(bfcache 복귀)로 돌아오면 버튼 잠금을 풀어
+      // 같은 버튼을 다시 누를 수 있게 한다. (취소하고 되돌아온 경우 버튼이 잠긴 채 남지 않게)
+      resetOAuthButtonLocksOnReturn() {
+        this._googleLoggingIn = false;
+        ['googleOAuthBtn', 'kakaoOAuthBtn'].forEach((id) => {
+          const btn = document.getElementById(id);
+          if (btn) btn.disabled = false;
+        });
       },
 
       // 돌아온 주소(#access_token=... 또는 #error=...)를 확인해 세션을 복구한다.
@@ -13582,6 +13592,9 @@
 
     window.addEventListener('DOMContentLoaded', () => app.init());
     window.addEventListener('pagehide', () => app.markRoomWaitingOnExit());
+    window.addEventListener('pageshow', (e) => {
+      if (e && e.persisted) app.resetOAuthButtonLocksOnReturn();
+    });
 
     (function checkForUpdate() {
       const meta = document.querySelector('meta[name="arcana-build"]');
