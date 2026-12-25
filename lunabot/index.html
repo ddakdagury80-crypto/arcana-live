@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261226063909" />
+  <meta name="arcana-build" content="20261226070053" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="description" content="아르카나 라이브 아르카나 봇 · 스푼 방송 매니저 전용 리모컨 화면" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -160,6 +160,29 @@
 
     details.card summary { font-size: 13.5px; font-weight: 800; color: var(--ink); cursor: pointer; padding: 4px 0; min-height: 32px; list-style-position: inside; }
 
+    /* ── 📖 사용법 안내 ─────────────────────────────────────── */
+    .guide-steps { margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 9px; font-size: 13px; line-height: 1.6; color: var(--ink); }
+    .guide-steps li { word-break: keep-all; overflow-wrap: anywhere; }
+    .guide-steps b { color: var(--gold); font-weight: 800; }
+    .guide-steps small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.55; color: var(--sub); font-weight: 600; }
+
+    /* ── 🎰 룰렛 · 🎯 추첨 · 📒 킵·실드 ─────────────────────── */
+    .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .grid4 .btn { padding: 8px 4px; min-height: 48px; font-size: 14px; white-space: nowrap; }
+    .spin-box { margin-top: 10px; padding: 12px; border-radius: 14px; text-align: center; background: rgba(231, 199, 122, 0.08); border: 1px solid rgba(216, 180, 106, 0.3); }
+    .spin-big { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.45; color: var(--gold); word-break: keep-all; overflow-wrap: anywhere; }
+    .spin-sub { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--sub); word-break: keep-all; overflow-wrap: anywhere; }
+    .shield-box { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 4px 0 12px; }
+    .shield-num { font-size: 44px; font-weight: 800; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .shield-unit { font-size: 14px; font-weight: 700; color: var(--sub); }
+    .keep-list { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .keep-item { padding: 10px; border-radius: 14px; background: rgba(9, 10, 26, 0.55); border: 1px solid rgba(216, 180, 106, 0.24); min-width: 0; }
+    .keep-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 14px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+    .keep-nick { font-weight: 800; color: var(--gold); }
+    .keep-content { color: var(--ink); }
+    .keep-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .keep-empty { margin: 10px 0 0; font-size: 12px; color: var(--sub); }
+
     /* ── 토스트 ──────────────────────────────────────────────── */
     #toastBox {
       position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%;
@@ -207,6 +230,21 @@
         <button type="button" id="lunaBotConnectBtn" onclick="app.startLunaBotConnect()" class="btn btn-gold btn-block">스푼으로 아르카나 봇 연동하기</button>
         <p class="notice keep-all">앱을 등록한 스푼 계정이 곧 봇 계정으로 채팅해요. 등록한 본인 방송에는 연동되지 않으며, 다른 DJ분이 동의해 주신 방송에서만 작동해요.</p>
       </section>
+
+      <!-- 📖 사용법 안내 · 미연동/연동됨 상관없이 맨 위에서 바로 펼쳐 볼 수 있다 -->
+      <details id="lunaBotGuideDetails" class="card">
+        <summary>📖 사용법 안내 (처음에 한 번만 읽어 보세요)</summary>
+        <ol class="guide-steps">
+          <li><b>처음 한 번 연동</b>: 아르카나 라이브에 상담사 로그인 → ‘스푼으로 아르카나 봇 연동하기’ → 동의
+            <small>봇 계정의 본인 방송에는 붙지 않아요. 다른 DJ분 계정으로 동의해 주세요!</small></li>
+          <li><b>방송 중 리모컨 쓰기</b>: 스푼 방송을 켠 상태에서 ‘📤 실제 보내기’를 고르고 버튼을 누르면 방송 채팅에 올라가요.
+            <small>방송 전에는 ‘👁 미리보기’로 먼저 확인할 수 있어요.</small></li>
+          <li><b>자동 멘트</b>: 간격·도시·내용(날씨·인사·퀴즈·출첵)을 고르고 ‘▶ 자동 멘트 시작’을 누르세요.
+            <small>이 화면을 켜 둔 동안만 동작하고, 스푼 제한에 걸리면 자동으로 멈춰요.</small></li>
+          <li><b>놀이 도구</b>: 룰렛 · 랜덤 추첨 · 킵·실드 메모장은 이 기기에 자동 저장되고, 버튼 한 번으로 결과를 방송 채팅에 올려요.
+            <small>채팅 자동 감지 · !명령어 · 출석 자동 집계는 2단계에서 지원 예정이에요.</small></li>
+        </ol>
+      </details>
 
       <div id="lunaBotControls" class="hidden">
         <section class="card">
@@ -287,12 +325,20 @@
           </label>
           <label class="check-row">
             <input id="lunaBotAutoQuizToggle" type="checkbox" checked onchange="app.onLunaBotAutoSettingChange()" />
-            <span class="keep-all">🎲 소소한 퀴즈 <span style="color:var(--sub);font-weight:600">· 문제 → 다음 퀴즈 차례에 정답 공개 → 새 문제</span></span>
+            <span class="keep-all">🎲 소소한 퀴즈 <span style="color:var(--sub);font-weight:600">· 문제를 보낸 뒤 정한 간격이 지나면 정답 자동 공개</span></span>
           </label>
           <label class="check-row">
             <input id="lunaBotAutoCheckinToggle" type="checkbox" checked onchange="app.onLunaBotAutoSettingChange()" />
             <span class="keep-all">✅ 출석 체크(출첵) 안내 <span style="color:var(--sub);font-weight:600">· 채팅에 '출석!' 남겨 달라는 안내 순환</span></span>
           </label>
+          <label class="label mt-10" for="lunaBotQuizAnswerInterval">🎲 퀴즈 정답 공개 간격</label>
+          <select id="lunaBotQuizAnswerInterval" onchange="app.onLunaBotAutoSettingChange()">
+            <option value="10">10초</option>
+            <option value="15" selected>15초</option>
+            <option value="20">20초</option>
+            <option value="30">30초</option>
+          </select>
+          <p id="lunaBotQuizAnswerHint" class="hint keep-all">퀴즈 문제 후 15초 뒤 정답 자동 공개</p>
           <p class="hint keep-all">채팅 '출석!' 자동 집계는 스푼 채팅 듣기(2단계)가 필요해서 아직 안 돼요. 지금은 출첵 안내 멘트만 보내요.</p>
           <div class="grid2 mt-10">
             <button type="button" id="lunaBotAutoStartBtn" onclick="app.startLunaBotAuto()" class="btn btn-gold">▶ 자동 멘트 시작</button>
@@ -302,6 +348,64 @@
           <button type="button" id="lunaBotAutoNowBtn" onclick="app.sendLunaBotAutoNow()" class="btn btn-soft btn-block mt-8">지금 한 번 보내기</button>
           <p id="lunaBotAutoLast" class="hint">마지막 전송 시간: 아직 없음</p>
           <p id="lunaBotAutoNotice" class="notice keep-all hidden"></p>
+        </section>
+
+        <section class="card" id="lunaBotRouletteBlock">
+          <p class="card-title">🎰 간단 룰렛</p>
+          <label class="label" for="lunaBotRouletteItems">룰렛 항목 (한 줄에 하나씩 · 이 기기에 자동 저장)</label>
+          <textarea id="lunaBotRouletteItems" rows="5" oninput="app.onLunaBotRouletteItemsChange()" placeholder="예: 노래 한 소절">노래 한 소절
+칭찬 3종
+하트 리액션
+타로 1장 서비스
+다음 기회에!</textarea>
+          <button type="button" id="lunaBotRouletteSpinBtn" onclick="app.spinLunaBotRoulette()" class="btn btn-gold btn-block mt-10">🎰 룰렛 돌리기</button>
+          <div id="lunaBotRouletteResultBox" class="spin-box hidden">
+            <p id="lunaBotRouletteResult" class="spin-big"></p>
+            <p id="lunaBotRouletteResultSub" class="spin-sub"></p>
+          </div>
+          <button type="button" id="lunaBotRouletteSendBtn" onclick="app.sendLunaBotRoulette()" class="btn btn-soft btn-block mt-8" disabled>채팅으로 보내기</button>
+          <p class="hint keep-all">돌리기만 하면 자동으로 보내지 않아요. 결과를 확인한 뒤 ‘채팅으로 보내기’를 눌러 주세요.</p>
+        </section>
+
+        <section class="card" id="lunaBotRaffleBlock">
+          <p class="card-title">🎯 랜덤 추첨</p>
+          <label class="label" for="lunaBotRaffleEntries">참여자 목록 (줄바꿈 또는 쉼표로 구분 · 빈 줄·중복은 자동 정리)</label>
+          <textarea id="lunaBotRaffleEntries" rows="4" oninput="app.onLunaBotRaffleInput()" placeholder="달빛, 별빛, 햇살"></textarea>
+          <p id="lunaBotRaffleCount" class="hint" style="margin-top:6px">참여자 0명</p>
+          <button type="button" id="lunaBotRaffleDrawBtn" onclick="app.drawLunaBotRaffle()" class="btn btn-gold btn-block mt-10">🎯 1명 뽑기</button>
+          <label class="check-row">
+            <input id="lunaBotRaffleRemoveWinner" type="checkbox" />
+            <span class="keep-all">당첨자 목록에서 빼기 (뽑힌 사람은 다음 추첨에서 빠져요)</span>
+          </label>
+          <div id="lunaBotRaffleResultBox" class="spin-box hidden">
+            <p id="lunaBotRaffleResult" class="spin-big"></p>
+            <p id="lunaBotRaffleResultSub" class="spin-sub"></p>
+          </div>
+          <button type="button" id="lunaBotRaffleSendBtn" onclick="app.sendLunaBotRaffle()" class="btn btn-soft btn-block mt-8" disabled>당첨 발표 보내기</button>
+        </section>
+
+        <section class="card" id="lunaBotMemoBlock">
+          <p class="card-title">📒 킵 · 실드 메모장</p>
+          <p class="label" style="margin-bottom:2px">🛡️ 실드 카운터</p>
+          <div class="shield-box">
+            <span id="lunaBotShieldCount" class="shield-num">0</span>
+            <span class="shield-unit">개</span>
+          </div>
+          <div class="grid4">
+            <button type="button" onclick="app.adjustLunaBotShield(1)" class="btn btn-soft">+1</button>
+            <button type="button" onclick="app.adjustLunaBotShield(10)" class="btn btn-soft">+10</button>
+            <button type="button" onclick="app.adjustLunaBotShield(-1)" class="btn btn-soft">-1</button>
+            <button type="button" onclick="app.resetLunaBotShield()" class="btn btn-soft">초기화</button>
+          </div>
+          <button type="button" id="lunaBotShieldSendBtn" onclick="app.sendLunaBotShield()" class="btn btn-gold btn-block mt-8">실드 수 채팅 알리기</button>
+
+          <label class="label mt-10" for="lunaBotKeepNicknameInput">킵 받을 닉네임</label>
+          <input id="lunaBotKeepNicknameInput" type="text" maxlength="20" autocomplete="off" placeholder="예: 달빛" class="input" />
+          <label class="label" for="lunaBotKeepContentInput">킵 내용</label>
+          <input id="lunaBotKeepContentInput" type="text" maxlength="60" autocomplete="off" placeholder="예: 노래 1곡 킵" class="input" />
+          <button type="button" id="lunaBotKeepAddBtn" onclick="app.addLunaBotKeep()" class="btn btn-soft btn-block mt-8">➕ 킵 추가</button>
+          <ul id="lunaBotKeepList" class="keep-list"></ul>
+          <p id="lunaBotKeepEmpty" class="keep-empty">아직 저장된 킵이 없어요.</p>
         </section>
 
         <section class="card">
@@ -386,7 +490,12 @@
       auto_weather: '☀️ 오늘 날씨 (자동)',
       auto_greeting: '💌 인사말 (자동)',
       auto_quiz: '🎲 소소한 퀴즈 (자동)',
-      auto_checkin: '✅ 출첵 안내 (자동)'
+      auto_checkin: '✅ 출첵 안내 (자동)',
+      auto_quiz_answer: '🎲 소소한 퀴즈 정답 (자동)',
+      roulette: '🎰 간단 룰렛',
+      raffle: '🎯 랜덤 추첨',
+      memo_shield: '🛡️ 실드 수 알림',
+      memo_keep: '📒 킵 알림'
     };
     const LUNA_BOT_ALLOWED_KINDS = ['intro', 'welcome', 'like_react', 'thanks_gift', 'break', 'closing', 'custom', 'call_next', 'queue_status', 'open'];
     // 👋 첫 자기소개 – 방장이 체크(기본)한 경우에만 '아르카나 라이브' 이름이 들어간다.
@@ -449,6 +558,16 @@
     const LUNA_BOT_AUTO_INTERVALS = [10, 15, 20, 30, 45, 60, 90, 180, 300, 600];
     const LUNA_BOT_AUTO_INTERVAL_LABELS = { 10: '10초', 15: '15초', 20: '20초', 30: '30초', 45: '45초', 60: '60초', 90: '90초', 180: '3분', 300: '5분', 600: '10분' };
     const LUNA_BOT_AUTO_DEFAULT_SEC = 60;
+    // 🎲 퀴즈 문제를 보낸 뒤 이 간격이 지나면 정답을 따로 자동 공개한다. (기본 15초)
+    const LUNA_BOT_QUIZ_ANSWER_INTERVALS = [10, 15, 20, 30];
+    const LUNA_BOT_QUIZ_ANSWER_DEFAULT_SEC = 15;
+    const LUNA_BOT_QUIZ_ANSWER_LABELS = { 10: '10초', 15: '15초', 20: '20초', 30: '30초' };
+    // 🎰 🎯 📒 놀이 도구 — 이 기기(localStorage)에만 저장한다.
+    const LUNA_BOT_ROULETTE_ITEMS_KEY = 'arcana.lunabot.roulette.items.v1';
+    const LUNA_BOT_ROULETTE_DEFAULTS = ['노래 한 소절', '칭찬 3종', '하트 리액션', '타로 1장 서비스', '다음 기회에!'];
+    const LUNA_BOT_RAFFLE_ENTRIES_KEY = 'arcana.lunabot.raffle.entries.v1';
+    const LUNA_BOT_MEMO_KEY = 'arcana.lunabot.memo.v1';
+    const LUNA_BOT_PLAY_MAX_LEN = 200;
     const LUNA_BOT_AUTO_MAX_LEN = 200;
     const LUNA_BOT_AUTO_OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';
     const LUNA_BOT_AUTO_CITIES = {
@@ -553,6 +672,29 @@
       if (v.length > LUNA_BOT_AUTO_MAX_LEN) v = v.slice(0, LUNA_BOT_AUTO_MAX_LEN);
       return v;
     }
+    // 🎰 룰렛 항목 — 한 줄에 하나씩, 빈 줄은 버린다.
+    function lunaBotSplitRouletteItems(text) {
+      return String(text == null ? '' : text).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+    // 🎯 추첨 참여자 — 줄바꿈·쉼표(전각 포함)로 나눠 빈 칸과 중복을 자동으로 정리한다.
+    function lunaBotParseRaffleEntries(text) {
+      var raw = String(text == null ? '' : text).split(/[\r\n,，]+/);
+      var out = [];
+      var seen = {};
+      for (var i = 0; i < raw.length; i++) {
+        var name = raw[i].trim();
+        if (!name) continue;
+        if (Object.prototype.hasOwnProperty.call(seen, name)) continue;
+        seen[name] = true;
+        out.push(name);
+      }
+      return out;
+    }
+    // 🛡️ 실드 수 알림 문구 — 예: "현재 실드: 12개입니다 :)"
+    function lunaBotShieldMessage(n) {
+      var v = Math.max(0, Math.floor(Number(n) || 0));
+      return lunaBotClampMessage('현재 실드: ' + v + '개입니다 :)');
+    }
     function lunaBotWeatherInfo(code) {
       if (code === null || code === undefined || code === '') return null;
       var c = Number(code);
@@ -630,6 +772,13 @@
       autoQuizPendingIdx: -1,
       autoLast: null,
       autoNotice: '',
+      autoQuizAnswerAt: 0,
+      // 🎰 🎯 📒 놀이 도구 상태
+      lastRoulette: null,
+      lastRaffle: null,
+      memoShield: 0,
+      memoKeeps: [],
+      memoKeepSeq: 0,
 
       isStaff() {
         return this.role === 'counselor' || this.role === 'admin';
@@ -1128,6 +1277,357 @@
       sendLunaBotThreeCardFlow() { return this.sendTarotReaction('flow3'); },
       sendLunaBotCelticCross() { return this.sendTarotReaction('celtic'); },
 
+      // ── 기기 저장 도우미 (localStorage) ────────────────────────────
+      readLunaBotStore(key) {
+        try {
+          if (typeof localStorage === 'undefined' || !localStorage) return null;
+          const raw = localStorage.getItem(key);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (err) { return null; }
+      },
+
+      writeLunaBotStore(key, value) {
+        try {
+          if (typeof localStorage === 'undefined' || !localStorage) return false;
+          localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch (err) { return false; }
+      },
+
+      // 랜덤 한 개 뽑기 — 테스트에서는 app.rng 로 난수를 바꿔 끼운다.
+      pickRandom(list) {
+        const arr = Array.isArray(list) ? list : [];
+        if (!arr.length) return null;
+        const rng = typeof this.rng === 'function' ? this.rng : Math.random;
+        let r = Number(rng());
+        if (!(r >= 0 && r < 1)) r = 0;
+        return arr[Math.floor(r * arr.length) % arr.length];
+      },
+
+      lunaBotNickWithNim(name) {
+        const s = String(name == null ? '' : name).trim();
+        return /님$/.test(s) ? s : s + '님';
+      },
+
+      // ── 🎰 간단 룰렛 ───────────────────────────────────────────────
+      rouletteItems() {
+        const el = document.getElementById('lunaBotRouletteItems');
+        return lunaBotSplitRouletteItems(el ? el.value : '');
+      },
+
+      loadLunaBotRouletteSettings() {
+        const saved = this.readLunaBotStore(LUNA_BOT_ROULETTE_ITEMS_KEY);
+        let items = Array.isArray(saved) ? lunaBotSplitRouletteItems(saved.join('\n')) : [];
+        if (!items.length) items = LUNA_BOT_ROULETTE_DEFAULTS.slice();
+        const el = document.getElementById('lunaBotRouletteItems');
+        if (el && document.activeElement !== el) el.value = items.join('\n');
+        return items;
+      },
+
+      onLunaBotRouletteItemsChange() {
+        const items = this.rouletteItems();
+        this.writeLunaBotStore(LUNA_BOT_ROULETTE_ITEMS_KEY, items);
+        return items;
+      },
+
+      // 예: "🎰 룰렛 결과! 달빛님 → [노래 한 소절] 축하해요 :)" (UTF-16 200자 이하 · 홍보 문구 없음)
+      buildRouletteMessage(item, nickname) {
+        let it = String(item == null ? '' : item).trim();
+        const nick = String(nickname == null ? '' : nickname).trim().slice(0, 20);
+        const head = '🎰 룰렛 결과! ';
+        const mid = nick ? nick + '님 → ' : '';
+        const tail = ' 축하해요 :)';
+        const room = Math.max(1, LUNA_BOT_PLAY_MAX_LEN - (head.length + mid.length + 2 + tail.length));
+        if (it.length > room) it = it.slice(0, room - 1) + '…';
+        return lunaBotClampMessage(head + mid + '[' + it + ']' + tail);
+      },
+
+      // 돌리기만 하면 결과만 보여 주고 자동으로 보내지 않는다. (실수 방지)
+      spinLunaBotRoulette() {
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        const items = this.rouletteItems();
+        if (!items.length) { this.toast('룰렛 항목을 한 줄에 하나씩 적어 주세요.'); return { ok: false, reason: 'no_items' }; }
+        const nickEl = document.getElementById('lunaBotNicknameInput');
+        const nickname = String((nickEl && nickEl.value) || '').trim().slice(0, 20);
+        const item = this.pickRandom(items);
+        const message = this.buildRouletteMessage(item, nickname);
+        this.lastRoulette = { item: item, nickname: nickname, message: message };
+        this.renderLunaBotRoulette();
+        this.toast('🎰 룰렛이 멈췄어요! 결과를 보고 보내 주세요.');
+        return { ok: true, item: item, nickname: nickname, message: message };
+      },
+
+      renderLunaBotRoulette() {
+        const box = document.getElementById('lunaBotRouletteResultBox');
+        const out = document.getElementById('lunaBotRouletteResult');
+        const sub = document.getElementById('lunaBotRouletteResultSub');
+        const sendBtn = document.getElementById('lunaBotRouletteSendBtn');
+        const last = this.lastRoulette;
+        if (!box) return;
+        if (last) {
+          box.classList.remove('hidden');
+          if (out) out.textContent = '[' + last.item + ']';
+          if (sub) sub.textContent = last.nickname ? last.nickname + '님 → ' + last.item : '오늘의 룰렛 결과';
+          if (sendBtn) sendBtn.disabled = false;
+        } else {
+          box.classList.add('hidden');
+          if (out) out.textContent = '';
+          if (sub) sub.textContent = '';
+          if (sendBtn) sendBtn.disabled = true;
+        }
+      },
+
+      async sendLunaBotRoulette() {
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        const last = this.lastRoulette;
+        if (!last || !last.message) { this.toast('먼저 🎰 룰렛 돌리기를 눌러 주세요.'); return { ok: false, reason: 'no_result' }; }
+        const body = { kind: 'custom', message: lunaBotClampMessage(last.message) };
+        if (this.previewMode) body.dryRun = true;
+        this.renderSpreadBox('', null);
+        return this.invokeSend(body, 'roulette');
+      },
+
+      // ── 🎯 랜덤 추첨 ───────────────────────────────────────────────
+      raffleEntries() {
+        const el = document.getElementById('lunaBotRaffleEntries');
+        return lunaBotParseRaffleEntries(el ? el.value : '');
+      },
+
+      loadLunaBotRaffleSettings() {
+        const saved = this.readLunaBotStore(LUNA_BOT_RAFFLE_ENTRIES_KEY);
+        const entries = Array.isArray(saved) ? lunaBotParseRaffleEntries(saved.join('\n')) : [];
+        const el = document.getElementById('lunaBotRaffleEntries');
+        if (el && document.activeElement !== el) el.value = entries.join('\n');
+        this.renderLunaBotRaffleCount(entries.length);
+        return entries;
+      },
+
+      renderLunaBotRaffleCount(count) {
+        const n = typeof count === 'number' ? count : this.raffleEntries().length;
+        const el = document.getElementById('lunaBotRaffleCount');
+        if (el) el.textContent = '참여자 ' + n + '명';
+        return n;
+      },
+
+      onLunaBotRaffleInput() {
+        const entries = this.raffleEntries();
+        this.writeLunaBotStore(LUNA_BOT_RAFFLE_ENTRIES_KEY, entries);
+        this.renderLunaBotRaffleCount(entries.length);
+        return entries;
+      },
+
+      applyRaffleEntries(entries) {
+        const list = Array.isArray(entries) ? entries : [];
+        const el = document.getElementById('lunaBotRaffleEntries');
+        if (el) el.value = list.join('\n');
+        this.writeLunaBotStore(LUNA_BOT_RAFFLE_ENTRIES_KEY, list);
+        this.renderLunaBotRaffleCount(list.length);
+        return list;
+      },
+
+      // 예: "🎯 추첨 결과! 오늘의 당첨자는 달빛님이에요! 축하드려요 :)" (UTF-16 200자 이하 · 홍보 문구 없음)
+      buildRaffleMessage(winner) {
+        let name = this.lunaBotNickWithNim(winner);
+        const head = '🎯 추첨 결과! 오늘의 당첨자는 ';
+        const tail = '이에요! 축하드려요 :)';
+        const room = Math.max(1, LUNA_BOT_PLAY_MAX_LEN - (head.length + tail.length));
+        if (name.length > room) name = name.slice(0, room - 1) + '…';
+        return lunaBotClampMessage(head + name + tail);
+      },
+
+      drawLunaBotRaffle() {
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        const entries = this.raffleEntries();
+        if (!entries.length) { this.toast('참여자 목록에 이름을 먼저 적어 주세요.'); return { ok: false, reason: 'no_entries' }; }
+        // 줄바꿈·쉼표·빈 칸·중복을 정리한 목록을 입력칸에 반영한다.
+        this.applyRaffleEntries(entries);
+        const winner = this.pickRandom(entries);
+        const message = this.buildRaffleMessage(winner);
+        this.lastRaffle = { winner: winner, message: message, total: entries.length };
+        const removeEl = document.getElementById('lunaBotRaffleRemoveWinner');
+        let removed = false;
+        if (removeEl && removeEl.checked) {
+          this.applyRaffleEntries(entries.filter(function (name) { return name !== winner; }));
+          removed = true;
+        }
+        this.renderLunaBotRaffle();
+        this.toast(removed ? '🎯 당첨자를 뽑고 목록에서 뺐어요.' : '🎯 당첨자를 뽑았어요! 발표를 보내 보세요.');
+        return { ok: true, winner: winner, message: message, removed: removed, remaining: removed ? entries.length - 1 : entries.length };
+      },
+
+      renderLunaBotRaffle() {
+        const box = document.getElementById('lunaBotRaffleResultBox');
+        const out = document.getElementById('lunaBotRaffleResult');
+        const sub = document.getElementById('lunaBotRaffleResultSub');
+        const sendBtn = document.getElementById('lunaBotRaffleSendBtn');
+        const last = this.lastRaffle;
+        if (!box) return;
+        if (last) {
+          box.classList.remove('hidden');
+          if (out) out.textContent = this.lunaBotNickWithNim(last.winner);
+          if (sub) sub.textContent = '참여자 ' + last.total + '명 중 1명';
+          if (sendBtn) sendBtn.disabled = false;
+        } else {
+          box.classList.add('hidden');
+          if (out) out.textContent = '';
+          if (sub) sub.textContent = '';
+          if (sendBtn) sendBtn.disabled = true;
+        }
+      },
+
+      async sendLunaBotRaffle() {
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        const last = this.lastRaffle;
+        if (!last || !last.message) { this.toast('먼저 🎯 1명 뽑기를 눌러 주세요.'); return { ok: false, reason: 'no_result' }; }
+        const body = { kind: 'custom', message: lunaBotClampMessage(last.message) };
+        if (this.previewMode) body.dryRun = true;
+        this.renderSpreadBox('', null);
+        return this.invokeSend(body, 'raffle');
+      },
+
+      // ── 📒 킵 · 실드 메모장 ────────────────────────────────────────
+      loadLunaBotMemoSettings() {
+        const saved = this.readLunaBotStore(LUNA_BOT_MEMO_KEY);
+        const obj = saved && typeof saved === 'object' ? saved : {};
+        const shield = Math.max(0, Math.floor(Number(obj.shield) || 0));
+        const keeps = [];
+        if (Array.isArray(obj.keeps)) {
+          for (let i = 0; i < obj.keeps.length; i++) {
+            const k = obj.keeps[i];
+            if (!k || typeof k !== 'object') continue;
+            const nick = String(k.nickname == null ? '' : k.nickname).trim().slice(0, 20);
+            const content = String(k.content == null ? '' : k.content).trim().slice(0, 60);
+            if (!nick && !content) continue;
+            const id = String(k.id == null ? '' : k.id).replace(/[^A-Za-z0-9_-]/g, '') || ('k' + (1000 + i));
+            keeps.push({ id: id, nickname: nick, content: content });
+          }
+        }
+        this.memoShield = shield;
+        this.memoKeeps = keeps;
+        this.renderLunaBotShield();
+        this.renderLunaBotKeepList();
+        return { shield: shield, keeps: keeps };
+      },
+
+      saveLunaBotMemoSettings() {
+        return this.writeLunaBotStore(LUNA_BOT_MEMO_KEY, { shield: this.memoShield, keeps: this.memoKeeps });
+      },
+
+      renderLunaBotShield() {
+        const el = document.getElementById('lunaBotShieldCount');
+        const n = Math.max(0, Math.floor(Number(this.memoShield) || 0));
+        if (el) el.textContent = String(n);
+        return n;
+      },
+
+      adjustLunaBotShield(delta) {
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        const d = Math.floor(Number(delta) || 0);
+        const prev = Math.max(0, Math.floor(Number(this.memoShield) || 0));
+        this.memoShield = Math.max(0, prev + d);
+        this.saveLunaBotMemoSettings();
+        this.renderLunaBotShield();
+        return { ok: true, shield: this.memoShield };
+      },
+
+      resetLunaBotShield() {
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        this.memoShield = 0;
+        this.saveLunaBotMemoSettings();
+        this.renderLunaBotShield();
+        this.toast('🛡️ 실드 수를 0으로 초기화했어요.');
+        return { ok: true, shield: 0 };
+      },
+
+      async sendLunaBotShield() {
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        const body = { kind: 'custom', message: lunaBotShieldMessage(this.memoShield) };
+        if (this.previewMode) body.dryRun = true;
+        this.renderSpreadBox('', null);
+        return this.invokeSend(body, 'memo_shield');
+      },
+
+      findLunaBotKeep(id) {
+        const key = String(id == null ? '' : id);
+        for (let i = 0; i < this.memoKeeps.length; i++) {
+          if (this.memoKeeps[i].id === key) return i;
+        }
+        return -1;
+      },
+
+      addLunaBotKeep() {
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        const nickEl = document.getElementById('lunaBotKeepNicknameInput');
+        const contentEl = document.getElementById('lunaBotKeepContentInput');
+        const nickname = String((nickEl && nickEl.value) || '').trim().slice(0, 20);
+        const content = String((contentEl && contentEl.value) || '').trim().slice(0, 60);
+        if (!nickname || !content) { this.toast('닉네임과 킵 내용을 모두 적어 주세요.'); return { ok: false, reason: 'invalid_keep' }; }
+        this.memoKeepSeq = (this.memoKeepSeq || 0) + 1;
+        const keep = { id: 'k' + Date.now().toString(36) + this.memoKeepSeq, nickname: nickname, content: content };
+        this.memoKeeps.push(keep);
+        this.saveLunaBotMemoSettings();
+        if (nickEl) nickEl.value = '';
+        if (contentEl) contentEl.value = '';
+        this.renderLunaBotKeepList();
+        this.toast('📒 킵을 추가했어요.');
+        return { ok: true, keep: keep, count: this.memoKeeps.length };
+      },
+
+      completeLunaBotKeep(id) {
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        const idx = this.findLunaBotKeep(id);
+        if (idx === -1) { this.toast('이미 정리된 킵이에요.'); return { ok: false, reason: 'not_found' }; }
+        const removed = this.memoKeeps.splice(idx, 1)[0];
+        this.saveLunaBotMemoSettings();
+        this.renderLunaBotKeepList();
+        this.toast('✅ 킵을 완료 처리했어요.');
+        return { ok: true, removed: removed, count: this.memoKeeps.length };
+      },
+
+      // 예: "📒 킵 안내! 달빛님 — 노래 1곡 킵 · 잊지 않고 챙겨 드릴게요 :)" (UTF-16 200자 이하 · 홍보 문구 없음)
+      buildKeepMessage(keep) {
+        const nick = String((keep && keep.nickname) || '').trim();
+        const content = String((keep && keep.content) || '').trim();
+        const head = '📒 킵 안내! ';
+        const tail = ' · 잊지 않고 챙겨 드릴게요 :)';
+        const nickPart = nick ? this.lunaBotNickWithNim(nick) : '';
+        let mid = (nickPart && content) ? nickPart + ' — ' + content : (nickPart || content);
+        const room = Math.max(1, LUNA_BOT_PLAY_MAX_LEN - (head.length + tail.length));
+        if (mid.length > room) mid = mid.slice(0, room - 1) + '…';
+        return lunaBotClampMessage(head + mid + tail);
+      },
+
+      async sendLunaBotKeep(id) {
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        const idx = this.findLunaBotKeep(id);
+        if (idx === -1) { this.toast('이미 정리된 킵이에요.'); return { ok: false, reason: 'not_found' }; }
+        const body = { kind: 'custom', message: this.buildKeepMessage(this.memoKeeps[idx]) };
+        if (this.previewMode) body.dryRun = true;
+        this.renderSpreadBox('', null);
+        return this.invokeSend(body, 'memo_keep');
+      },
+
+      renderLunaBotKeepList() {
+        const list = document.getElementById('lunaBotKeepList');
+        const empty = document.getElementById('lunaBotKeepEmpty');
+        const keeps = Array.isArray(this.memoKeeps) ? this.memoKeeps : [];
+        if (list) {
+          list.innerHTML = keeps.map(function (k) {
+            const id = String(k.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+            return '<li class="keep-item">' +
+              '<div class="keep-main"><span class="keep-nick">' + escHtml(k.nickname) + '</span>' +
+              '<span class="keep-content">' + escHtml(k.content) + '</span></div>' +
+              '<div class="keep-actions">' +
+              '<button type="button" class="btn btn-soft btn-small" onclick="app.completeLunaBotKeep(\'' + id + '\')">완료(삭제)</button>' +
+              '<button type="button" class="btn btn-gold btn-small" onclick="app.sendLunaBotKeep(\'' + id + '\')">채팅 알리기</button>' +
+              '</div></li>';
+          }).join('');
+        }
+        if (empty) empty.classList.toggle('hidden', keeps.length > 0);
+        return keeps.length;
+      },
+
       // 🎚️ 방별 말투·자주 쓰는 인사 저장 — arcana_spoon_set_bot_style RPC
       async saveLunaBotStyle() {
         if (!this.isStaff()) { this.toast('상담사·관리자만 저장할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
@@ -1205,6 +1705,27 @@
         return LUNA_BOT_AUTO_INTERVAL_LABELS[s] || (s + '초');
       },
 
+      lunaBotQuizAnswerIntervalSec() {
+        const el = document.getElementById('lunaBotQuizAnswerInterval');
+        const n = Number(el && el.value);
+        if (LUNA_BOT_QUIZ_ANSWER_INTERVALS.indexOf(n) !== -1) return n;
+        return LUNA_BOT_QUIZ_ANSWER_DEFAULT_SEC;
+      },
+
+      lunaBotQuizAnswerIntervalMs() {
+        return this.lunaBotQuizAnswerIntervalSec() * 1000;
+      },
+
+      lunaBotQuizAnswerLabel() {
+        const s = this.lunaBotQuizAnswerIntervalSec();
+        return LUNA_BOT_QUIZ_ANSWER_LABELS[s] || (s + '초');
+      },
+
+      renderLunaBotQuizAnswerHint() {
+        const el = document.getElementById('lunaBotQuizAnswerHint');
+        if (el) el.textContent = '퀴즈 문제 후 ' + this.lunaBotQuizAnswerLabel() + ' 뒤 정답 자동 공개';
+      },
+
       lunaBotAutoCityKey() {
         const el = document.getElementById('lunaBotAutoCity');
         const k = String((el && el.value) || '');
@@ -1221,7 +1742,8 @@
             weather: Boolean(document.getElementById('lunaBotAutoWeatherToggle').checked),
             greeting: Boolean(document.getElementById('lunaBotAutoGreetingToggle').checked),
             quiz: Boolean(document.getElementById('lunaBotAutoQuizToggle').checked),
-            checkin: Boolean(document.getElementById('lunaBotAutoCheckinToggle').checked)
+            checkin: Boolean(document.getElementById('lunaBotAutoCheckinToggle').checked),
+            quizAnswerSec: this.lunaBotQuizAnswerIntervalSec()
           };
           localStorage.setItem(LUNA_BOT_AUTO_SETTINGS_KEY, JSON.stringify(data));
           return true;
@@ -1230,6 +1752,7 @@
 
       onLunaBotAutoSettingChange() {
         this.saveLunaBotAutoSettings();
+        this.renderLunaBotQuizAnswerHint();
         return true;
       },
 
@@ -1250,6 +1773,10 @@
           setChk('lunaBotAutoGreetingToggle', s.greeting);
           setChk('lunaBotAutoQuizToggle', s.quiz);
           setChk('lunaBotAutoCheckinToggle', s.checkin);
+          const qaEl = document.getElementById('lunaBotQuizAnswerInterval');
+          const qa = Number(s.quizAnswerSec);
+          if (qaEl) qaEl.value = String(LUNA_BOT_QUIZ_ANSWER_INTERVALS.indexOf(qa) !== -1 ? qa : LUNA_BOT_QUIZ_ANSWER_DEFAULT_SEC);
+          this.renderLunaBotQuizAnswerHint();
           return s;
         } catch (err) { return null; }
       },
@@ -1288,6 +1815,7 @@
           if (this.autoNotice) { notice.textContent = this.autoNotice; notice.classList.remove('hidden'); }
           else { notice.textContent = ''; notice.classList.add('hidden'); }
         }
+        this.renderLunaBotQuizAnswerHint();
       },
 
       startLunaBotAuto(nowMs) {
@@ -1301,6 +1829,8 @@
         this.autoRunning = true;
         this.autoBusy = false;
         this.autoNextAt = now + intervalMs;
+        this.autoQuizPendingIdx = -1;
+        this.autoQuizAnswerAt = 0;
         this.autoNotice = '';
         if (this.autoTimer != null) { try { clearInterval(this.autoTimer); } catch (err) {} }
         this.autoTimer = setInterval(() => {
@@ -1319,6 +1849,9 @@
         this.autoRunning = false;
         this.autoBusy = false;
         this.autoNextAt = 0;
+        // 대기 중인 퀴즈 정답 공개 타이머도 함께 취소한다.
+        this.autoQuizPendingIdx = -1;
+        this.autoQuizAnswerAt = 0;
         if (reason === 'error') {
           this.renderLunaBotAuto();
           return { ok: true, stopped: wasRunning, reason: 'error', message: this.autoNotice || '' };
@@ -1338,12 +1871,25 @@
         const now = Number.isFinite(nowMs) ? nowMs : Date.now();
         if (!this.autoRunning) return { ok: false, reason: 'idle' };
         if (this.autoBusy) return { ok: false, reason: 'busy' };
+        // 퀴즈 문제를 보낸 뒤 정한 간격(기본 15초)이 지나면 정답을 먼저 공개한다. (자동 멘트 순서·다음 시각은 그대로)
+        if (this.autoQuizPendingIdx >= 0 && this.autoQuizAnswerAt > 0 && now >= this.autoQuizAnswerAt) {
+          this.autoBusy = true;
+          return Promise.resolve()
+            .then(() => this.sendLunaBotQuizAnswer('auto', now))
+            .then((out) => { this.autoBusy = false; this.renderLunaBotAuto(); return out; },
+              (err) => {
+                this.autoBusy = false;
+                this.autoNotice = '⚠️ 자동 멘트를 멈췄어요 — 자동 멘트를 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
+                if (this.autoRunning) this.stopLunaBotAuto('error'); else this.renderLunaBotAuto();
+                return { ok: false, code: 'client_error', message: this.autoNotice };
+              });
+        }
         if (now < this.autoNextAt) { this.renderLunaBotAuto(now); return { ok: false, reason: 'waiting', remainingMs: this.autoNextAt - now }; }
         const intervalMs = this.lunaBotAutoIntervalMs();
         this.autoNextAt = now + intervalMs;
         this.autoBusy = true;
         return Promise.resolve()
-          .then(() => this.sendLunaBotAuto('auto'))
+          .then(() => this.sendLunaBotAuto('auto', now))
           .then((out) => { this.autoBusy = false; this.renderLunaBotAuto(); return out; },
             (err) => {
               this.autoBusy = false;
@@ -1417,23 +1963,30 @@
         return pool[i];
       },
 
-      // 퀴즈는 문제 → (다음 퀴즈 차례에) 정답 공개 → 그다음 새 문제 순서로 돈다.
-      buildAutoQuizMessage() {
+      // 퀴즈 문제 — 보낸 뒤 정답 공개 간격(기본 15초)이 지나면 정답을 따로 자동 공개한다.
+      buildAutoQuizQuestion() {
         const pool = LUNA_BOT_AUTO_QUIZZES;
-        if (this.autoQuizPendingIdx >= 0 && this.autoQuizPendingIdx < pool.length) {
-          const prev = pool[this.autoQuizPendingIdx];
-          const reaction = LUNA_BOT_AUTO_QUIZ_REACTIONS[this.autoQuizPendingIdx % LUNA_BOT_AUTO_QUIZ_REACTIONS.length];
-          this.autoQuizIdx = (this.autoQuizPendingIdx + 1) % pool.length;
-          this.autoQuizPendingIdx = -1;
-          return lunaBotClampMessage('🎲 아까 그 퀴즈, 정답은 "' + prev.a + '"였어요! ' + reaction);
-        }
         const i = Math.abs(Math.floor(this.autoQuizIdx || 0)) % pool.length;
+        this.autoQuizIdx = (i + 1) % pool.length;
         this.autoQuizPendingIdx = i;
-        return lunaBotClampMessage('🎲 소소한 퀴즈! ' + pool[i].q + ' 정답은 다음 퀴즈 차례에 알려 드릴게요 :)');
+        return lunaBotClampMessage('🎲 소소한 퀴즈! ' + pool[i].q + ' 정답은 잠시 뒤에 알려 드릴게요 :)');
+      },
+
+      // 대기 중인 퀴즈의 정답 공개 문구. (대기 중인 퀴즈가 없으면 빈 문자열)
+      buildAutoQuizAnswer() {
+        const pool = LUNA_BOT_AUTO_QUIZZES;
+        const idx = this.autoQuizPendingIdx;
+        if (!(idx >= 0 && idx < pool.length)) return '';
+        const prev = pool[idx];
+        const reaction = LUNA_BOT_AUTO_QUIZ_REACTIONS[idx % LUNA_BOT_AUTO_QUIZ_REACTIONS.length];
+        this.autoQuizPendingIdx = -1;
+        this.autoQuizAnswerAt = 0;
+        return lunaBotClampMessage('🎲 아까 그 퀴즈, 정답은 "' + prev.a + '"였어요! ' + reaction);
       },
 
       // 자동 멘트 한 통 만들기 — 체크된 내용을 순서대로 돌아가며, 모두 custom · UTF-16 200자 이하 · 아르카나 홍보 없음.
-      async sendLunaBotAuto(trigger) {
+      async sendLunaBotAuto(trigger, nowMs) {
+        const now = Number.isFinite(nowMs) ? nowMs : Date.now();
         if (!this.isStaff()) return { ok: false, code: 'forbidden_role', message: '상담사·관리자만 아르카나 봇을 쓸 수 있어요.' };
         const kinds = this.lunaBotAutoEnabledKinds();
         if (!kinds.length) {
@@ -1456,8 +2009,15 @@
           weather = await this.fetchLunaBotWeather(this.lunaBotAutoCityKey());
           message = (weather && weather.ok) ? this.buildWeatherMessage(weather, seqIdx) : this.buildSeasonalGreeting(new Date(), seqIdx);
         } else if (kind === 'quiz') {
-          labelKind = 'auto_quiz';
-          message = this.buildAutoQuizMessage();
+          if (this.autoQuizPendingIdx >= 0) {
+            // 정답 공개 시각 전에 다음 퀴즈 차례가 먼저 돌아오면, 대기 중인 정답을 먼저 공개한다.
+            labelKind = 'auto_quiz_answer';
+            message = this.buildAutoQuizAnswer();
+          } else {
+            labelKind = 'auto_quiz';
+            message = this.buildAutoQuizQuestion();
+            this.autoQuizAnswerAt = now + this.lunaBotQuizAnswerIntervalMs();
+          }
         } else if (kind === 'checkin') {
           labelKind = 'auto_checkin';
           message = this.nextAutoCheckin();
@@ -1473,7 +2033,30 @@
         const out = await this.invokeSend(body, labelKind);
         if (out && out.ok === true) {
           this.autoLast = { at: new Date(), kind: labelKind, text: message, preview: out.code === 'dry_run', weather: weather };
-          if (trigger === 'now' && this.autoRunning) this.autoNextAt = Date.now() + this.lunaBotAutoIntervalMs();
+          if (trigger === 'now' && this.autoRunning) this.autoNextAt = now + this.lunaBotAutoIntervalMs();
+          this.renderLunaBotAuto();
+        } else {
+          const code = out && out.code ? String(out.code) : 'failed';
+          const msg = (out && out.message) ? String(out.message) : (LUNA_BOT_ERROR_TEXT[code] || '잠시 후 다시 시도해 주세요.');
+          if (this.autoRunning || trigger === 'auto') {
+            this.autoNotice = '⚠️ 자동 멘트를 멈췄어요 — ' + msg;
+            this.stopLunaBotAuto('error');
+          }
+        }
+        return out;
+      },
+
+      // 🎲 퀴즈 정답 자동 공개 — 문제를 보낸 뒤 정한 간격이 지나면 한 통 보낸다. (미리보기 존중 · 실패 시 자동 정지)
+      async sendLunaBotQuizAnswer(trigger, nowMs) {
+        if (!this.isStaff()) return { ok: false, code: 'forbidden_role', message: '상담사·관리자만 아르카나 봇을 쓸 수 있어요.' };
+        const message = this.buildAutoQuizAnswer();
+        if (!message) return { ok: false, code: 'no_quiz', message: '대기 중인 퀴즈가 없어요.' };
+        const body = { kind: 'custom', message: message };
+        if (this.previewMode) body.dryRun = true;
+        this.renderSpreadBox('', null);
+        const out = await this.invokeSend(body, 'auto_quiz_answer');
+        if (out && out.ok === true) {
+          this.autoLast = { at: new Date(), kind: 'auto_quiz_answer', text: message, preview: out.code === 'dry_run', weather: null };
           this.renderLunaBotAuto();
         } else {
           const code = out && out.code ? String(out.code) : 'failed';
@@ -1496,6 +2079,9 @@
 
       async init() {
         try { this.loadLunaBotAutoSettings(); } catch (err) {}
+        try { this.loadLunaBotRouletteSettings(); } catch (err) {}
+        try { this.loadLunaBotRaffleSettings(); } catch (err) {}
+        try { this.loadLunaBotMemoSettings(); } catch (err) {}
         try {
           if (typeof navigator !== 'undefined' && navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function') {
             navigator.serviceWorker.register('./sw.js').catch(() => {});

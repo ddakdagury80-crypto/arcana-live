@@ -8,7 +8,7 @@
 #     카운트다운 · 마지막 전송 시간 · 출첵 자동 집계는 2단계 듣기 필요 안내
 #   · 기본은 항상 꺼짐(자동 시작 없음) · localStorage 에는 설정만 저장하고 실행 여부는 저장하지 않음
 #   · 시작해야만 setInterval 로 돌고 멈춤 즉시 중단 · 카운트다운 MM:SS
-#   · 체크된 내용을 순서대로 순환: ☀️ 실제 Open-Meteo 날씨 → 💌 인사말 → 🎲 퀴즈(문제→다음 퀴즈 차례에 정답→새 문제) → ✅ 출첵 안내
+#   · 체크된 내용을 순서대로 순환: ☀️ 실제 Open-Meteo 날씨 → 💌 인사말 → 🎲 퀴즈(문제를 보낸 뒤 정한 간격·기본 15초가 지나면 정답 자동 공개) → ✅ 출첵 안내
 #   · WMO 날씨 코드 변환 · 영하/0도/반올림 · 도시 조사(은/는) · 조회 실패 시 거짓 기온 없이 계절 인사로 대체
 #   · 미리보기(dryRun) 모드 존중 · 실패 응답(not_live·not_connected·reauth_required·chat_frozen·bot_blocked·rate_limited 등) 시 즉시 자동 정지
 #   · 모든 문구 UTF-16 200자 이하 · 아르카나 홍보 문구 없음
@@ -250,6 +250,9 @@ function reset() {
   el('lunaBotAutoGreetingToggle').checked = true;
   el('lunaBotAutoQuizToggle').checked = true;
   el('lunaBotAutoCheckinToggle').checked = true;
+  // 🎲 퀴즈 정답 공개 간격 기본값 15초
+  el('lunaBotQuizAnswerInterval').value = '15';
+  el('lunaBotQuizAnswerHint').textContent = '퀴즈 문제 후 15초 뒤 정답 자동 공개';
 }
 async function staffReady(role) {
   reset();
@@ -325,6 +328,9 @@ globalThis.__res = {
   screenNotice: auto.indexOf('이 화면을 켜 두신 동안에만 자동 전송돼요. 멈춤을 누르거나 창을 닫으면 바로 꺼집니다.') !== -1,
   minNotice: auto.indexOf('너무 짧은 간격(10~20초)은 스푼 제한에 걸릴 수 있어요. 제한이 걸리면 자동으로 멈추니, 실전은 30~60초를 추천해요.') !== -1,
   intervals: optVals(auto, 'lunaBotAutoInterval'),
+  quizAnswerIntervals: optVals(auto, 'lunaBotQuizAnswerInterval'),
+  quizAnswerHint: auto.indexOf('id="lunaBotQuizAnswerHint"') !== -1 && auto.indexOf('퀴즈 문제 후 15초 뒤 정답 자동 공개') !== -1,
+  quizAnswerLabel: auto.indexOf('퀴즈 정답 공개') !== -1,
   cities: optVals(auto, 'lunaBotAutoCity'),
   toggles: ['lunaBotAutoWeatherToggle', 'lunaBotAutoGreetingToggle', 'lunaBotAutoQuizToggle', 'lunaBotAutoCheckinToggle'].map(function (id) {
     var i = auto.indexOf('id="' + id + '"');
@@ -387,29 +393,34 @@ globalThis.__done = false;
     el('lunaBotAutoCity').value = 'busan';
     el('lunaBotAutoWeatherToggle').checked = false;
     el('lunaBotAutoQuizToggle').checked = false;
+    el('lunaBotQuizAnswerInterval').value = '20';
     app.onLunaBotAutoSettingChange();
     var s = JSON.parse(_store[LUNA_BOT_AUTO_SETTINGS_KEY]);
+    var hintAfter20 = el('lunaBotQuizAnswerHint').textContent;
     // 복원: 새 화면처럼 앱 상태·요소를 비운 뒤 설정만 읽어 온다
     reset();
-    _store[LUNA_BOT_AUTO_SETTINGS_KEY] = JSON.stringify({ intervalSec: 45, city: 'jeju', weather: false, greeting: true, quiz: false, checkin: true });
+    _store[LUNA_BOT_AUTO_SETTINGS_KEY] = JSON.stringify({ intervalSec: 45, city: 'jeju', weather: false, greeting: true, quiz: false, checkin: true, quizAnswerSec: 20 });
     var loaded = app.loadLunaBotAutoSettings();
     var restored = {
       interval: el('lunaBotAutoInterval').value, city: el('lunaBotAutoCity').value,
       weather: el('lunaBotAutoWeatherToggle').checked, greeting: el('lunaBotAutoGreetingToggle').checked,
       quiz: el('lunaBotAutoQuizToggle').checked, checkin: el('lunaBotAutoCheckinToggle').checked,
+      quizAnswer: el('lunaBotQuizAnswerInterval').value, quizAnswerSec: app.lunaBotQuizAnswerIntervalSec(),
+      quizAnswerHint: el('lunaBotQuizAnswerHint').textContent,
       running: app.autoRunning === true, intervals: activeIntervalIds().length
     };
     // 이상한 저장값은 안전한 기본값으로
     reset();
-    _store[LUNA_BOT_AUTO_SETTINGS_KEY] = JSON.stringify({ intervalSec: 5, city: 'mars', weather: 'yes' });
+    _store[LUNA_BOT_AUTO_SETTINGS_KEY] = JSON.stringify({ intervalSec: 5, city: 'mars', weather: 'yes', quizAnswerSec: 7 });
     app.loadLunaBotAutoSettings();
-    var bad = { interval: el('lunaBotAutoInterval').value, city: el('lunaBotAutoCity').value, sec: app.lunaBotAutoIntervalSec(), weather: el('lunaBotAutoWeatherToggle').checked };
+    var bad = { interval: el('lunaBotAutoInterval').value, city: el('lunaBotAutoCity').value, sec: app.lunaBotAutoIntervalSec(), weather: el('lunaBotAutoWeatherToggle').checked, quizAnswer: el('lunaBotQuizAnswerInterval').value, quizAnswerSec: app.lunaBotQuizAnswerIntervalSec() };
     // 깨진 JSON
     _store[LUNA_BOT_AUTO_SETTINGS_KEY] = '{broken';
     var broken = app.loadLunaBotAutoSettings();
     globalThis.__res = {
       runningSaved: storedRunning, afterStop: afterStop,
-      keys: Object.keys(s).sort(), s: s, loaded: loaded, restored: restored, bad: bad, broken: broken === null
+      keys: Object.keys(s).sort(), s: s, loaded: loaded, restored: restored, bad: bad, broken: broken === null,
+      hintAfter20: hintAfter20
     };
   } catch (e) { globalThis.__res = { error: String(e) }; }
   globalThis.__done = true;
@@ -588,7 +599,7 @@ globalThis.__done = false;
 """,
 
     # ── 순환 보내기 ──────────────────────────────────────────────────────
-    "순환: 날씨 → 인사 → 퀴즈 문제 → 출첵 → 날씨 … 순서로 custom 전송, 마지막 전송 시간 표시": r"""
+    "순환: 날씨 → 인사 → 퀴즈 문제 → (15초 뒤) 정답 → 출첵 → 날씨 … 순서로 custom 전송, 마지막 전송 시간 표시": r"""
 reset();
 globalThis.__done = false;
 (async function () {
@@ -600,7 +611,7 @@ globalThis.__done = false;
     el('lunaBotAutoInterval').value = '60';
     app.startLunaBotAuto(T0);
     var sent = [];
-    for (var i = 1; i <= 8; i++) {
+    for (var i = 1; i <= 9; i++) {
       var out = await app.lunaBotAutoTick(T0 + i * 60000);
       var iv = lastInvoke();
       sent.push({ ok: out && out.ok, body: iv.body, title: el('lunaBotResultTitle').textContent, len: iv.body.message.length });
@@ -608,10 +619,11 @@ globalThis.__done = false;
     var lastText = el('lunaBotAutoLast').textContent;
     var runningAfter = app.autoRunning;
     var cdAfter = el('lunaBotAutoCountdown').textContent;
-    var nextAt = app.autoNextAt - (T0 + 8 * 60000);
+    var nextAt = app.autoNextAt - (T0 + 9 * 60000);
     var bodyKeys = Object.keys(sent[0].body).sort();
+    var sentTitles = sent.map(function (s) { return s.title; });
     globalThis.__res = {
-      sent: sent, lastText: lastText, runningAfter: runningAfter, cdAfter: cdAfter, nextAt: nextAt,
+      sent: sent, sentTitles: sentTitles, lastText: lastText, runningAfter: runningAfter, cdAfter: cdAfter, nextAt: nextAt,
       bodyKeys: bodyKeys, weatherUrl: fetchCalls.length ? fetchCalls[0].url : '',
       greetings: LUNA_BOT_AUTO_GREETINGS, checkins: LUNA_BOT_AUTO_CHECKINS, quizzes: LUNA_BOT_AUTO_QUIZZES
     };
@@ -764,9 +776,9 @@ globalThis.__done = false;
     // 출첵: 5개 순환
     var c = [];
     for (var j = 0; j < 7; j++) c.push(app.nextAutoCheckin());
-    // 퀴즈: 문제 → 정답 → 새 문제 (퀴즈 차례마다 한 번씩)
+    // 퀴즈: 문제 → (15초 뒤) 정답 → 다음 문제 … (문제와 정답이 따로 돈다)
     var q = [];
-    for (var k = 0; k < 41; k++) q.push(app.buildAutoQuizMessage());
+    for (var k = 0; k < 12; k++) { q.push({ question: app.buildAutoQuizQuestion(), answer: app.buildAutoQuizAnswer() }); }
     globalThis.__res = {
       greetings: LUNA_BOT_AUTO_GREETINGS, g: g,
       checkins: LUNA_BOT_AUTO_CHECKINS, c: c,
@@ -809,7 +821,11 @@ globalThis.__done = false;
     }
     var quizMsgs = [];
     app.autoQuizIdx = 0; app.autoQuizPendingIdx = -1;
-    for (i = 0; i < 40; i++) { var qm = app.buildAutoQuizMessage(); quizMsgs.push(qm); all.push(qm); }
+    for (i = 0; i < 20; i++) {
+      var qm = app.buildAutoQuizQuestion(); quizMsgs.push(qm); all.push(qm);
+      var am = app.buildAutoQuizAnswer(); quizMsgs.push(am); all.push(am);
+    }
+    var emptyAnswer = app.buildAutoQuizAnswer();
     var badLen = 0, badEmpty = 0, badArcana = 0, maxLen = 0;
     for (i = 0; i < all.length; i++) {
       var str = String(all[i]);
@@ -826,8 +842,139 @@ globalThis.__done = false;
     globalThis.__res = {
       total: all.length, weatherCount: weatherCount, badLen: badLen, badEmpty: badEmpty, badArcana: badArcana, maxLen: maxLen,
       clampedLen: clamped.length, clampedUtf16: clamped.length, exactLen: exact.length,
+      emptyAnswer: emptyAnswer,
       trailOk: lunaBotClampMessage('  조금만 기다려 주세요 :)  ')
     };
+  } catch (e) { globalThis.__res = { error: String(e) }; }
+  globalThis.__done = true;
+})();
+""",
+
+    # ── 퀴즈 정답 15초 자동 공개 ────────────────────────────────────────────
+    "퀴즈 정답 자동 공개: 문제를 보낸 뒤 기본 15초가 지나면 정답을 따로 보내고, 다음 멘트 시각은 그대로다": r"""
+reset();
+globalThis.__done = false;
+(async function () {
+  try {
+    await staffReady('counselor');
+    el('lunaBotAutoWeatherToggle').checked = false;
+    el('lunaBotAutoGreetingToggle').checked = false;
+    el('lunaBotAutoCheckinToggle').checked = false;
+    echoInvoke();
+    var T0 = 1700000000000;
+    el('lunaBotAutoInterval').value = '60';
+    var started = app.startLunaBotAuto(T0);
+    var beforeAny = { pending: app.autoQuizPendingIdx, at: app.autoQuizAnswerAt, sec: app.lunaBotQuizAnswerIntervalSec(), ms: app.lunaBotQuizAnswerIntervalMs(), label: app.lunaBotQuizAnswerLabel(), hint: el('lunaBotQuizAnswerHint').textContent };
+    var t1 = await app.lunaBotAutoTick(T0 + 60000);
+    var afterQ = {
+      ok: t1 && t1.ok, msg: lastInvoke().body.message, kind: lastInvoke().body.kind,
+      invokes: invokes().length, pending: app.autoQuizPendingIdx, answerAt: app.autoQuizAnswerAt, nextAt: app.autoNextAt,
+      title: el('lunaBotResultTitle').textContent, quizIdx: app.autoQuizIdx
+    };
+    var w1 = app.lunaBotAutoTick(T0 + 74999);
+    var beforeDue = { reason: w1 && w1.reason, invokes: invokes().length };
+    var t2 = await app.lunaBotAutoTick(T0 + 75000);
+    var afterA = {
+      ok: t2 && t2.ok, msg: lastInvoke().body.message, kind: lastInvoke().body.kind,
+      invokes: invokes().length, pending: app.autoQuizPendingIdx, answerAt: app.autoQuizAnswerAt, nextAt: app.autoNextAt,
+      title: el('lunaBotResultTitle').textContent, last: el('lunaBotAutoLast').textContent, running: app.autoRunning
+    };
+    var t2b = await app.lunaBotAutoTick(T0 + 75000);
+    var dup = { reason: t2b && t2b.reason, invokes: invokes().length };
+    // 정답 공개 간격을 10초로 바꾸고 다음 문제를 보낸다 → 10초 뒤에 정답
+    el('lunaBotQuizAnswerInterval').value = '10';
+    app.onLunaBotAutoSettingChange();
+    var hintAfter10 = el('lunaBotQuizAnswerHint').textContent;
+    var t3 = await app.lunaBotAutoTick(T0 + 120000);
+    var q2 = { msg: lastInvoke().body.message, pending: app.autoQuizPendingIdx, answerAt: app.autoQuizAnswerAt, quizIdx: app.autoQuizIdx, nextAt: app.autoNextAt };
+    var w2 = app.lunaBotAutoTick(T0 + 129999);
+    var t4 = await app.lunaBotAutoTick(T0 + 130000);
+    var ten = { msg: lastInvoke().body.message, before: w2 && w2.reason, pending: app.autoQuizPendingIdx, answerAt: app.autoQuizAnswerAt, title: el('lunaBotResultTitle').textContent };
+    // 정답 공개 시각 전에 다음 퀴즈 차례가 먼저 돌아오면, 대기 중인 정답을 그 차례에 먼저 공개한다 (예약 30초·간격 10초)
+    reset();
+    await staffReady('counselor');
+    el('lunaBotAutoWeatherToggle').checked = false;
+    el('lunaBotAutoGreetingToggle').checked = false;
+    el('lunaBotAutoCheckinToggle').checked = false;
+    echoInvoke();
+    el('lunaBotAutoInterval').value = '10';
+    el('lunaBotQuizAnswerInterval').value = '30';
+    app.onLunaBotAutoSettingChange();
+    app.startLunaBotAuto(T0);
+    await app.lunaBotAutoTick(T0 + 10000);
+    var earlyQ = lastInvoke().body.message;
+    var early1 = await app.lunaBotAutoTick(T0 + 20000);
+    var early = { msg: lastInvoke().body.message, title: el('lunaBotResultTitle').textContent, pending: app.autoQuizPendingIdx, answerAt: app.autoQuizAnswerAt };
+    globalThis.__res = {
+      started: started, beforeAny: beforeAny, afterQ: afterQ, beforeDue: beforeDue, afterA: afterA, dup: dup,
+      hintAfter10: hintAfter10, q2: q2, ten: ten, earlyQ: earlyQ, early: early, earlyOk: early1 && early1.ok,
+      quizzes: LUNA_BOT_AUTO_QUIZZES, reactions: LUNA_BOT_AUTO_QUIZ_REACTIONS
+    };
+    app.stopLunaBotAuto('user');
+  } catch (e) { globalThis.__res = { error: String(e) }; }
+  globalThis.__done = true;
+})();
+""",
+
+    "퀴즈 정답 취소·오류·미리보기: 멈춤·실패 때 대기 중 정답 공개를 함께 취소하고, 미리보기는 dryRun 으로 똑같이 15초 뒤 보낸다": r"""
+reset();
+globalThis.__done = false;
+(async function () {
+  try {
+    await staffReady('counselor');
+    el('lunaBotAutoWeatherToggle').checked = false;
+    el('lunaBotAutoGreetingToggle').checked = false;
+    el('lunaBotAutoCheckinToggle').checked = false;
+    echoInvoke();
+    var T0 = 1700000000000;
+    app.startLunaBotAuto(T0);
+    await app.lunaBotAutoTick(T0 + 60000);
+    var pendingBefore = { pending: app.autoQuizPendingIdx, at: app.autoQuizAnswerAt };
+    app.stopLunaBotAuto('user');
+    var afterStop = { pending: app.autoQuizPendingIdx, at: app.autoQuizAnswerAt, running: app.autoRunning, intervals: activeIntervalIds().length };
+    // 다시 시작해도 예전 정답 예약은 되살아나지 않는다
+    app.startLunaBotAuto(T0 + 100000);
+    var invokesBefore = invokes().length;
+    var w = await app.lunaBotAutoTick(T0 + 115000);
+    var afterRestart = { reason: w && w.reason, pending: app.autoQuizPendingIdx, at: app.autoQuizAnswerAt, invokes: invokes().length - invokesBefore };
+    app.stopLunaBotAuto('user');
+
+    // 정답 전송이 실패하면(not_live) 대기 중 정답 예약까지 지우고 자동 정지
+    reset();
+    await staffReady('counselor');
+    el('lunaBotAutoWeatherToggle').checked = false;
+    el('lunaBotAutoGreetingToggle').checked = false;
+    el('lunaBotAutoCheckinToggle').checked = false;
+    var callCount = 0;
+    fake.onInvoke = function (name, opts) {
+      callCount++;
+      var b = (opts && opts.body) || {};
+      if (callCount === 1) return { data: { ok: true, code: 'sent', kind: b.kind || 'custom', text: b.message, length: b.message.length, mentionsArcana: false }, error: null };
+      return { data: { ok: false, code: 'not_live', message: '지금 스푼 방송 중이 아니에요. 방송을 켠 뒤 다시 시도해 주세요.' }, error: null };
+    };
+    app.startLunaBotAuto(T0);
+    var timerId = app.autoTimer;
+    await app.lunaBotAutoTick(T0 + 60000);
+    var beforeFail = { pending: app.autoQuizPendingIdx, at: app.autoQuizAnswerAt };
+    await app.lunaBotAutoTick(T0 + 75000);
+    var afterFail = { running: app.autoRunning, timer: app.autoTimer, intervals: activeIntervalIds().length, cleared: clearedIntervals.indexOf(timerId) !== -1,
+      pending: app.autoQuizPendingIdx, at: app.autoQuizAnswerAt, notice: el('lunaBotAutoNotice').textContent, noticeShown: !hidden('lunaBotAutoNotice'), invokes: invokes().length };
+
+    // 미리보기: 같은 15초 뒤 dryRun 으로 정답 공개 (실제 전송 없음)
+    reset();
+    await staffReady('counselor');
+    el('lunaBotAutoWeatherToggle').checked = false;
+    el('lunaBotAutoGreetingToggle').checked = false;
+    el('lunaBotAutoCheckinToggle').checked = false;
+    echoInvoke();
+    app.setLunaBotPreviewMode(true);
+    app.startLunaBotAuto(T0);
+    await app.lunaBotAutoTick(T0 + 60000);
+    var pvQ = { body: lastInvoke().body, title: el('lunaBotResultTitle').textContent };
+    await app.lunaBotAutoTick(T0 + 75000);
+    var pvA = { body: lastInvoke().body, title: el('lunaBotResultTitle').textContent, running: app.autoRunning, last: el('lunaBotAutoLast').textContent, invokes: invokes().length, pending: app.autoQuizPendingIdx };
+    globalThis.__res = { pendingBefore: pendingBefore, afterStop: afterStop, afterRestart: afterRestart, beforeFail: beforeFail, afterFail: afterFail, pvQ: pvQ, pvA: pvA };
+    app.stopLunaBotAuto('user');
   } catch (e) { globalThis.__res = { error: String(e) }; }
   globalThis.__done = true;
 })();
@@ -915,6 +1062,11 @@ add("간격 선택지가 10초·15초·20초·30초·45초·60초·90초·3분(1
     and all(o["text"].startswith(("10초", "15초", "20초", "30초", "45초", "60초", "90초", "3분", "5분", "10분")) for o in a["intervals"])
     and sum(1 for o in a["intervals"] if o["selected"]) == 1 and a["intervals"][5]["selected"]
     and not any(o["value"].isdigit() and int(o["value"]) < 10 for o in a["intervals"]), a)
+add("퀴즈 정답 공개 간격 선택지가 10초·15초·20초·30초 4개이고 기본은 15초이며 '퀴즈 문제 후 15초 뒤 정답 자동 공개' 안내가 있다",
+    a and [o["value"] for o in a["quizAnswerIntervals"]] == ["10", "15", "20", "30"]
+    and [o["text"] for o in a["quizAnswerIntervals"]] == ["10초", "15초", "20초", "30초"]
+    and sum(1 for o in a["quizAnswerIntervals"] if o["selected"]) == 1 and a["quizAnswerIntervals"][1]["selected"]
+    and a["quizAnswerHint"] and a["quizAnswerLabel"], a)
 add("짧은 간격 주의 안내 한 줄('너무 짧은 간격(10~20초)은 스푼 제한에 걸릴 수 있어요. 제한이 걸리면 자동으로 멈추니, 실전은 30~60초를 추천해요.')이 있다",
     a and a["minNotice"], a)
 add("날씨 도시 선택지가 서울·부산·대구·대전·광주·인천·제주 7곳이고 기본은 서울이다",
@@ -942,16 +1094,17 @@ add("기본 간격은 60초·도시는 서울이고 체크박스 4종이 모두 
     and b.get("kinds") == ["weather", "greeting", "quiz", "checkin"], b)
 
 c = res["설정 저장: localStorage 에는 간격·도시·체크 상태만 저장하고 실행 여부는 저장하지 않는다"]
-add("실행 중에도 저장 내용에는 설정 6개(간격·도시·날씨·인사·퀴즈·출첵)만 있고 실행 여부·다음 시각은 없다",
-    c and [k for k in c.get("keys", [])] == ["checkin", "city", "greeting", "intervalSec", "quiz", "weather"]
+add("실행 중에도 저장 내용에는 설정 7개(간격·도시·날씨·인사·퀴즈·출첵·퀴즈 정답 공개 간격)만 있고 실행 여부·다음 시각은 없다",
+    c and [k for k in c.get("keys", [])] == ["checkin", "city", "greeting", "intervalSec", "quiz", "quizAnswerSec", "weather"]
     and "autoRunning" not in c.get("runningSaved", "") and "autoNextAt" not in c.get("runningSaved", "")
     and c.get("runningSaved") == c.get("afterStop"), c)
-add("간격·도시·체크를 바꾸면 localStorage 에 바로 저장된다(180초·busan·날씨/퀴즈 해제)",
-    c and c.get("s") == {"intervalSec": 180, "city": "busan", "weather": False, "greeting": True, "quiz": False, "checkin": True}, c)
-add("다시 열어 설정을 읽으면 간격·도시·체크 상태만 되살아나고 자동 멘트는 꺼진 채로 남아 있다",
-    c and c.get("restored") == {"interval": "45", "city": "jeju", "weather": False, "greeting": True, "quiz": False, "checkin": True, "running": False, "intervals": 0}, c)
-add("이상한 저장값(5초·없는 도시·문자열 체크)은 안전한 기본값(60초·서울)으로 돌아가고, 깨진 JSON 은 무시한다",
-    c and c.get("bad") == {"interval": "60", "city": "seoul", "sec": 60, "weather": True} and c.get("broken") is True, c)
+add("간격·도시·체크·퀴즈 정답 간격을 바꾸면 localStorage 에 바로 저장된다(180초·busan·날씨/퀴즈 해제·정답 20초)",
+    c and c.get("s") == {"intervalSec": 180, "city": "busan", "weather": False, "greeting": True, "quiz": False, "checkin": True, "quizAnswerSec": 20}
+    and c.get("hintAfter20") == "퀴즈 문제 후 20초 뒤 정답 자동 공개", c)
+add("다시 열어 설정을 읽으면 간격·도시·체크 상태·퀴즈 정답 간격(20초)만 되살아나고 자동 멘트는 꺼진 채로 남아 있다",
+    c and c.get("restored") == {"interval": "45", "city": "jeju", "weather": False, "greeting": True, "quiz": False, "checkin": True, "quizAnswer": "20", "quizAnswerSec": 20, "quizAnswerHint": "퀴즈 문제 후 20초 뒤 정답 자동 공개", "running": False, "intervals": 0}, c)
+add("이상한 저장값(5초·없는 도시·문자열 체크·정답 7초)은 안전한 기본값(60초·서울·정답 15초)으로 돌아가고, 깨진 JSON 은 무시한다",
+    c and c.get("bad") == {"interval": "60", "city": "seoul", "sec": 60, "weather": True, "quizAnswer": "15", "quizAnswerSec": 15} and c.get("broken") is True, c)
 
 # ── 시작 · 카운트다운 ────────────────────────────────────────────────────
 s1 = res["시작: '자동 멘트 시작'을 눌러야만 setInterval 로 돌고 카운트다운(MM:SS)이 보인다"]
@@ -1032,29 +1185,101 @@ add("기온 0도는 실패가 아니라 정상 값으로 '지금 광주는 0도�
     and (w2.get("zeroCase") or {}).get("running") is True, w2)
 
 # ── 순환 ─────────────────────────────────────────────────────────────────
-cy = res["순환: 날씨 → 인사 → 퀴즈 문제 → 출첵 → 날씨 … 순서로 custom 전송, 마지막 전송 시간 표시"]
+cy = res["순환: 날씨 → 인사 → 퀴즈 문제 → (15초 뒤) 정답 → 출첵 → 날씨 … 순서로 custom 전송, 마지막 전송 시간 표시"]
 sent = (cy or {}).get("sent") or []
 g_pool = (cy or {}).get("greetings") or []
 c_pool = (cy or {}).get("checkins") or []
 q_pool = (cy or {}).get("quizzes") or []
-add("8번 보내면 날씨 → 인사말 → 퀴즈 문제 → 출첵 → 날씨 → 인사말 → 퀴즈 정답 → 출첵 순서로 모두 {kind:'custom', message} 로 나간다",
-    cy and len(sent) == 8 and all(s.get("ok") and s.get("body", {}).get("kind") == "custom" and set(s.get("body", {}).keys()) == {"kind", "message"} for s in sent)
+add("9번 보내면 날씨 → 인사말 → 퀴즈 문제 → (15초 뒤) 정답 → 출첵 → 날씨 → 인사말 → 새 퀴즈 문제 → 정답 순서로 모두 {kind:'custom', message} 로 나간다",
+    cy and len(sent) == 9 and all(s.get("ok") and s.get("body", {}).get("kind") == "custom" and set(s.get("body", {}).keys()) == {"kind", "message"} for s in sent)
     and sent[0].get("body", {}).get("message") == "지금 서울은 영하 14도, 맑은 날씨예요. 감기 조심하시고 따뜻한 시간 보내세요 :)"
-    and sent[1].get("body", {}).get("message") == g_pool[0] and "🎲 소소한 퀴즈!" in sent[2].get("body", {}).get("message", "")
-    and sent[2].get("body", {}).get("message", "").find(q_pool[0]["q"]) != -1
-    and sent[3].get("body", {}).get("message") == c_pool[0]
-    and sent[4].get("body", {}).get("message", "").startswith("지금 서울은 영하 14도, 맑은 날씨예요.")
-    and sent[5].get("body", {}).get("message") == g_pool[1]
-    and sent[6].get("body", {}).get("message", "").find('정답은 "' + q_pool[0]["a"] + '"였어요') != -1
-    and sent[7].get("body", {}).get("message") == c_pool[1], cy)
-add("다음 시각은 보낸 시각 + 간격(60초)으로 다시 잡히고, 마지막 전송 시간에 시각·종류가 찍히며 자동 멘트는 계속 돌고 있다",
-    cy and cy.get("nextAt") == 60000 and cy.get("runningAfter") is True and re.match(r"^다음 자동 멘트까지 \d\d:\d\d$", cy.get("cdAfter", ""))
+    and sent[1].get("body", {}).get("message") == g_pool[0]
+    and sent[2].get("body", {}).get("message") == "🎲 소소한 퀴즈! " + q_pool[0]["q"] + " 정답은 잠시 뒤에 알려 드릴게요 :)"
+    and sent[3].get("body", {}).get("message", "").find('정답은 "' + q_pool[0]["a"] + '"였어요') != -1
+    and sent[4].get("body", {}).get("message") == c_pool[0]
+    and sent[5].get("body", {}).get("message", "").startswith("지금 서울은 영하 14도, 맑은 날씨예요.")
+    and sent[6].get("body", {}).get("message") == g_pool[1]
+    and sent[7].get("body", {}).get("message") == "🎲 소소한 퀴즈! " + q_pool[1]["q"] + " 정답은 잠시 뒤에 알려 드릴게요 :)"
+    and sent[8].get("body", {}).get("message", "").find('정답은 "' + q_pool[1]["a"] + '"였어요') != -1, cy)
+add("자동 멘트 차례에는 문제만 보내고 정답은 15초 뒤 정답 공개 차례로 따로 나가며, 다음 시각(간격 60초)은 문제를 보낸 시각 + 간격으로 잡히고 마지막 전송 시간에 시각·종류가 찍힌다",
+    cy and cy.get("nextAt") == 0 and cy.get("runningAfter") is True and re.match(r"^다음 자동 멘트까지 \d\d:\d\d$", cy.get("cdAfter", ""))
     and cy.get("lastText", "").startswith("마지막 전송 시간: ") and "아직 없음" not in cy.get("lastText", "")
-    and "✅ 출첵 안내 (자동)" in cy.get("lastText", "")
+    and "🎲 소소한 퀴즈 정답 (자동)" in cy.get("lastText", "")
     and re.search(r"\d\d:\d\d:\d\d", cy.get("lastText", "")), cy)
+add("결과 제목은 차례에 따라 '전송 완료 · ☀️ 오늘 날씨 (자동)' · '🎲 소소한 퀴즈 (자동)' · '🎲 소소한 퀴즈 정답 (자동)' · '✅ 출첵 안내 (자동)' 로 보여 준다",
+    cy and (cy.get("sentTitles") or [])[:5] == [
+        "✅ 전송 완료 · ☀️ 오늘 날씨 (자동)",
+        "✅ 전송 완료 · 💌 인사말 (자동)",
+        "✅ 전송 완료 · 🎲 소소한 퀴즈 (자동)",
+        "✅ 전송 완료 · 🎲 소소한 퀴즈 정답 (자동)",
+        "✅ 전송 완료 · ✅ 출첵 안내 (자동)",
+    ], (cy or {}).get("sentTitles"))
 add("날씨 차례에는 실제 Open-Meteo 주소를 부르고 결과 제목은 '전송 완료 · ☀️ 오늘 날씨 (자동)' 처럼 종류를 보여 준다",
     cy and cy.get("weatherUrl") == "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978&current=temperature_2m,weather_code&timezone=Asia%2FSeoul"
     and "오늘 날씨 (자동)" in sent[0].get("title", ""), cy)
+
+# ── 퀴즈 정답 15초 자동 공개 ──────────────────────────────────────────────
+qa = res["퀴즈 정답 자동 공개: 문제를 보낸 뒤 기본 15초가 지나면 정답을 따로 보내고, 다음 멘트 시각은 그대로다"]
+aq = (qa or {}).get("afterQ") or {}
+aa = (qa or {}).get("afterA") or {}
+ba = (qa or {}).get("beforeAny") or {}
+qzs = (qa or {}).get("quizzes") or []
+qrs = (qa or {}).get("reactions") or []
+add("퀴즈 정답 공개 간격 기본값은 15초이고 '퀴즈 문제 후 15초 뒤 정답 자동 공개' 안내가 보인다",
+    qa and ba.get("sec") == 15 and ba.get("ms") == 15000 and ba.get("label") == "15초"
+    and ba.get("hint") == "퀴즈 문제 후 15초 뒤 정답 자동 공개"
+    and ba.get("pending") == -1 and ba.get("at") == 0, ba)
+add("퀴즈 문제를 보내면 정답은 그 차례에 내지 않고, 문제를 보낸 시각 + 15초에 정답 공개를 예약한다(다음 멘트 시각은 +60초 그대로)",
+    qa and aq.get("ok") and aq.get("kind") == "custom" and aq.get("invokes") == 1
+    and aq.get("msg") == "🎲 소소한 퀴즈! " + qzs[0]["q"] + " 정답은 잠시 뒤에 알려 드릴게요 :)"
+    and aq.get("pending") == 0 and aq.get("answerAt") == 1700000000000 + 60000 + 15000
+    and aq.get("nextAt") == 1700000000000 + 120000 and aq.get("quizIdx") == 1
+    and "🎲 소소한 퀴즈 (자동)" in aq.get("title", ""), aq)
+add("15초가 되기 1ms 전에는 아무것도 보내지 않고, 정확히 15초 뒤에 정답을 한 번 보낸다(정답·반응, 실제 전송)",
+    qa and (qa.get("beforeDue") or {}).get("reason") == "waiting" and (qa.get("beforeDue") or {}).get("invokes") == 1
+    and aa.get("ok") and aa.get("kind") == "custom" and aa.get("invokes") == 2
+    and aa.get("msg") == '🎲 아까 그 퀴즈, 정답은 "' + qzs[0]["a"] + '"였어요! ' + qrs[0]
+    and aa.get("pending") == -1 and aa.get("answerAt") == 0 and aa.get("nextAt") == 1700000000000 + 120000
+    and "🎲 소소한 퀴즈 정답 (자동)" in aa.get("title", "") and "🎲 소소한 퀴즈 정답 (자동)" in aa.get("last", "")
+    and aa.get("running") is True, aa)
+add("같은 시각에 다시 tick 해도 정답을 두 번 보내지 않고, 다음 차례에는 새 문제를 낸다",
+    qa and (qa.get("dup") or {}).get("reason") == "waiting" and (qa.get("dup") or {}).get("invokes") == 2
+    and (qa.get("q2") or {}).get("msg") == "🎲 소소한 퀴즈! " + qzs[1]["q"] + " 정답은 잠시 뒤에 알려 드릴게요 :)"
+    and (qa.get("q2") or {}).get("pending") == 1 and (qa.get("q2") or {}).get("quizIdx") == 2, qa)
+add("퀴즈 정답 공개 간격을 10초로 바꾸면 안내가 '퀴즈 문제 후 10초 뒤 정답 자동 공개'로 바뀌고 문제 뒤 10초 만에 정답이 나간다",
+    qa and qa.get("hintAfter10") == "퀴즈 문제 후 10초 뒤 정답 자동 공개"
+    and (qa.get("q2") or {}).get("answerAt") == 1700000000000 + 120000 + 10000
+    and (qa.get("ten") or {}).get("before") == "waiting"
+    and (qa.get("ten") or {}).get("msg") == '🎲 아까 그 퀴즈, 정답은 "' + qzs[1]["a"] + '"였어요! ' + qrs[1]
+    and (qa.get("ten") or {}).get("pending") == -1 and (qa.get("ten") or {}).get("answerAt") == 0, qa)
+add("정답 공개 시각 전에 다음 퀴즈 차례가 돌아오면(예약 30초·간격 10초) 그 차례에 대기 중인 정답을 먼저 공개한다",
+    qa and qa.get("earlyQ") == "🎲 소소한 퀴즈! " + qzs[0]["q"] + " 정답은 잠시 뒤에 알려 드릴게요 :)"
+    and qa.get("earlyOk") and (qa.get("early") or {}).get("msg") == '🎲 아까 그 퀴즈, 정답은 "' + qzs[0]["a"] + '"였어요! ' + qrs[0]
+    and (qa.get("early") or {}).get("pending") == -1 and (qa.get("early") or {}).get("answerAt") == 0, qa)
+
+qc = res["퀴즈 정답 취소·오류·미리보기: 멈춤·실패 때 대기 중 정답 공개를 함께 취소하고, 미리보기는 dryRun 으로 똑같이 15초 뒤 보낸다"]
+add("멈춤을 누르면 대기 중인 정답 공개 예약(예약 시각·대기 문제)을 함께 취소하고, 다시 시작해도 예전 정답 예약은 되살아나지 않는다",
+    qc and (qc.get("pendingBefore") or {}).get("pending") == 0 and (qc.get("pendingBefore") or {}).get("at") == 1700000000000 + 75000
+    and (qc.get("afterStop") or {}).get("pending") == -1 and (qc.get("afterStop") or {}).get("at") == 0
+    and (qc.get("afterStop") or {}).get("running") is False and (qc.get("afterStop") or {}).get("intervals") == 0
+    and (qc.get("afterRestart") or {}).get("reason") == "waiting" and (qc.get("afterRestart") or {}).get("invokes") == 0
+    and (qc.get("afterRestart") or {}).get("pending") == -1, qc)
+add("정답 전송이 not_live 등으로 실패하면 대기 중 정답 예약까지 지우고 타이머 해제·'자동 멘트를 멈췄어요' 안내로 즉시 멈춘다",
+    qc and (qc.get("beforeFail") or {}).get("pending") == 0 and (qc.get("beforeFail") or {}).get("at") == 1700000000000 + 75000
+    and (qc.get("afterFail") or {}).get("running") is False and (qc.get("afterFail") or {}).get("timer") is None
+    and (qc.get("afterFail") or {}).get("intervals") == 0 and (qc.get("afterFail") or {}).get("cleared") is True
+    and (qc.get("afterFail") or {}).get("pending") == -1 and (qc.get("afterFail") or {}).get("at") == 0
+    and (qc.get("afterFail") or {}).get("noticeShown")
+    and "자동 멘트를 멈췄어요" in (qc.get("afterFail") or {}).get("notice", "")
+    and "방송 중이 아니에요" in (qc.get("afterFail") or {}).get("notice", "")
+    and (qc.get("afterFail") or {}).get("invokes") == 2, qc)
+add("미리보기 모드에서도 문제 15초 뒤 정답이 dryRun:true 로 나가고(실제 전송 없음) 자동 멘트는 계속 돈다",
+    qc and (qc.get("pvQ") or {}).get("body", {}).get("dryRun") is True and "미리보기" in (qc.get("pvQ") or {}).get("title", "")
+    and (qc.get("pvA") or {}).get("body", {}).get("dryRun") is True and (qc.get("pvA") or {}).get("body", {}).get("kind") == "custom"
+    and "🎲 소소한 퀴즈 정답 (자동)" in (qc.get("pvA") or {}).get("title", "")
+    and "(미리보기)" in (qc.get("pvA") or {}).get("last", "")
+    and (qc.get("pvA") or {}).get("running") is True and (qc.get("pvA") or {}).get("invokes") == 2
+    and (qc.get("pvA") or {}).get("pending") == -1, qc)
 
 pv = res["미리보기 존중: 미리보기 모드에서는 dryRun:true 로만 보내고 자동 멘트는 계속 돈다"]
 add("미리보기 모드에서 자동 멘트는 {kind:'custom', message, dryRun:true} 로 보내고 결과 제목은 '👁 미리보기'며 자동 멘트는 계속 돈다",
@@ -1102,7 +1327,7 @@ add("멈춘 뒤에는 시간이 지나도(tick) 보내지 않고, 연동이 풀�
 # ── 내용 풀 ──────────────────────────────────────────────────────────────
 pools = res["인사말·출첵·퀴즈 풀: 개수와 순환(중복 없음), 홍보 문구 없음, 200자 이하"]
 gp, cp, qp = (pools or {}).get("greetings") or [], (pools or {}).get("checkins") or [], (pools or {}).get("quizzes") or []
-g12, c7, q41 = (pools or {}).get("g") or [], (pools or {}).get("c") or [], (pools or {}).get("q") or []
+g12, c7, q12 = (pools or {}).get("g") or [], (pools or {}).get("c") or [], (pools or {}).get("q") or []
 add("따뜻한 인사말은 10개이고 순서대로 중복 없이 돌다가 11번째에 처음으로 돌아오며, 물 마시기·스트레칭 멘트가 들어 있다",
     pools and len(gp) == 10 and len(set(gp)) == 10 and g12[:10] == gp and g12[10] == gp[0] and g12[11] == gp[1]
     and any("물" in x for x in gp) and any("스트레칭" in x for x in gp) and all("아르카나" not in x and len(x) <= 200 for x in gp), gp)
@@ -1110,17 +1335,17 @@ add("출첵 안내는 5개이고 순서대로 중복 없이 순환하며, 첫 �
     pools and len(cp) == 5 and len(set(cp)) == 5 and c7[:5] == cp and c7[5] == cp[0] and c7[6] == cp[1]
     and cp[0] == "출첵 시간이에요! 지금 계신 분들 채팅에 '출석!' 한 마디 남겨 주세요 :)"
     and all("출석" in x or "출첵" in x for x in cp) and all("아르카나" not in x and len(x) <= 200 for x in cp), cp)
-add("소소한 퀴즈는 10개이고 문제 → 바로 다음 퀴즈 차례에 그 문제의 정답 공개 → 그다음 새 문제 순서로 돈다",
+add("소소한 퀴즈는 10개이고 문제를 낸 뒤 그 문제의 정답을 따로 공개하며(예: 문제 → 정답 → 다음 문제), 10개를 돌면 처음으로 돌아온다",
     pools and len(qp) == 10 and len({x["q"] for x in qp}) == 10 and len({x["a"] for x in qp}) == 10
     and all(len(x["q"]) > 3 and len(x["a"]) > 0 for x in qp)
-    and len(q41) == 41
-    and all(("🎲 소소한 퀴즈! " + qp[i]["q"] + " 정답은 다음 퀴즈 차례에 알려 드릴게요 :)") == q41[2 * i]
-            and ('정답은 "' + qp[i]["a"] + '"였어요!') in q41[2 * i + 1] for i in range(10))
-    and q41[20] == q41[0] and q41[21] == q41[1] and q41[40] == q41[0], q41[:6])
+    and len(q12) == 12
+    and all(q12[i]["question"] == "🎲 소소한 퀴즈! " + qp[i % 10]["q"] + " 정답은 잠시 뒤에 알려 드릴게요 :)"
+            and ('정답은 "' + qp[i % 10]["a"] + '"였어요!') in q12[i]["answer"] for i in range(12))
+    and q12[10]["question"] == q12[0]["question"] and q12[11]["answer"] == q12[1]["answer"], q12[:4])
 add("퀴즈 정답 공개는 문제 문구를 다시 싣지 않고 정답·반응만 짧게 말하며 아르카나 홍보 문구가 없다",
-    pools and all("아르카나" not in x and len(x) <= 200 for x in q41)
-    and all(("🎲 소소한 퀴즈!" not in q41[2 * i + 1]) for i in range(10))
-    and all(any(r in q41[2 * i + 1] for r in pools.get("reactions", [])) for i in range(10)), q41[:6])
+    pools and all("아르카나" not in x["question"] and "아르카나" not in x["answer"] and len(x["question"]) <= 200 and len(x["answer"]) <= 200 for x in q12)
+    and all("🎲 소소한 퀴즈!" not in x["answer"] for x in q12)
+    and all(any(r in x["answer"] for r in pools.get("reactions", [])) for x in q12), q12[:4])
 
 u = res["UTF-16 200자: 모든 문구가 200자 이하이고 빈 문구 · 아르카나 홍보 문구가 없다"]
 add("인사·출첵·계절·퀴즈(40통)·모든 날씨 코드×기온×도시×순번 문구(1,890통)가 전부 1~200자이고 아르카나 홍보 문구가 없다",
@@ -1128,6 +1353,8 @@ add("인사·출첵·계절·퀴즈(40통)·모든 날씨 코드×기온×도시
     and 0 < u.get("maxLen", 999) <= 200, u)
 add("UTF-16 기준으로 300칸짜리 이모지 문자열은 200칸으로 잘리고, 정확히 200칸은 그대로 두며 앞뒤 공백은 정리한다",
     u and u.get("clampedLen") == 200 and u.get("exactLen") == 200 and u.get("trailOk") == "조금만 기다려 주세요 :)", u)
+add("대기 중인 퀴즈가 없을 때 정답 공개 문구는 빈 문자열이다",
+    u and u.get("emptyAnswer") == "", u)
 
 nw = res["지금 한 번 보내기: 꺼져 있어도 한 번 보내고, 실행 중이면 다음 시각을 다시 잡는다"]
 add("꺼져 있어도 '지금 한 번 보내기'는 {kind:'custom', message} 로 체크된 다음 내용 한 통을 바로 보내고 자동 멘트는 켜지 않는다",
