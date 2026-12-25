@@ -1,0 +1,18 @@
+{
+  "name": "루나봇 · 아르카나 라이브 방송 매니저",
+  "short_name": "루나봇",
+  "description": "스푼 방송 매니저 루나봇 전용 리모컨 화면",
+  "lang": "ko",
+  "id": "/arcana-live/lunabot/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1024",
+  "theme_color": "#0f1024",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

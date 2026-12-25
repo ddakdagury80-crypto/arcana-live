@@ -22,3 +22,17 @@ open(p, 'w', encoding='utf-8').write('\n'.join(lines))
 open('build.txt', 'w', encoding='utf-8').write(token + '\n')
 print('build token ->', token)
 EOF
+# 루나봇 전용 페이지(lunabot/index.html)가 있으면 빌드 번호를 같이 맞춘다.
+if [ -f lunabot/index.html ]; then
+  python3 - "$TOKEN" <<'EOF2'
+import re, sys
+token = sys.argv[1]
+p = 'lunabot/index.html'
+lines = open(p, encoding='utf-8').read().split('\n')
+for i in range(min(15, len(lines))):
+    if 'arcana-build' in lines[i]:
+        lines[i] = re.sub(r'(name="arcana-build" content=")[^"]*(")', r'\g<1>' + token + r'\g<2>', lines[i], count=1)
+        open(p, 'w', encoding='utf-8').write('\n'.join(lines))
+        break
+EOF2
+fi

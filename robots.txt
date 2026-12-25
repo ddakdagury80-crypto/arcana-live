@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /arcana-live/promo/
 Disallow: /arcana-live/sql/
+Disallow: /arcana-live/lunabot/
 
 Sitemap: https://ddakdagury80-crypto.github.io/arcana-live/sitemap.xml

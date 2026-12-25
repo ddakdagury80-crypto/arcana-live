@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261226005627" />
+  <meta name="arcana-build" content="20261226054900" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2868,10 +2868,22 @@
       .luna-card-name { font-size: 10.5px; }
     }
 
+    /* 🎙️ 로비 ‘루나봇’ 바로가기로 열었을 때 패널을 잠깐 금빛 링으로 강조 */
+    @keyframes lunabotPanelFlash {
+      0% { box-shadow: 0 0 0 0 rgba(231, 199, 122, 0.95), 0 0 0 0 rgba(231, 199, 122, 0.45); }
+      30% { box-shadow: 0 0 0 3px rgba(231, 199, 122, 0.95), 0 0 26px 8px rgba(231, 199, 122, 0.55); }
+      100% { box-shadow: 0 0 0 0 rgba(231, 199, 122, 0), 0 0 0 0 rgba(231, 199, 122, 0); }
+    }
+    #lunaBotPanel.lunabot-focus-flash {
+      border-color: #e7c77a !important;
+      animation: lunabotPanelFlash 2.2s ease-out 1;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .luna-aurora-orb, .luna-stars, .luna-hero-avatar, .luna-pill--wait::before,
       #authScreen .auth-luna-badge--wait i { animation: none; }
       .luna-drawn-card { opacity: 1; transform: none; animation: none; }
+      #lunaBotPanel.lunabot-focus-flash { animation: none; box-shadow: 0 0 0 2px rgba(231, 199, 122, 0.9); }
     }
 
   </style>
@@ -3160,6 +3172,17 @@
       </div>
     </header>
 
+    <!-- 🎙️ 루나봇 바로가기: 로그인한 상담사·관리자에게만 보인다 (일반 내담자·비로그인에게는 숨김 — renderLunaBotPanel 이 토글) -->
+    <div id="lunaBotShortcutRow" class="hidden mb-3">
+      <button type="button" id="lunaBotShortcutBtn" onclick="app.openLunaBotPanel()" class="w-full opal-glass rounded-2xl px-4 py-3 flex items-center justify-between gap-2 text-left active:scale-[0.99] transition" aria-label="🎙️ 루나봇 바로가기 — 스푼 방송 매니저 열기">
+        <span class="min-w-0">
+          <span class="block text-sm font-bold text-[#2D2430] whitespace-nowrap">🎙️ 루나봇</span>
+          <span class="block text-[11px] font-semibold text-[#6B5E70] keep-all leading-snug">스푼 방송 매니저 · 한 번 눌러 바로 열기</span>
+        </span>
+        <span class="rose-gold-btn px-3 py-2 rounded-xl text-[11px] font-bold whitespace-nowrap shrink-0">바로 열기 →</span>
+      </button>
+    </div>
+
     <div id="dbStatusBar" class="hidden opal-glass rounded-2xl px-3.5 py-2 mb-4 flex items-center justify-between gap-2 text-[11px] text-[#2D2430]">
       <span id="dbStatusText" class="font-semibold truncate">공용 DB 상태 확인 중...</span>
       <button type="button" onclick="app.refreshRoomsFromCloud(true)" class="soft-pill-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#964F5B] shrink-0">
@@ -3295,6 +3318,7 @@
           <p id="lunaBotStatusText" class="text-[11px] font-semibold text-[#6B5E70] keep-all leading-snug mb-2">연동 상태를 확인하고 있어요…</p>
           <button type="button" id="lunaBotConnectBtn" onclick="app.startLunaBotConnect()" class="w-full rose-gold-btn py-2 rounded-xl text-xs font-bold">스푼으로 루나봇 연동하기</button>
           <p class="text-[10.5px] text-[#964F5B] mt-1.5 keep-all leading-snug">앱을 등록한 스푼 계정이 곧 봇 계정으로 채팅해요. 등록한 본인 방송에는 연동되지 않으며, 다른 DJ분이 동의해 주신 방송에서만 작동해요.</p>
+          <a id="lunaBotOpenPageLink" href="./lunabot/" target="_blank" rel="noopener" class="mt-2 w-full flex items-center justify-center gap-1.5 soft-pill-btn px-3 py-2 rounded-xl text-[11px] font-bold text-[#964F5B] whitespace-nowrap">📱 전용 화면으로 열기</a>
 
           <div id="lunaBotControls" class="hidden mt-3 space-y-3">
             <div class="flex items-center gap-1.5">
@@ -6699,6 +6723,7 @@
       _lunaBotStatusTask: null,
       _lunaBotPreviewMode: false,
       _lunaBotConnecting: false,
+      _lunaBotFlashTimer: null,
 
       save() {
         try {
@@ -10254,8 +10279,11 @@
       // 패널 보임/숨김 + 연동 상태(미연동 · 재연동 필요 · 연동됨)에 맞는 안내·버튼 표시.
       renderLunaBotPanel() {
         const panel = document.getElementById('lunaBotPanel');
-        if (!panel) return;
         const staff = this.lunaBotIsStaff();
+        // 로비 상단 ‘🎙️ 루나봇’ 바로가기 버튼도 같은 규칙(상담사·관리자만)으로 보임/숨김.
+        const shortcutRow = document.getElementById('lunaBotShortcutRow');
+        if (shortcutRow) shortcutRow.classList.toggle('hidden', !staff);
+        if (!panel) return;
         panel.classList.toggle('hidden', !staff);
         if (!staff) return;
 
@@ -10818,6 +10846,34 @@
           this.renderLunaBotPanel();
           if (this.lunaBotIsStaff() && !this.lunaBotIsDemo()) this.loadLunaBotStatus(true);
         }
+      },
+
+      // 로비 상단 ‘🎙️ 루나봇’ 바로가기: 상담사 설정을 열고 #lunaBotPanel까지 부드럽게 스크롤 +
+      // 잠깐 금빛 링으로 강조한다. (상담사·관리자만 · 내담자·비로그인은 거부)
+      openLunaBotPanel() {
+        if (!this.lunaBotIsStaff()) {
+          this.toast('루나봇은 상담사·관리자만 사용할 수 있어요.');
+          return { ok: false, reason: 'counselor_only' };
+        }
+        const body = document.getElementById('counselorSettingsBody');
+        if (body && body.classList.contains('hidden')) this.toggleCounselorSettings();
+        else {
+          this.applyCounselorSettings();
+          this.renderLunaBotPanel();
+          if (this.lunaBotIsStaff() && !this.lunaBotIsDemo()) this.loadLunaBotStatus(true);
+        }
+        const panel = document.getElementById('lunaBotPanel');
+        if (!panel) return { ok: true, scrolled: false };
+        if (typeof panel.scrollIntoView === 'function') {
+          try { panel.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) {}
+        }
+        panel.classList.remove('lunabot-focus-flash');
+        panel.classList.add('lunabot-focus-flash');
+        clearTimeout(this._lunaBotFlashTimer);
+        this._lunaBotFlashTimer = setTimeout(() => {
+          try { panel.classList.remove('lunabot-focus-flash'); } catch (err) {}
+        }, 2400);
+        return { ok: true, scrolled: true };
       },
 
       // 바깥 정산 배너에서 바로 정산 카드로 이동한다.
