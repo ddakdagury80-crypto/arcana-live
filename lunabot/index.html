@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261226072559" />
+  <meta name="arcana-build" content="20261226074925" />
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="description" content="아르카나 라이브 아르카나 봇 · 스푼 방송 매니저 전용 리모컨 화면" />
+  <meta name="description" content="아르카나 라이브 아르카나 봇 · 스푼 방송 매니저 리모컨 화면" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -217,9 +217,9 @@
     <!-- ② 미로그인 · 내담자 계정 안내 -->
     <section id="loginGuideView" class="card center-card hidden">
       <p class="big-emoji">🎙️</p>
-      <h1 class="guide-title">아르카나 라이브 정식 회원 전용 리모컨이에요</h1>
-      <p id="loginGuideText" class="muted keep-all">아르카나 라이브에 로그인한 회원이라면 누구나 무료로 쓸 수 있어요. 로그인한 뒤 다시 열어 주세요.</p>
-      <a id="goLoginBtn" href="../" class="btn btn-gold btn-block">← 아르카나 라이브로 로그인하기</a>
+      <h1 class="guide-title">아르카나 라이브 가입 후 바로 사용할 수 있어요</h1>
+      <p id="loginGuideText" class="muted keep-all">무료로 가입하고 로그인하면 인사 · 리액션 · 퀴즈 · 룰렛 · 추첨 · 타로 리액션까지 바로 쓸 수 있어요. 같은 기기에서 로그인하면 이 화면이 바로 리모컨으로 열려요.</p>
+      <a id="goLoginBtn" href="../" class="btn btn-gold btn-block">← 무료 가입 · 로그인하러 가기</a>
     </section>
 
     <!-- ③ 아르카나 봇 리모컨 (정식 회원: 내담자·상담사·관리자 · 실제 계정 세션) -->
@@ -834,7 +834,7 @@
         // 로그인 세션이 없거나 익명(자동) 세션이면 리모컨 화면을 열지 않는다.
         if (!authUser || authUser.is_anonymous === true) {
           this.role = '';
-          this.showGuide('아르카나 라이브에 로그인한 회원이라면 누구나 무료로 쓸 수 있어요. 로그인한 뒤 다시 열어 주세요. 같은 기기에서 로그인하면 이 화면이 바로 리모컨으로 바뀌어요.');
+          this.showGuide('무료로 가입하고 로그인하면 인사 · 리액션 · 퀴즈 · 룰렛 · 추첨 · 타로 리액션까지 바로 쓸 수 있어요. 같은 기기에서 로그인하면 이 화면이 바로 리모컨으로 열려요.');
           return { ok: false, reason: 'not_logged_in' };
         }
         let profile = null;
@@ -855,7 +855,7 @@
         this.userId = authUser.id || '';
         if (!profile || !this.isMember()) {
           this.role = '';
-          this.showGuide('아르카나 라이브에 정식 회원으로 로그인한 뒤 다시 열어 주세요. 로그인한 회원(내담자·상담사·관리자)이라면 누구나 무료로 쓸 수 있어요.');
+          this.showGuide('아르카나 라이브에 가입한 계정으로 다시 로그인해 주세요. 무료로 가입하고 로그인하면 인사 · 리액션 · 퀴즈 · 룰렛 · 추첨 · 타로 리액션까지 바로 쓸 수 있어요.');
           return { ok: false, reason: 'member_only' };
         }
         this.showView('bot');

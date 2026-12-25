@@ -10,7 +10,7 @@
 #   · 아르카나 봇 패널 안에 '📱 전용 화면으로 열기' 링크(./lunabot/)가 있는지
 #   · 로비 제목 줄(#roomListHeader)은 손대지 않았는지(바로가기가 제목 줄 밖에 있는지)
 #   · lunabot/index.html: PWA(manifest·아이콘·sw) / 미노출(robots·noindex) /
-#     미로그인·익명·프로필 없음 → '← 아르카나 라이브로 로그인하기'(../) 안내 /
+#     미로그인·익명·프로필 없음 → '← 무료 가입 · 로그인하러 가기'(../) 안내 /
 #     정식 회원(내담자·상담사·관리자) → 바로 리모컨(상태 배지·연동·미리보기·기본 매니저 6종·직접 멘트 200자·
 #     타로 리액션 3단계(1장·3장·켈틱 크로스 10장)·타로 전용 접힘 섹션·방별 말투 저장)
 #   · 타로 리액션 300회 반복: 중복 없음 · 200자 이하 · 아르카나 홍보 문구 없음
@@ -290,9 +290,11 @@ globalThis.__res = {
   hasNoindex: /<meta name="robots" content="noindex, nofollow"/.test(h),
   titleLunaBot: /<title>[^<]*아르카나 봇/.test(h),
   backLinkTop: h.indexOf('id="backToArcanaLink" href="../"') !== -1 && h.indexOf('← 아르카나 라이브') !== -1 && h.indexOf('id="backToArcanaLink"') < h.indexOf('id="loadingView"'),
-  goLoginBtn: /id="goLoginBtn" href="\.\.\/"/.test(h) && h.indexOf('← 아르카나 라이브로 로그인하기') !== -1,
-  guideTitleMember: h.indexOf('아르카나 라이브 정식 회원 전용 리모컨이에요') !== -1,
-  freeForMembers: h.indexOf('로그인한 회원이라면 누구나 무료로 쓸 수 있어요') !== -1,
+  goLoginBtn: /id="goLoginBtn" href="\.\.\/"/.test(h) && h.indexOf('← 무료 가입 · 로그인하러 가기') !== -1,
+  guideTitleMember: h.indexOf('아르카나 라이브 가입 후 바로 사용할 수 있어요') !== -1,
+  freeForMembers: h.indexOf('무료로 가입하고 로그인하면 인사 · 리액션 · 퀴즈 · 룰렛 · 추첨 · 타로 리액션까지 바로 쓸 수 있어요') !== -1,
+  guideNoJeonyong: (function () { var s = h.indexOf('<section id="loginGuideView"'); var e = h.indexOf('</section>', s); return s >= 0 && e > s && h.slice(s, e).indexOf('전용') === -1; })(),
+  metaDescNoJeonyong: /<meta name="description" content="[^"]*리모컨 화면"/.test(h) && /<meta name="description" content="[^"]*전용[^"]*"/.test(h) === false,
   noStaffOnlyGuide: h.indexOf('상담사·관리자 전용') === -1 && h.indexOf('상담사·관리자 계정으로 로그인') === -1 && h.indexOf('상담사·관리자가 아니에요') === -1,
   guideStepLogin: h.indexOf('아르카나 라이브에 로그인 → ‘스푼으로 아르카나 봇 연동하기’') !== -1,
   hasViews: ['loadingView', 'loginGuideView', 'botView'].every(function (id) { return h.indexOf('id="' + id + '"') !== -1; }),
@@ -322,7 +324,7 @@ globalThis.__res = {
 };
 """,
     # ── 로그인·역할 처리 ──────────────────────────────────────────────
-    "권한: 미로그인·익명 세션은 로그인 안내와 '← 아르카나 라이브로 로그인하기'(../)를 보여 준다": r"""
+    "권한: 미로그인·익명 세션은 로그인 안내와 '← 무료 가입 · 로그인하러 가기'(../)를 보여 준다": r"""
 reset();
 globalThis.__done = false;
 (async function () {
@@ -835,10 +837,10 @@ def add(name, ok, detail=None):
 a = res["정적: lunabot 전용 페이지에 필요한 요소·문구·API 가 모두 있다"]
 add("lunabot/index.html: manifest·theme-color·apple-touch-icon·noindex·제목(아르카나 봇) 메타가 있다",
     a and a["hasManifest"] and a["hasThemeColor"] and a["hasAppleIcon"] and a["hasNoindex"] and a["titleLunaBot"], a)
-add("상단에 '← 아르카나 라이브' 돌아가기 링크(../)가 있고, 미로그인 안내 버튼 '← 아르카나 라이브로 로그인하기'(../)도 있다",
+add("상단에 '← 아르카나 라이브' 돌아가기 링크(../)가 있고, 미로그인 안내 버튼 '← 무료 가입 · 로그인하러 가기'(../)도 있다",
     a and a["backLinkTop"] and a["goLoginBtn"], a)
-add("안내 화면은 '아르카나 라이브 정식 회원 전용 리모컨이에요'와 '로그인한 회원이라면 누구나 무료로 쓸 수 있어요'를 쓰고 '상담사·관리자 전용' 문구는 없으며, 연동 안내도 '아르카나 라이브에 로그인'으로 바뀌었다",
-    a and a["guideTitleMember"] and a["freeForMembers"] and a["noStaffOnlyGuide"] and a["guideStepLogin"], a)
+add("안내 화면은 '아르카나 라이브 가입 후 바로 사용할 수 있어요'와 '무료로 가입하고 로그인하면 … 바로 쓸 수 있어요'를 쓰고, 안내 섹션·메타 설명에는 '전용' 표현이 없으며 '상담사·관리자 전용' 문구도 없고, 연동 안내도 '아르카나 라이브에 로그인'으로 바뀌었다",
+    a and a["guideTitleMember"] and a["freeForMembers"] and a["guideNoJeonyong"] and a["metaDescNoJeonyong"] and a["noStaffOnlyGuide"] and a["guideStepLogin"], a)
 add("확인 중·로그인 안내·리모컨 3개 화면(#loadingView · #loginGuideView · #botView)이 있다",
     a and a["hasViews"], a)
 add("스푼 주의 문구가 공식 문장 그대로 있고 '스푼 공식/제휴' 표현·안내 문구 누락이 없다",
@@ -862,11 +864,12 @@ add("Supabase JS CDN만 쓰고 Tailwind CDN 없이 경량(150KB 미만)이며, �
 add("페이지 안에 78장 덱(FULL_78_DECK)이 들어 있다", a and a["deck78"], a)
 
 # ── 권한 ────────────────────────────────────────────────────────────────
-p1 = res["권한: 미로그인·익명 세션은 로그인 안내와 '← 아르카나 라이브로 로그인하기'(../)를 보여 준다"]
+p1 = res["권한: 미로그인·익명 세션은 로그인 안내와 '← 무료 가입 · 로그인하러 가기'(../)를 보여 준다"]
 ns, an = (p1 or {}).get("noSession") or {}, (p1 or {}).get("anon") or {}
 add("세션이 없으면 로그인 안내 화면만 보이고(리모컨 숨김) 스푼 상태는 조회하지 않는다",
     p1 and ns.get("ok") is False and ns.get("reason") == "not_logged_in" and ns.get("guideShown") and ns.get("botHidden") and ns.get("loadingHidden")
-    and len(ns.get("guideText", "")) > 5 and ns.get("badge") == "로그인 필요" and ns.get("spoonQueries") == 0, p1)
+    and ns.get("guideText") == "무료로 가입하고 로그인하면 인사 · 리액션 · 퀴즈 · 룰렛 · 추첨 · 타로 리액션까지 바로 쓸 수 있어요. 같은 기기에서 로그인하면 이 화면이 바로 리모컨으로 열려요."
+    and ns.get("badge") == "로그인 필요" and ns.get("spoonQueries") == 0, p1)
 add("익명(자동) 세션도 로그인 안내만 보여 주고 리모컨을 열지 않는다",
     p1 and an.get("ok") is False and an.get("guideShown") and an.get("botHidden") and an.get("spoonQueries") == 0, p1)
 
@@ -885,7 +888,7 @@ p2b = res["권한: profiles 행이 없는 로그인(익명 세션 등)은 정식
 ms, fl = (p2b or {}).get("missing") or {}, (p2b or {}).get("failed") or {}
 add("profiles 행이 없으면(익명 세션·가입 안 된 계정) member_only 로 막고 role 을 비우며 리모컨·스푸 상태 조회를 열지 않는다",
     p2b and ms.get("ok") is False and ms.get("reason") == "member_only" and ms.get("role") == "" and ms.get("guideShown") and ms.get("botHidden")
-    and len(ms.get("guideText", "")) > 5 and ms.get("spoonQueries") == 0, p2b)
+    and "가입한 계정으로 다시 로그인" in ms.get("guideText", "") and "전용" not in ms.get("guideText", "") and ms.get("spoonQueries") == 0, p2b)
 add("프로필 조회가 실패하면 profile_error 로 막고 리모컨을 열지 않는다",
     p2b and fl.get("ok") is False and fl.get("reason") == "profile_error" and fl.get("role") == "" and fl.get("guideShown") and fl.get("botHidden")
     and "불러오지 못했" in fl.get("guideText", ""), p2b)
