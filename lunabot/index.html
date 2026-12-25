@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261226062058" />
+  <meta name="arcana-build" content="20261226063909" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="description" content="아르카나 라이브 아르카나 봇 · 스푼 방송 매니저 전용 리모컨 화면" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -251,6 +251,9 @@
             <div>
               <label class="label" for="lunaBotAutoInterval">보내는 간격</label>
               <select id="lunaBotAutoInterval" onchange="app.onLunaBotAutoSettingChange()">
+                <option value="10">10초</option>
+                <option value="15">15초</option>
+                <option value="20">20초</option>
                 <option value="30">30초</option>
                 <option value="45">45초</option>
                 <option value="60" selected>60초</option>
@@ -273,7 +276,7 @@
               </select>
             </div>
           </div>
-          <p class="hint keep-all">너무 짧은 간격은 스푼 제한에 걸릴 수 있어 최소 30초로 막아 뒀어요. 제한이 걸리면 자동으로 멈춰요.</p>
+          <p class="hint keep-all">너무 짧은 간격(10~20초)은 스푼 제한에 걸릴 수 있어요. 제한이 걸리면 자동으로 멈추니, 실전은 30~60초를 추천해요.</p>
           <label class="check-row">
             <input id="lunaBotAutoWeatherToggle" type="checkbox" checked onchange="app.onLunaBotAutoSettingChange()" />
             <span class="keep-all">☀️ 오늘 날씨 <span style="color:var(--sub);font-weight:600">· 실제 오늘 기온·날씨 (조회 실패 시 계절 인사로 대체)</span></span>
@@ -442,9 +445,9 @@
     // 항상 꺼짐에서 시작하고, 화면을 켜 둔 동안(setInterval)에만 돈다.
     // 마지막 설정(간격 · 도시 · 체크 상태)만 localStorage 에 저장하고 실행 여부는 절대 저장하지 않는다.
     const LUNA_BOT_AUTO_SETTINGS_KEY = 'arcana.lunabot.auto.settings.v1';
-    const LUNA_BOT_AUTO_MIN_SEC = 30;
-    const LUNA_BOT_AUTO_INTERVALS = [30, 45, 60, 90, 180, 300, 600];
-    const LUNA_BOT_AUTO_INTERVAL_LABELS = { 30: '30초', 45: '45초', 60: '60초', 90: '90초', 180: '3분', 300: '5분', 600: '10분' };
+    const LUNA_BOT_AUTO_MIN_SEC = 10;
+    const LUNA_BOT_AUTO_INTERVALS = [10, 15, 20, 30, 45, 60, 90, 180, 300, 600];
+    const LUNA_BOT_AUTO_INTERVAL_LABELS = { 10: '10초', 15: '15초', 20: '20초', 30: '30초', 45: '45초', 60: '60초', 90: '90초', 180: '3분', 300: '5분', 600: '10분' };
     const LUNA_BOT_AUTO_DEFAULT_SEC = 60;
     const LUNA_BOT_AUTO_MAX_LEN = 200;
     const LUNA_BOT_AUTO_OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';

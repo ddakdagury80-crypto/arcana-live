@@ -3,7 +3,7 @@
 #
 # 확인하는 것
 #   · lunabot/index.html: '⏱️ 자동 멘트' 카드가 기본 매니저 버튼 아래에 있고,
-#     기본 꺼짐 배지 · 안내 한 줄(화면을 켜 둔 동안에만) · 간격 선택(30·45·60·90·180·300·600초, 기본 60초, 최소 30초 안내) ·
+#     기본 꺼짐 배지 · 안내 한 줄(화면을 켜 둔 동안에만) · 간격 선택(10·15·20·30·45·60·90·180·300·600초, 기본 60초, 최소 10초·10~20초 주의 안내) ·
 #     도시 7곳 · 체크박스 4종(날씨·인사·퀴즈·출첵, 모두 기본 체크) · 시작/멈춤/지금 한 번 보내기 ·
 #     카운트다운 · 마지막 전송 시간 · 출첵 자동 집계는 2단계 듣기 필요 안내
 #   · 기본은 항상 꺼짐(자동 시작 없음) · localStorage 에는 설정만 저장하고 실행 여부는 저장하지 않음
@@ -323,7 +323,7 @@ globalThis.__res = {
   title: auto.indexOf('⏱️ 자동 멘트 (오늘 날씨 · 인사 · 퀴즈 · 출첵)') !== -1,
   badgeOffDefault: auto.indexOf('id="lunaBotAutoBadge"') !== -1 && auto.indexOf('>꺼짐</span>') !== -1,
   screenNotice: auto.indexOf('이 화면을 켜 두신 동안에만 자동 전송돼요. 멈춤을 누르거나 창을 닫으면 바로 꺼집니다.') !== -1,
-  minNotice: auto.indexOf('너무 짧은 간격은 스푼 제한에 걸릴 수 있어 최소 30초로 막아 뒀어요. 제한이 걸리면 자동으로 멈춰요.') !== -1,
+  minNotice: auto.indexOf('너무 짧은 간격(10~20초)은 스푼 제한에 걸릴 수 있어요. 제한이 걸리면 자동으로 멈추니, 실전은 30~60초를 추천해요.') !== -1,
   intervals: optVals(auto, 'lunaBotAutoInterval'),
   cities: optVals(auto, 'lunaBotAutoCity'),
   toggles: ['lunaBotAutoWeatherToggle', 'lunaBotAutoGreetingToggle', 'lunaBotAutoQuizToggle', 'lunaBotAutoCheckinToggle'].map(function (id) {
@@ -441,9 +441,9 @@ globalThis.__done = false;
     var invokesAtDue = invokes().length;
     app.stopLunaBotAuto('user');
 
-    // 간격별 카운트다운 (30초 · 90초 · 180초 · 300초 · 600초)
+    // 간격별 카운트다운 (10초 · 15초 · 20초 · 30초 · 45초 · 90초 · 180초 · 300초 · 600초)
     var cds = {};
-    var secs = [30, 45, 90, 180, 300, 600];
+    var secs = [10, 15, 20, 30, 45, 90, 180, 300, 600];
     for (var i = 0; i < secs.length; i++) {
       reset();
       await staffReady('counselor');
@@ -909,13 +909,13 @@ add("카드 제목은 '⏱️ 자동 멘트 (오늘 날씨 · 인사 · 퀴즈 �
     a and a["title"] and a["badgeOffDefault"], a)
 add("'이 화면을 켜 두신 동안에만 자동 전송돼요. 멈춤을 누르거나 창을 닫으면 바로 꺼집니다.' 안내가 그대로 있다",
     a and a["screenNotice"], a)
-add("간격 선택지가 30초·45초·60초·90초·3분(180초)·5분(300초)·10분(600초) 7개이고 기본은 60초, 30초 미만 선택지는 없다",
-    a and [o["value"] for o in a["intervals"]] == ["30", "45", "60", "90", "180", "300", "600"]
-    and "60초" in [o["text"] for o in a["intervals"]] and [o["text"] for o in a["intervals"]][2] == "60초"
-    and all(o["text"].startswith(("30초", "45초", "60초", "90초", "3분", "5분", "10분")) for o in a["intervals"])
-    and sum(1 for o in a["intervals"] if o["selected"]) == 1 and a["intervals"][2]["selected"]
-    and not any(o["value"].isdigit() and int(o["value"]) < 30 for o in a["intervals"]), a)
-add("최소 30초 안내 한 줄('너무 짧은 간격은 스푼 제한에 걸릴 수 있어 최소 30초로 막아 뒀어요. 제한이 걸리면 자동으로 멈춰요.')이 있다",
+add("간격 선택지가 10초·15초·20초·30초·45초·60초·90초·3분(180초)·5분(300초)·10분(600초) 10개이고 기본은 60초, 10초 미만 선택지는 없다",
+    a and [o["value"] for o in a["intervals"]] == ["10", "15", "20", "30", "45", "60", "90", "180", "300", "600"]
+    and "60초" in [o["text"] for o in a["intervals"]] and [o["text"] for o in a["intervals"]][5] == "60초"
+    and all(o["text"].startswith(("10초", "15초", "20초", "30초", "45초", "60초", "90초", "3분", "5분", "10분")) for o in a["intervals"])
+    and sum(1 for o in a["intervals"] if o["selected"]) == 1 and a["intervals"][5]["selected"]
+    and not any(o["value"].isdigit() and int(o["value"]) < 10 for o in a["intervals"]), a)
+add("짧은 간격 주의 안내 한 줄('너무 짧은 간격(10~20초)은 스푼 제한에 걸릴 수 있어요. 제한이 걸리면 자동으로 멈추니, 실전은 30~60초를 추천해요.')이 있다",
     a and a["minNotice"], a)
 add("날씨 도시 선택지가 서울·부산·대구·대전·광주·인천·제주 7곳이고 기본은 서울이다",
     a and [o["text"] for o in a["cities"]] == ["서울", "부산", "대구", "대전", "광주", "인천", "제주"]
@@ -967,8 +967,13 @@ add("이미 실행 중이면 다시 시작하지 않고(already_running), 다음
     and (s1.get("waiting") or {}).get("reason") == "waiting" and (s1.get("waiting") or {}).get("remainingMs") == 1
     and s1.get("cdBefore") == "다음 자동 멘트까지 00:01" and s1.get("invokesAtDue") == 1, s1)
 cds = (s1 or {}).get("cds") or {}
-add("간격별 카운트다운이 00:30 · 00:45 · 01:30 · 03:00 · 05:00 · 10:00 로 맞고 nextAt 이 간격만큼이다",
-    cds.get("30", {}).get("cd") == "다음 자동 멘트까지 00:30" and cds.get("30", {}).get("nextAt") == 30000 and cds.get("30", {}).get("ms") == 30000
+add("간격별 카운트다운이 00:10 · 00:15 · 00:20 · 00:30 · 00:45 · 01:30 · 03:00 · 05:00 · 10:00 로 맞고 nextAt 이 간격만큼이다",
+    cds.get("10", {}).get("cd") == "다음 자동 멘트까지 00:10" and cds.get("10", {}).get("nextAt") == 10000 and cds.get("10", {}).get("ms") == 10000
+    and cds.get("10", {}).get("toast", "").find("10초마다") != -1
+    and cds.get("15", {}).get("cd") == "다음 자동 멘트까지 00:15" and cds.get("15", {}).get("nextAt") == 15000
+    and cds.get("20", {}).get("cd") == "다음 자동 멘트까지 00:20" and cds.get("20", {}).get("nextAt") == 20000
+    and cds.get("20", {}).get("toast", "").find("20초마다") != -1
+    and cds.get("30", {}).get("cd") == "다음 자동 멘트까지 00:30" and cds.get("30", {}).get("nextAt") == 30000 and cds.get("30", {}).get("ms") == 30000
     and cds.get("45", {}).get("cd") == "다음 자동 멘트까지 00:45" and cds.get("90", {}).get("cd") == "다음 자동 멘트까지 01:30"
     and cds.get("180", {}).get("cd") == "다음 자동 멘트까지 03:00" and cds.get("180", {}).get("toast", "").find("3분마다") != -1
     and cds.get("300", {}).get("cd") == "다음 자동 멘트까지 05:00" and cds.get("600", {}).get("cd") == "다음 자동 멘트까지 10:00"
