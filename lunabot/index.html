@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261226054900" />
+  <meta name="arcana-build" content="20261226062058" />
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="description" content="아르카나 라이브 루나봇 · 스푼 방송 매니저 전용 리모컨 화면" />
+  <meta name="description" content="아르카나 라이브 아르카나 봇 · 스푼 방송 매니저 전용 리모컨 화면" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="루나봇" />
-  <title>🎙️ 루나봇 — 아르카나 라이브 방송 매니저</title>
+  <meta name="apple-mobile-web-app-title" content="아르카나 봇" />
+  <title>🎙️ 아르카나 봇 — 아르카나 라이브 방송 매니저</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -129,6 +129,15 @@
       font-size: 12px; line-height: 1.55; color: #f0c9cf;
     }
 
+    /* ── ⏱️ 자동 멘트 ─────────────────────────────────────────── */
+    .auto-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+    .auto-head .card-title { margin: 0; flex: 1 1 auto; min-width: 0; }
+    .auto-head .badge { flex: 0 0 auto; margin-top: 1px; }
+    .auto-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
+    .auto-pair .label { margin-top: 0; }
+    .auto-countdown { margin: 10px 0 0; text-align: center; font-size: 20px; font-weight: 800; letter-spacing: 0.02em; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+
     /* ── 모드 전환 ───────────────────────────────────────────── */
     .seg { display: flex; gap: 8px; }
     .seg-btn {
@@ -172,7 +181,7 @@
   <div class="wrap">
     <header class="topbar">
       <a id="backToArcanaLink" href="../" class="back-link">← 아르카나 라이브</a>
-      <span class="top-title">🎙️ 루나봇</span>
+      <span class="top-title">🎙️ 아르카나 봇</span>
       <span id="lunaBotStatusBadge" class="badge">확인 중</span>
     </header>
 
@@ -190,12 +199,12 @@
       <a id="goLoginBtn" href="../" class="btn btn-gold btn-block">← 아르카나 라이브로 로그인하기</a>
     </section>
 
-    <!-- ③ 루나봇 리모컨 (상담사·관리자 · 실제 계정 세션) -->
+    <!-- ③ 아르카나 봇 리모컨 (상담사·관리자 · 실제 계정 세션) -->
     <main id="botView" class="hidden">
       <section class="card">
-        <p class="card-title">🎙️ 루나봇 · 스푼 방송 매니저</p>
+        <p class="card-title">🎙️ 아르카나 봇 · 스푼 방송 매니저</p>
         <p id="lunaBotStatusText" class="status-text">연동 상태를 확인하고 있어요…</p>
-        <button type="button" id="lunaBotConnectBtn" onclick="app.startLunaBotConnect()" class="btn btn-gold btn-block">스푼으로 루나봇 연동하기</button>
+        <button type="button" id="lunaBotConnectBtn" onclick="app.startLunaBotConnect()" class="btn btn-gold btn-block">스푼으로 아르카나 봇 연동하기</button>
         <p class="notice keep-all">앱을 등록한 스푼 계정이 곧 봇 계정으로 채팅해요. 등록한 본인 방송에는 연동되지 않으며, 다른 DJ분이 동의해 주신 방송에서만 작동해요.</p>
       </section>
 
@@ -230,6 +239,66 @@
             <button type="button" id="lunaBotCelticBtn" onclick="app.sendLunaBotCelticCross()" class="btn btn-soft btn-tarot">👑 큰 스푼 켈틱 크로스 요약</button>
           </div>
           <p class="hint keep-all">🥄 스푼·선물 감사 영역: 순수 감사 멘트, 1장 미니, 3장 흐름, 큰 스푼 켈틱 크로스(10장) 중 골라 보내요. 채팅은 200자 이하 요약이고 아르카나 홍보 문구는 넣지 않아요.</p>
+        </section>
+
+        <section class="card" id="lunaBotAutoBlock">
+          <div class="auto-head">
+            <p class="card-title">⏱️ 자동 멘트 (오늘 날씨 · 인사 · 퀴즈 · 출첵)</p>
+            <span id="lunaBotAutoBadge" class="badge">꺼짐</span>
+          </div>
+          <p class="hint keep-all" style="margin-top:0">이 화면을 켜 두신 동안에만 자동 전송돼요. 멈춤을 누르거나 창을 닫으면 바로 꺼집니다.</p>
+          <div class="auto-pair">
+            <div>
+              <label class="label" for="lunaBotAutoInterval">보내는 간격</label>
+              <select id="lunaBotAutoInterval" onchange="app.onLunaBotAutoSettingChange()">
+                <option value="30">30초</option>
+                <option value="45">45초</option>
+                <option value="60" selected>60초</option>
+                <option value="90">90초</option>
+                <option value="180">3분 (180초)</option>
+                <option value="300">5분 (300초)</option>
+                <option value="600">10분 (600초)</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="lunaBotAutoCity">날씨 도시</label>
+              <select id="lunaBotAutoCity" onchange="app.onLunaBotAutoSettingChange()">
+                <option value="seoul" selected>서울</option>
+                <option value="busan">부산</option>
+                <option value="daegu">대구</option>
+                <option value="daejeon">대전</option>
+                <option value="gwangju">광주</option>
+                <option value="incheon">인천</option>
+                <option value="jeju">제주</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint keep-all">너무 짧은 간격은 스푼 제한에 걸릴 수 있어 최소 30초로 막아 뒀어요. 제한이 걸리면 자동으로 멈춰요.</p>
+          <label class="check-row">
+            <input id="lunaBotAutoWeatherToggle" type="checkbox" checked onchange="app.onLunaBotAutoSettingChange()" />
+            <span class="keep-all">☀️ 오늘 날씨 <span style="color:var(--sub);font-weight:600">· 실제 오늘 기온·날씨 (조회 실패 시 계절 인사로 대체)</span></span>
+          </label>
+          <label class="check-row">
+            <input id="lunaBotAutoGreetingToggle" type="checkbox" checked onchange="app.onLunaBotAutoSettingChange()" />
+            <span class="keep-all">💌 따뜻한 인사말 <span style="color:var(--sub);font-weight:600">· 응원·물 마시기·스트레칭 멘트 순환</span></span>
+          </label>
+          <label class="check-row">
+            <input id="lunaBotAutoQuizToggle" type="checkbox" checked onchange="app.onLunaBotAutoSettingChange()" />
+            <span class="keep-all">🎲 소소한 퀴즈 <span style="color:var(--sub);font-weight:600">· 문제 → 다음 퀴즈 차례에 정답 공개 → 새 문제</span></span>
+          </label>
+          <label class="check-row">
+            <input id="lunaBotAutoCheckinToggle" type="checkbox" checked onchange="app.onLunaBotAutoSettingChange()" />
+            <span class="keep-all">✅ 출석 체크(출첵) 안내 <span style="color:var(--sub);font-weight:600">· 채팅에 '출석!' 남겨 달라는 안내 순환</span></span>
+          </label>
+          <p class="hint keep-all">채팅 '출석!' 자동 집계는 스푼 채팅 듣기(2단계)가 필요해서 아직 안 돼요. 지금은 출첵 안내 멘트만 보내요.</p>
+          <div class="grid2 mt-10">
+            <button type="button" id="lunaBotAutoStartBtn" onclick="app.startLunaBotAuto()" class="btn btn-gold">▶ 자동 멘트 시작</button>
+            <button type="button" id="lunaBotAutoStopBtn" onclick="app.stopLunaBotAuto('user')" class="btn btn-soft" disabled>■ 멈춤</button>
+          </div>
+          <p id="lunaBotAutoCountdown" class="auto-countdown hidden">다음 자동 멘트까지 01:00</p>
+          <button type="button" id="lunaBotAutoNowBtn" onclick="app.sendLunaBotAutoNow()" class="btn btn-soft btn-block mt-8">지금 한 번 보내기</button>
+          <p id="lunaBotAutoLast" class="hint">마지막 전송 시간: 아직 없음</p>
+          <p id="lunaBotAutoNotice" class="notice keep-all hidden"></p>
         </section>
 
         <section class="card">
@@ -288,7 +357,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    // ── 🎙️ 루나봇 전용 리모컨 페이지 (아르카나 라이브와 같은 오리진 → Supabase 로그인 세션 공유) ──
+    // ── 🎙️ 아르카나 봇 전용 리모컨 페이지 (아르카나 라이브와 같은 오리진 → Supabase 로그인 세션 공유) ──
     // 프런트는 README_스푼_봇_연동.md 규격의 상태 보기(spoon_connection_status) · 연동 시작(arcana_spoon_oauth_start) ·
     // 방별 말투 저장(arcana_spoon_set_bot_style) · 멘트 전송(spoon-bot-send)만 호출한다. 토큰 표는 읽지 않는다.
     const SUPABASE_URL = 'https://bjtbsvzwlaycudlhtmmx.supabase.co';
@@ -310,12 +379,16 @@
       open: '🔮 타로 접수 시작',
       mini_tarot: '🔮 스푼 1장 미니',
       flow3: '🌙 스푼 3장 흐름',
-      celtic: '👑 큰 스푼 켈틱 크로스 요약'
+      celtic: '👑 큰 스푼 켈틱 크로스 요약',
+      auto_weather: '☀️ 오늘 날씨 (자동)',
+      auto_greeting: '💌 인사말 (자동)',
+      auto_quiz: '🎲 소소한 퀴즈 (자동)',
+      auto_checkin: '✅ 출첵 안내 (자동)'
     };
     const LUNA_BOT_ALLOWED_KINDS = ['intro', 'welcome', 'like_react', 'thanks_gift', 'break', 'closing', 'custom', 'call_next', 'queue_status', 'open'];
     // 👋 첫 자기소개 – 방장이 체크(기본)한 경우에만 '아르카나 라이브' 이름이 들어간다.
-    const LUNA_BOT_INTRO_ARCANA = '안녕하세요! 아르카나 라이브 AI타로봇 루나예요. 방장님 방송 진행과 타로 리액션을 도와드릴게요 :)';
-    const LUNA_BOT_INTRO_PLAIN = '안녕하세요! 방장님 방송 진행을 도와드리는 AI타로봇 루나예요. 편하게 즐겨 주세요 :)';
+    const LUNA_BOT_INTRO_ARCANA = '안녕하세요! 아르카나 라이브 AI타로봇 아르카나 봇이에요. 방장님 방송 진행과 타로 리액션을 도와드릴게요 :)';
+    const LUNA_BOT_INTRO_PLAIN = '안녕하세요! 방장님 방송 진행을 도와드리는 AI타로봇 아르카나 봇이에요. 편하게 즐겨 주세요 :)';
     // 🌙 스푼 3장 흐름 – 위치 3곳
     const LUNA_BOT_FLOW_POSITIONS = ['과거', '현재', '흐름'];
     // 👑 큰 스푼 켈틱 크로스 – 위치 10곳 (요약은 현재 · 걸림돌 · 최종 결과 3곳만)
@@ -348,7 +421,7 @@
     ];
     // spoon-bot-send 실패 코드별 한국어 안내 (서버 message 가 없을 때만 씀)
     const LUNA_BOT_ERROR_TEXT = {
-      forbidden_role: '상담사·관리자만 루나봇을 쓸 수 있어요.',
+      forbidden_role: '상담사·관리자만 아르카나 봇을 쓸 수 있어요.',
       not_connected: '스푼 연동을 먼저 해 주세요.',
       reauth_required: '스푼 연동이 만료됐어요. 다시 연동해 주세요.',
       not_live: '지금 스푼 방송 중이 아니에요. 방송을 켠 뒤 다시 시도해 주세요.',
@@ -364,6 +437,161 @@
       invalid_count: '대기 인원 값이 올바르지 않아요.',
       bad_request: '요청 값을 확인해 주세요.'
     };
+
+    // ── ⏱️ 자동 멘트 (오늘 날씨 · 인사 · 퀴즈 · 출첵) ──────────────────────────
+    // 항상 꺼짐에서 시작하고, 화면을 켜 둔 동안(setInterval)에만 돈다.
+    // 마지막 설정(간격 · 도시 · 체크 상태)만 localStorage 에 저장하고 실행 여부는 절대 저장하지 않는다.
+    const LUNA_BOT_AUTO_SETTINGS_KEY = 'arcana.lunabot.auto.settings.v1';
+    const LUNA_BOT_AUTO_MIN_SEC = 30;
+    const LUNA_BOT_AUTO_INTERVALS = [30, 45, 60, 90, 180, 300, 600];
+    const LUNA_BOT_AUTO_INTERVAL_LABELS = { 30: '30초', 45: '45초', 60: '60초', 90: '90초', 180: '3분', 300: '5분', 600: '10분' };
+    const LUNA_BOT_AUTO_DEFAULT_SEC = 60;
+    const LUNA_BOT_AUTO_MAX_LEN = 200;
+    const LUNA_BOT_AUTO_OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';
+    const LUNA_BOT_AUTO_CITIES = {
+      seoul: { name: '서울', lat: 37.5665, lon: 126.978 },
+      busan: { name: '부산', lat: 35.1796, lon: 129.0756 },
+      daegu: { name: '대구', lat: 35.8714, lon: 128.6014 },
+      daejeon: { name: '대전', lat: 36.3504, lon: 127.3845 },
+      gwangju: { name: '광주', lat: 35.1595, lon: 126.8526 },
+      incheon: { name: '인천', lat: 37.4563, lon: 126.7052 },
+      jeju: { name: '제주', lat: 33.4996, lon: 126.5312 }
+    };
+    // WMO 날씨 코드 → 형용사 · 종류 (Open-Meteo weather_code)
+    const LUNA_BOT_WEATHER_CODES = {
+      0: { adj: '맑은', kind: 'clear' },
+      1: { adj: '대체로 맑은', kind: 'clear' },
+      2: { adj: '구름이 조금 낀', kind: 'cloud' },
+      3: { adj: '흐린', kind: 'cloud' },
+      45: { adj: '안개 낀', kind: 'fog' },
+      48: { adj: '서리 안개 낀', kind: 'fog' },
+      51: { adj: '이슬비 내리는', kind: 'rain' },
+      53: { adj: '이슬비 내리는', kind: 'rain' },
+      55: { adj: '굵은 이슬비 내리는', kind: 'rain' },
+      56: { adj: '얼음 이슬비 내리는', kind: 'rain' },
+      57: { adj: '얼음 이슬비 내리는', kind: 'rain' },
+      61: { adj: '약한 비 내리는', kind: 'rain' },
+      63: { adj: '비 내리는', kind: 'rain' },
+      65: { adj: '강한 비 내리는', kind: 'rain' },
+      66: { adj: '어는 비 내리는', kind: 'rain' },
+      67: { adj: '어는 비 내리는', kind: 'rain' },
+      71: { adj: '약한 눈 내리는', kind: 'snow' },
+      73: { adj: '눈 내리는', kind: 'snow' },
+      75: { adj: '강한 눈 내리는', kind: 'snow' },
+      77: { adj: '눈 알갱이 날리는', kind: 'snow' },
+      80: { adj: '약한 소나기 오는', kind: 'rain' },
+      81: { adj: '소나기 오는', kind: 'rain' },
+      82: { adj: '강한 소나기 오는', kind: 'rain' },
+      85: { adj: '눈 소나기 오는', kind: 'snow' },
+      86: { adj: '강한 눈 소나기 오는', kind: 'snow' },
+      95: { adj: '천둥번개 치는', kind: 'storm' },
+      96: { adj: '우박 섞인 천둥번개 치는', kind: 'storm' },
+      99: { adj: '강한 우박 섞인 천둥번개 치는', kind: 'storm' }
+    };
+    const LUNA_BOT_WEATHER_TAILS = {
+      clear: ['감기 조심하시고 따뜻한 시간 보내세요 :)', '햇살 좋은 하루 되세요 :)', '기분 좋은 하루 보내세요 :)'],
+      cloud: ['감기 조심하시고 따뜻한 시간 보내세요 :)', '포근하게 입고 좋은 시간 보내세요 :)', '기분 좋은 하루 보내세요 :)'],
+      rain: ['우산 챙기시고 길 미끄럼 조심하세요 :)', '빗길 조심해서 다녀오세요 :)', '따뜻한 차 한 잔 하시고 여유 보내세요 :)'],
+      snow: ['길 미끄러우니 천천히 다녀오세요 :)', '따뜻하게 입고 감기 조심하세요 :)', '미끄럼 조심하시고 포근한 하루 보내세요 :)'],
+      fog: ['앞차 조심하시고 천천히 이동하세요 :)', '시야가 흐리니 안전운전하세요 :)'],
+      storm: ['천둥소리에 놀라지 마시고 안전한 곳에 계세요 :)', '비바람 조심하시고 안전하게 보내세요 :)'],
+      other: ['감기 조심하시고 따뜻한 시간 보내세요 :)', '기분 좋은 하루 보내세요 :)']
+    };
+    // 날씨 조회 실패 시 거짓 기온을 지어내지 않고 계절 인사로 대체
+    const LUNA_BOT_SEASON_GREETINGS = {
+      winter: ['찬 바람이 부는 겨울이에요. 따뜻하게 입고 감기 조심하세요 :)', '겨울날 따뜻한 차 한 잔과 함께 포근한 시간 보내세요 :)', '손발 따뜻하게 하고 오늘도 건강 챙기세요 :)'],
+      spring: ['봄바람이 부는 날이에요. 기분 좋은 하루 보내세요 :)', '따뜻해진 봄날, 가벼운 옷차림으로 편하게 즐겨 주세요 :)', '꽃향기 가득한 하루 보내시길 바랄게요 :)'],
+      summer: ['더운 여름날, 시원한 물 자주 드시고 건강 챙기세요 :)', '한낮 더위 조심하시고 시원한 곳에서 편히 쉬어 가세요 :)', '무더운 날일수록 물 한 잔 자주 챙겨 드세요 :)'],
+      autumn: ['선선한 가을바람이 부는 날이에요. 좋은 하루 보내세요 :)', '가을 하늘처럼 맑은 하루 보내시길 바랄게요 :)', '일교차가 큰 날이니 겉옷 하나 챙기세요 :)']
+    };
+    const LUNA_BOT_AUTO_GREETINGS = [
+      '오늘도 방송 함께해 주셔서 감사해요. 편안하게 즐겨 주세요 :)',
+      '잠깐 물 한 잔 드시고 목도 축여 주세요 💧',
+      '어깨를 쭉 펴고 가볍게 스트레칭 한 번 해 보세요 :)',
+      '오늘 하루도 수고 많으셨어요. 따뜻한 한마디 나눠요 :)',
+      '지금 함께해 주신 여러분 모두 좋은 기운 가득한 하루 보내세요 ✨',
+      '앉은 자세를 편하게 고치고 깊게 숨 한 번 쉬어 가요 :)',
+      '눈은 잠깐 쉬게 하고 따뜻한 차 한 모금 어떠세요? ☕',
+      '오늘의 작은 행운이 여러분께 함께하길 바랄게요 :)',
+      '웃음 한 번 지어 주시면 기분이 한결 가벼워져요 :)',
+      '늘 건강 챙기시고 무리하지 마세요. 함께해 주셔서 고마워요 :)'
+    ];
+    const LUNA_BOT_AUTO_CHECKINS = [
+      "출첵 시간이에요! 지금 계신 분들 채팅에 '출석!' 한 마디 남겨 주세요 :)",
+      "오늘의 출석 체크! 채팅에 '출첵' 남겨 주시면 함께 있는 분들 다 볼 수 있어요 :)",
+      "출석 도장 꾹! 지금 듣고 계신 분들은 채팅에 '출석' 한 번씩 남겨 주세요 :)",
+      "지금 계신 분들 손 한 번 들어 주세요~ 채팅에 '출첵!' 남겨 주시면 돼요 :)",
+      "출첵 가요! 채팅에 '출석!' 남겨 주시면 오늘 함께하는 거예요 :)"
+    ];
+    const LUNA_BOT_AUTO_QUIZZES = [
+      { q: '펭귄은 새일까요, 물고기일까요?', a: '새' },
+      { q: '세모가 세 개 모이면 모두 몇 도가 될까요?', a: '180도' },
+      { q: '세상에서 가장 큰 바다는 무엇일까요?', a: '태평양' },
+      { q: '1년은 모두 몇 주일까요? (42주일까요, 52주일까요)', a: '52주' },
+      { q: '가장 빠른 육상 동물은 무엇일까요?', a: '치타' },
+      { q: '전화기와 닮은 과일은 무엇일까요?', a: '바나나' },
+      { q: "'수'요일 다음 날은 무슨 요일일까요?", a: '목요일' },
+      { q: '지구에서 가장 가까운 별은 무엇일까요?', a: '태양' },
+      { q: '빨간색과 노란색을 섞으면 무슨 색이 될까요?', a: '주황색' },
+      { q: '얼음이 녹으면 무엇이 될까요?', a: '물' }
+    ];
+    const LUNA_BOT_AUTO_QUIZ_REACTIONS = [
+      '맞히신 분 계셨나요? :)',
+      '다음 퀴즈도 기분 좋게 이어 가요 :)',
+      '가볍게 웃고 넘어가는 소소한 퀴즈였어요 :)',
+      '오늘도 센스 한 스푼 발휘해 주세요 :)'
+    ];
+    // 실패 응답(ok:false)이 오면 무한 재시도 없이 즉시 자동 멘트를 멈춘다.
+    const LUNA_BOT_AUTO_STOP_CODES = ['not_authenticated', 'forbidden_role', 'not_connected', 'reauth_required', 'not_live', 'chat_frozen', 'bot_blocked', 'missing_scope', 'rate_limited', 'upstream_error', 'server_error', 'invalid_message', 'message_too_long', 'invalid_nickname', 'invalid_count', 'invalid_kind', 'bad_request', 'http_error', 'network', 'no_client', 'empty'];
+
+    // UTF-16 길이(.length) 기준 200자 이하로 자른다.
+    function lunaBotClampMessage(s) {
+      var v = String(s == null ? '' : s).trim();
+      if (v.length > LUNA_BOT_AUTO_MAX_LEN) v = v.slice(0, LUNA_BOT_AUTO_MAX_LEN);
+      return v;
+    }
+    function lunaBotWeatherInfo(code) {
+      if (code === null || code === undefined || code === '') return null;
+      var c = Number(code);
+      if (!isFinite(c)) return null;
+      return Object.prototype.hasOwnProperty.call(LUNA_BOT_WEATHER_CODES, String(c)) ? LUNA_BOT_WEATHER_CODES[String(c)] : null;
+    }
+    function lunaBotFormatTemp(t) {
+      var n = Number(t);
+      if (!isFinite(n)) return '';
+      var r = Math.round(n);
+      if (r < 0) return '영하 ' + Math.abs(r) + '도';
+      return r + '도';
+    }
+    // 받침 유무에 따라 '은/는' 조사를 붙인다 (서울은 · 대구는).
+    function lunaBotCityWithParticle(name) {
+      var s = String(name || '');
+      if (!s) return '';
+      var code = s.charCodeAt(s.length - 1);
+      var hasBatchim = (code >= 0xAC00 && code <= 0xD7A3) ? ((code - 0xAC00) % 28 !== 0) : false;
+      return s + (hasBatchim ? '은' : '는');
+    }
+    function lunaBotSeasonKey(date) {
+      var m = (date instanceof Date ? date : new Date()).getMonth() + 1;
+      if (m === 12 || m === 1 || m === 2) return 'winter';
+      if (m >= 3 && m <= 5) return 'spring';
+      if (m >= 6 && m <= 8) return 'summer';
+      return 'autumn';
+    }
+    function lunaBotFormatCountdown(ms) {
+      var total = Math.max(0, Math.ceil(Number(ms) / 1000) || 0);
+      var mm = Math.floor(total / 60), ss = total % 60;
+      return (mm < 10 ? '0' + mm : String(mm)) + ':' + (ss < 10 ? '0' + ss : String(ss));
+    }
+    function lunaBotFormatClock(date) {
+      var d = date instanceof Date ? date : new Date();
+      var p = function (n) { return n < 10 ? '0' + n : String(n); };
+      return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    }
+    function lunaBotWeatherUrl(cityKey) {
+      var city = Object.prototype.hasOwnProperty.call(LUNA_BOT_AUTO_CITIES, cityKey) ? LUNA_BOT_AUTO_CITIES[cityKey] : LUNA_BOT_AUTO_CITIES.seoul;
+      return LUNA_BOT_AUTO_OPEN_METEO + '?latitude=' + city.lat + '&longitude=' + city.lon + '&current=temperature_2m,weather_code&timezone=Asia%2FSeoul';
+    }
 
     // 78장 덱 — 아르카나 라이브 index.html 의 FULL_78_DECK 과 같은 카드(id · arcana · nameKo · keywords).
     // 스푼 타로 리액션(1장 미니 · 3장 흐름 · 켈틱 크로스 10장)에만 쓴다.
@@ -387,6 +615,18 @@
       rng: null,
       lastMini: null,
       _toastTimer: null,
+      // ⏱️ 자동 멘트 — 항상 꺼짐(false)으로 시작한다.
+      autoRunning: false,
+      autoTimer: null,
+      autoNextAt: 0,
+      autoBusy: false,
+      autoSeq: 0,
+      autoGreetingIdx: 0,
+      autoCheckinIdx: 0,
+      autoQuizIdx: 0,
+      autoQuizPendingIdx: -1,
+      autoLast: null,
+      autoNotice: '',
 
       isStaff() {
         return this.role === 'counselor' || this.role === 'admin';
@@ -467,6 +707,8 @@
         if (!this.isStaff()) return;
         const st = this.status || 'unknown';
         const connected = st === 'connected';
+        // 연동이 풀리면 돌던 자동 멘트도 바로 멈춘다.
+        if (!connected && this.autoRunning) { try { this.stopLunaBotAuto('status'); } catch (err) {} }
         const badge = document.getElementById('lunaBotStatusBadge');
         if (badge) {
           const label = connected ? '연동됨'
@@ -497,7 +739,7 @@
           connectBtn.classList.toggle('hidden', connected);
           connectBtn.disabled = (st === 'unknown');
           connectBtn.classList.toggle('btn-dim', st === 'unknown');
-          connectBtn.textContent = st === 'reauth_required' ? '스푼으로 루나봇 다시 연동하기' : '스푼으로 루나봇 연동하기';
+          connectBtn.textContent = st === 'reauth_required' ? '스푼으로 아르카나 봇 다시 연동하기' : '스푼으로 아르카나 봇 연동하기';
         }
         if (controls) controls.classList.toggle('hidden', !connected);
 
@@ -512,6 +754,7 @@
           prevBtn.className = 'seg-btn' + (preview ? ' on' : '');
           if (typeof prevBtn.setAttribute === 'function') prevBtn.setAttribute('aria-pressed', preview ? 'true' : 'false');
         }
+        this.renderLunaBotAuto();
       },
 
       // 연동 상태 조회 — 토큰 없는 상태 보기(spoon_connection_status)만 읽는다.
@@ -558,7 +801,7 @@
         });
       },
 
-      // ‘스푼으로 루나봇 연동하기’ — arcana_spoon_oauth_start 로 동의 주소를 받아 이동한다.
+      // ‘스푼으로 아르카나 봇 연동하기’ — arcana_spoon_oauth_start 로 동의 주소를 받아 이동한다.
       // (동의 뒤 콜백은 기존처럼 ../?spoon=connected 로 돌아온다 — 아르카나 라이브가 안내·주소 정리를 맡는다)
       async startLunaBotConnect() {
         if (!this.isStaff()) { this.toast('상담사·관리자만 스푼 연동을 할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
@@ -686,7 +929,7 @@
 
       // 기본 매니저 6종 + 직접 멘트 + 타로 전용 3종 버튼.
       async sendLunaBot(kind) {
-        if (!this.isStaff()) { this.toast('루나봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
         const k = String(kind || '');
         if (LUNA_BOT_ALLOWED_KINDS.indexOf(k) === -1) { this.toast('알 수 없는 멘트 종류예요.'); return { ok: false, reason: 'invalid_kind' }; }
 
@@ -859,7 +1102,7 @@
       },
 
       async sendTarotReaction(mode) {
-        if (!this.isStaff()) { this.toast('루나봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
         const nickEl = document.getElementById('lunaBotNicknameInput');
         const nickname = String((nickEl && nickEl.value) || '').trim();
         let built = null;
@@ -928,7 +1171,328 @@
         return { ok: true, bot_style: saved };
       },
 
+      // ── ⏱️ 자동 멘트 (오늘 날씨 · 인사 · 퀴즈 · 출첵) ─────────────────────
+      // 기본은 항상 꺼짐. ‘자동 멘트 시작’을 눌러야만 setInterval 로 돌고, 멈춤 · 창 닫기 · 오류 시 즉시 멈춘다.
+      lunaBotAutoEnabledKinds() {
+        const arr = [];
+        const w = document.getElementById('lunaBotAutoWeatherToggle');
+        const g = document.getElementById('lunaBotAutoGreetingToggle');
+        const q = document.getElementById('lunaBotAutoQuizToggle');
+        const c = document.getElementById('lunaBotAutoCheckinToggle');
+        if (!w || w.checked) arr.push('weather');
+        if (!g || g.checked) arr.push('greeting');
+        if (!q || q.checked) arr.push('quiz');
+        if (!c || c.checked) arr.push('checkin');
+        return arr;
+      },
+
+      lunaBotAutoIntervalSec() {
+        const el = document.getElementById('lunaBotAutoInterval');
+        const n = Number(el && el.value);
+        if (LUNA_BOT_AUTO_INTERVALS.indexOf(n) !== -1) return Math.max(LUNA_BOT_AUTO_MIN_SEC, n);
+        return LUNA_BOT_AUTO_DEFAULT_SEC;
+      },
+
+      lunaBotAutoIntervalMs() {
+        return this.lunaBotAutoIntervalSec() * 1000;
+      },
+
+      lunaBotAutoIntervalLabel() {
+        const s = this.lunaBotAutoIntervalSec();
+        return LUNA_BOT_AUTO_INTERVAL_LABELS[s] || (s + '초');
+      },
+
+      lunaBotAutoCityKey() {
+        const el = document.getElementById('lunaBotAutoCity');
+        const k = String((el && el.value) || '');
+        return Object.prototype.hasOwnProperty.call(LUNA_BOT_AUTO_CITIES, k) ? k : 'seoul';
+      },
+
+      // 마지막 설정(간격 · 도시 · 체크 상태)만 저장한다. 실행 여부(autoRunning · 다음 시각)는 저장하지 않는다.
+      saveLunaBotAutoSettings() {
+        try {
+          if (typeof localStorage === 'undefined' || !localStorage) return false;
+          const data = {
+            intervalSec: this.lunaBotAutoIntervalSec(),
+            city: this.lunaBotAutoCityKey(),
+            weather: Boolean(document.getElementById('lunaBotAutoWeatherToggle').checked),
+            greeting: Boolean(document.getElementById('lunaBotAutoGreetingToggle').checked),
+            quiz: Boolean(document.getElementById('lunaBotAutoQuizToggle').checked),
+            checkin: Boolean(document.getElementById('lunaBotAutoCheckinToggle').checked)
+          };
+          localStorage.setItem(LUNA_BOT_AUTO_SETTINGS_KEY, JSON.stringify(data));
+          return true;
+        } catch (err) { return false; }
+      },
+
+      onLunaBotAutoSettingChange() {
+        this.saveLunaBotAutoSettings();
+        return true;
+      },
+
+      loadLunaBotAutoSettings() {
+        try {
+          if (typeof localStorage === 'undefined' || !localStorage) return null;
+          const raw = localStorage.getItem(LUNA_BOT_AUTO_SETTINGS_KEY);
+          if (!raw) return null;
+          const s = JSON.parse(raw);
+          if (!s || typeof s !== 'object') return null;
+          const iv = Number(s.intervalSec);
+          const ivEl = document.getElementById('lunaBotAutoInterval');
+          if (ivEl) ivEl.value = String(LUNA_BOT_AUTO_INTERVALS.indexOf(iv) !== -1 ? Math.max(LUNA_BOT_AUTO_MIN_SEC, iv) : LUNA_BOT_AUTO_DEFAULT_SEC);
+          const cityEl = document.getElementById('lunaBotAutoCity');
+          if (cityEl) cityEl.value = Object.prototype.hasOwnProperty.call(LUNA_BOT_AUTO_CITIES, String(s.city)) ? String(s.city) : 'seoul';
+          const setChk = (id, v) => { const el = document.getElementById(id); if (el && typeof v === 'boolean') el.checked = v; };
+          setChk('lunaBotAutoWeatherToggle', s.weather);
+          setChk('lunaBotAutoGreetingToggle', s.greeting);
+          setChk('lunaBotAutoQuizToggle', s.quiz);
+          setChk('lunaBotAutoCheckinToggle', s.checkin);
+          return s;
+        } catch (err) { return null; }
+      },
+
+      renderLunaBotAuto(nowMs) {
+        const badge = document.getElementById('lunaBotAutoBadge');
+        const startBtn = document.getElementById('lunaBotAutoStartBtn');
+        const stopBtn = document.getElementById('lunaBotAutoStopBtn');
+        const cd = document.getElementById('lunaBotAutoCountdown');
+        const last = document.getElementById('lunaBotAutoLast');
+        const notice = document.getElementById('lunaBotAutoNotice');
+        const running = Boolean(this.autoRunning);
+        const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+        if (badge) {
+          badge.textContent = running ? '실행 중' : '꺼짐';
+          badge.className = 'badge' + (running ? ' badge-on' : '');
+        }
+        if (startBtn) startBtn.disabled = running;
+        if (stopBtn) stopBtn.disabled = !running;
+        if (cd) {
+          if (running) {
+            cd.textContent = '다음 자동 멘트까지 ' + lunaBotFormatCountdown(this.autoNextAt - now);
+            cd.classList.remove('hidden');
+          } else {
+            cd.classList.add('hidden');
+          }
+        }
+        if (last) {
+          if (this.autoLast && this.autoLast.at instanceof Date) {
+            last.textContent = '마지막 전송 시간: ' + lunaBotFormatClock(this.autoLast.at) + ' · ' + (LUNA_BOT_KIND_LABELS[this.autoLast.kind] || '자동 멘트') + (this.autoLast.preview ? ' (미리보기)' : '');
+          } else {
+            last.textContent = '마지막 전송 시간: 아직 없음';
+          }
+        }
+        if (notice) {
+          if (this.autoNotice) { notice.textContent = this.autoNotice; notice.classList.remove('hidden'); }
+          else { notice.textContent = ''; notice.classList.add('hidden'); }
+        }
+      },
+
+      startLunaBotAuto(nowMs) {
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return { ok: false, reason: 'counselor_only' }; }
+        if (this.status !== 'connected') { this.toast('스푼 연동을 먼저 해 주세요.'); return { ok: false, reason: 'not_connected' }; }
+        if (this.autoRunning) return { ok: false, reason: 'already_running' };
+        const kinds = this.lunaBotAutoEnabledKinds();
+        if (!kinds.length) { this.toast('보낼 내용을 하나 이상 체크해 주세요.'); return { ok: false, reason: 'no_content' }; }
+        const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+        const intervalMs = this.lunaBotAutoIntervalMs();
+        this.autoRunning = true;
+        this.autoBusy = false;
+        this.autoNextAt = now + intervalMs;
+        this.autoNotice = '';
+        if (this.autoTimer != null) { try { clearInterval(this.autoTimer); } catch (err) {} }
+        this.autoTimer = setInterval(() => {
+          try { Promise.resolve(this.lunaBotAutoTick()).catch(function () {}); } catch (err) {}
+        }, 500);
+        this.saveLunaBotAutoSettings();
+        this.renderLunaBotAuto(now);
+        this.toast('⏱️ 자동 멘트를 시작했어요. ' + this.lunaBotAutoIntervalLabel() + '마다 보내요.', 3200);
+        return { ok: true, running: true, intervalSec: this.lunaBotAutoIntervalSec(), nextAt: this.autoNextAt };
+      },
+
+      stopLunaBotAuto(reason) {
+        const wasRunning = Boolean(this.autoRunning);
+        if (this.autoTimer != null) { try { clearInterval(this.autoTimer); } catch (err) {} }
+        this.autoTimer = null;
+        this.autoRunning = false;
+        this.autoBusy = false;
+        this.autoNextAt = 0;
+        if (reason === 'error') {
+          this.renderLunaBotAuto();
+          return { ok: true, stopped: wasRunning, reason: 'error', message: this.autoNotice || '' };
+        }
+        if (reason === 'user') {
+          this.autoNotice = '';
+          this.renderLunaBotAuto();
+          this.toast('⏹️ 자동 멘트를 멈췄어요.');
+          return { ok: true, stopped: wasRunning, reason: 'user' };
+        }
+        this.renderLunaBotAuto();
+        return { ok: true, stopped: wasRunning, reason: String(reason || 'stopped') };
+      },
+
+      // 1초 안팎으로 불리며, 다음 시각(autoNextAt)이 지났으면 한 번 보낸다. (테스트에서는 nowMs 를 직접 넘긴다)
+      lunaBotAutoTick(nowMs) {
+        const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+        if (!this.autoRunning) return { ok: false, reason: 'idle' };
+        if (this.autoBusy) return { ok: false, reason: 'busy' };
+        if (now < this.autoNextAt) { this.renderLunaBotAuto(now); return { ok: false, reason: 'waiting', remainingMs: this.autoNextAt - now }; }
+        const intervalMs = this.lunaBotAutoIntervalMs();
+        this.autoNextAt = now + intervalMs;
+        this.autoBusy = true;
+        return Promise.resolve()
+          .then(() => this.sendLunaBotAuto('auto'))
+          .then((out) => { this.autoBusy = false; this.renderLunaBotAuto(); return out; },
+            (err) => {
+              this.autoBusy = false;
+              this.autoNotice = '⚠️ 자동 멘트를 멈췄어요 — 자동 멘트를 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
+              if (this.autoRunning) this.stopLunaBotAuto('error'); else this.renderLunaBotAuto();
+              return { ok: false, code: 'client_error', message: this.autoNotice };
+            });
+      },
+
+      // Open-Meteo (무료 · 키 없음) 로 실제 지금 기온 · 날씨 코드를 읽는다. 실패하면 ok:false (기온을 지어내지 않는다).
+      async fetchLunaBotWeather(cityKey) {
+        const key = Object.prototype.hasOwnProperty.call(LUNA_BOT_AUTO_CITIES, cityKey) ? cityKey : 'seoul';
+        const city = LUNA_BOT_AUTO_CITIES[key];
+        const url = lunaBotWeatherUrl(key);
+        try {
+          if (typeof fetch !== 'function') return { ok: false, city: city.name, cityKey: key, reason: 'no_fetch' };
+          const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+          if (!res || !res.ok) return { ok: false, city: city.name, cityKey: key, reason: 'http_error' };
+          const data = await res.json();
+          const cur = data && data.current ? data.current : null;
+          if (!cur) return { ok: false, city: city.name, cityKey: key, reason: 'no_current' };
+          const rawT = cur.temperature_2m;
+          const temp = (rawT === null || rawT === undefined || rawT === '') ? NaN : Number(rawT);
+          if (!isFinite(temp)) return { ok: false, city: city.name, cityKey: key, reason: 'no_temperature' };
+          const rawC = cur.weather_code;
+          const code = (rawC === null || rawC === undefined || rawC === '') ? NaN : Number(rawC);
+          return { ok: true, city: city.name, cityKey: key, temp: temp, code: isFinite(code) ? code : -1, url: url };
+        } catch (err) {
+          return { ok: false, city: city.name, cityKey: key, reason: 'network' };
+        }
+      },
+
+      buildWeatherMessage(weather, seq) {
+        const w = weather || {};
+        const cityName = String(w.city || '서울');
+        const tempText = lunaBotFormatTemp(w.temp);
+        if (!tempText) return this.buildSeasonalGreeting(new Date(), seq);
+        const info = lunaBotWeatherInfo(w.code);
+        const kindKey = info && info.kind ? info.kind : 'other';
+        let tails = LUNA_BOT_WEATHER_TAILS[kindKey] || LUNA_BOT_WEATHER_TAILS.other;
+        const t = Number(w.temp);
+        if (isFinite(t) && t <= 0 && kindKey !== 'snow' && kindKey !== 'storm') {
+          tails = ['감기 조심하시고 따뜻한 시간 보내세요 :)', '따뜻하게 입고 감기 조심하세요 :)', '길 미끄러우니 천천히 다녀오세요 :)'];
+        } else if (isFinite(t) && t >= 28 && (kindKey === 'clear' || kindKey === 'cloud')) {
+          tails = ['시원한 물 자주 드시고 더위 조심하세요 :)', '한낮 더위 조심하시고 시원한 곳에서 쉬어 가세요 :)', '수분 자주 챙겨 드시고 건강 조심하세요 :)'];
+        }
+        const tail = tails[Math.abs(Math.floor(Number(seq) || 0)) % tails.length];
+        const head = '지금 ' + lunaBotCityWithParticle(cityName) + ' ' + tempText + (info && info.adj ? ', ' + info.adj + ' 날씨예요. ' : '예요. ');
+        return lunaBotClampMessage(head + tail);
+      },
+
+      // 날씨 조회 실패 시: 기온 · 도시 없이 계절 인사말로만 대체한다.
+      buildSeasonalGreeting(date, seq) {
+        const key = lunaBotSeasonKey(date);
+        const pool = LUNA_BOT_SEASON_GREETINGS[key] || LUNA_BOT_SEASON_GREETINGS.winter;
+        const i = Math.abs(Math.floor(Number(seq) || 0)) % pool.length;
+        return lunaBotClampMessage(pool[i]);
+      },
+
+      nextAutoGreeting() {
+        const pool = LUNA_BOT_AUTO_GREETINGS;
+        const i = Math.abs(Math.floor(this.autoGreetingIdx || 0)) % pool.length;
+        this.autoGreetingIdx = (i + 1) % pool.length;
+        return pool[i];
+      },
+
+      nextAutoCheckin() {
+        const pool = LUNA_BOT_AUTO_CHECKINS;
+        const i = Math.abs(Math.floor(this.autoCheckinIdx || 0)) % pool.length;
+        this.autoCheckinIdx = (i + 1) % pool.length;
+        return pool[i];
+      },
+
+      // 퀴즈는 문제 → (다음 퀴즈 차례에) 정답 공개 → 그다음 새 문제 순서로 돈다.
+      buildAutoQuizMessage() {
+        const pool = LUNA_BOT_AUTO_QUIZZES;
+        if (this.autoQuizPendingIdx >= 0 && this.autoQuizPendingIdx < pool.length) {
+          const prev = pool[this.autoQuizPendingIdx];
+          const reaction = LUNA_BOT_AUTO_QUIZ_REACTIONS[this.autoQuizPendingIdx % LUNA_BOT_AUTO_QUIZ_REACTIONS.length];
+          this.autoQuizIdx = (this.autoQuizPendingIdx + 1) % pool.length;
+          this.autoQuizPendingIdx = -1;
+          return lunaBotClampMessage('🎲 아까 그 퀴즈, 정답은 "' + prev.a + '"였어요! ' + reaction);
+        }
+        const i = Math.abs(Math.floor(this.autoQuizIdx || 0)) % pool.length;
+        this.autoQuizPendingIdx = i;
+        return lunaBotClampMessage('🎲 소소한 퀴즈! ' + pool[i].q + ' 정답은 다음 퀴즈 차례에 알려 드릴게요 :)');
+      },
+
+      // 자동 멘트 한 통 만들기 — 체크된 내용을 순서대로 돌아가며, 모두 custom · UTF-16 200자 이하 · 아르카나 홍보 없음.
+      async sendLunaBotAuto(trigger) {
+        if (!this.isStaff()) return { ok: false, code: 'forbidden_role', message: '상담사·관리자만 아르카나 봇을 쓸 수 있어요.' };
+        const kinds = this.lunaBotAutoEnabledKinds();
+        if (!kinds.length) {
+          const msg = '보낼 내용을 하나 이상 체크해 주세요.';
+          if (trigger === 'auto') {
+            this.autoNotice = '⚠️ 자동 멘트를 멈췄어요 — ' + msg;
+            if (this.autoRunning) this.stopLunaBotAuto('error'); else this.renderLunaBotAuto();
+          }
+          this.toast('⚠️ ' + msg);
+          return { ok: false, code: 'no_content', message: msg };
+        }
+        const seqIdx = Math.abs(Math.floor(this.autoSeq || 0));
+        const kind = kinds[seqIdx % kinds.length];
+        this.autoSeq = seqIdx + 1;
+        let message = '';
+        let labelKind = 'auto_greeting';
+        let weather = null;
+        if (kind === 'weather') {
+          labelKind = 'auto_weather';
+          weather = await this.fetchLunaBotWeather(this.lunaBotAutoCityKey());
+          message = (weather && weather.ok) ? this.buildWeatherMessage(weather, seqIdx) : this.buildSeasonalGreeting(new Date(), seqIdx);
+        } else if (kind === 'quiz') {
+          labelKind = 'auto_quiz';
+          message = this.buildAutoQuizMessage();
+        } else if (kind === 'checkin') {
+          labelKind = 'auto_checkin';
+          message = this.nextAutoCheckin();
+        } else {
+          labelKind = 'auto_greeting';
+          message = this.nextAutoGreeting();
+        }
+        message = lunaBotClampMessage(message);
+        if (!message) return { ok: false, code: 'invalid_message', message: '보낼 멘트가 비어 있어요.' };
+        const body = { kind: 'custom', message: message };
+        if (this.previewMode) body.dryRun = true;
+        this.renderSpreadBox('', null);
+        const out = await this.invokeSend(body, labelKind);
+        if (out && out.ok === true) {
+          this.autoLast = { at: new Date(), kind: labelKind, text: message, preview: out.code === 'dry_run', weather: weather };
+          if (trigger === 'now' && this.autoRunning) this.autoNextAt = Date.now() + this.lunaBotAutoIntervalMs();
+          this.renderLunaBotAuto();
+        } else {
+          const code = out && out.code ? String(out.code) : 'failed';
+          const msg = (out && out.message) ? String(out.message) : (LUNA_BOT_ERROR_TEXT[code] || '잠시 후 다시 시도해 주세요.');
+          if (this.autoRunning || trigger === 'auto') {
+            this.autoNotice = '⚠️ 자동 멘트를 멈췄어요 — ' + msg;
+            this.stopLunaBotAuto('error');
+          }
+        }
+        return out;
+      },
+
+      // ‘지금 한 번 보내기’ — 자동 실행 중이어도 한 번 바로 보내고 다음 시각을 다시 잡는다. (미리보기 모드 존중)
+      sendLunaBotAutoNow() {
+        if (!this.isStaff()) { this.toast('아르카나 봇은 상담사·관리자만 사용할 수 있어요.'); return Promise.resolve({ ok: false, reason: 'counselor_only' }); }
+        if (this.status !== 'connected') { this.toast('스푼 연동을 먼저 해 주세요.'); return Promise.resolve({ ok: false, reason: 'not_connected' }); }
+        if (this.autoBusy) { this.toast('지금 보내는 중이에요. 잠깐만 기다려 주세요.'); return Promise.resolve({ ok: false, reason: 'busy' }); }
+        return this.sendLunaBotAuto('now');
+      },
+
       async init() {
+        try { this.loadLunaBotAutoSettings(); } catch (err) {}
         try {
           if (typeof navigator !== 'undefined' && navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function') {
             navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -940,9 +1504,13 @@
 
     window.app = app;
     window.addEventListener('DOMContentLoaded', () => { app.init(); });
+    window.addEventListener('pagehide', () => { try { if (app.autoRunning) app.stopLunaBotAuto('pagehide'); } catch (err) {} });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && app.isStaff() && !app.statusTask) {
         try { Promise.resolve(app.loadStatus(true)).catch(function () {}); } catch (err) {}
+      }
+      if (document.visibilityState === 'visible' && app.autoRunning) {
+        try { Promise.resolve(app.lunaBotAutoTick()).catch(function () {}); } catch (err) {}
       }
     });
   </script>

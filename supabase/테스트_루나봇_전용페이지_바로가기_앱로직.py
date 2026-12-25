@@ -1,12 +1,12 @@
-# 🎙️ 로비 '루나봇' 바로가기 버튼 + 루나봇 전용 페이지(/lunabot/) 자체 점검
+# 🎙️ 로비 '아르카나 봇' 바로가기 버튼 + 아르카나 봇 전용 페이지(/lunabot/) 자체 점검
 #   사용법: python3 supabase/테스트_루나봇_전용페이지_바로가기_앱로직.py
 #
 # 확인하는 것
-#   · 로비 상단(헤더 바로 아래)에 상담사·관리자 전용 '🎙️ 루나봇' 바로가기 버튼(#lunaBotShortcutRow)이 있고
+#   · 로비 상단(헤더 바로 아래)에 상담사·관리자 전용 '🎙️ 아르카나 봇' 바로가기 버튼(#lunaBotShortcutRow)이 있고
 #     처음엔 숨김이며, 내담자·비로그인에게는 숨고 상담사·관리자에게만 보이는지
 #   · 바로가기를 누르면 '상담사 설정 · 정산'을 열고 #lunaBotPanel 로 부드럽게 스크롤 +
 #     금빛 링 강조(.lunabot-focus-flash)를 잠깐 표시한 뒤 풀리는지 (내담자는 거부)
-#   · 루나봇 패널 안에 '📱 전용 화면으로 열기' 링크(./lunabot/)가 있는지
+#   · 아르카나 봇 패널 안에 '📱 전용 화면으로 열기' 링크(./lunabot/)가 있는지
 #   · 로비 제목 줄(#roomListHeader)은 손대지 않았는지(바로가기가 제목 줄 밖에 있는지)
 #   · lunabot/index.html: PWA(manifest·아이콘·sw) / 미노출(robots·noindex) /
 #     미로그인·익명·내담자 → '← 아르카나 라이브로 로그인하기'(../) 안내 /
@@ -243,7 +243,7 @@ ctx.eval(luna_src)   # lunabot/index.html 인라인 스크립트 전체 문법 �
 ctx.eval(BASE)
 ctx.eval("var luna_html_full = " + json.dumps(luna_html) + ";")
 
-# ── index.html 컨텍스트 (기존 루나봇 테스트의 하네스를 그대로 빌려 쓴다) ─────
+# ── index.html 컨텍스트 (기존 아르카나 봇 테스트의 하네스를 그대로 빌려 쓴다) ─────
 idx_test_src = open(os.path.join(HERE, '테스트_루나봇_스푼_매니저_앱로직.py'), encoding='utf-8').read()
 h_i = re.search(r'HARNESS = r"""(.*?)"""', idx_test_src, re.S)
 b_i = re.search(r'BASE = r"""(.*?)"""', idx_test_src, re.S)
@@ -287,14 +287,14 @@ globalThis.__res = {
   hasThemeColor: h.indexOf('<meta name="theme-color" content="#0f1024"') !== -1,
   hasAppleIcon: h.indexOf('rel="apple-touch-icon"') !== -1 && h.indexOf('./icon-192.png') !== -1,
   hasNoindex: /<meta name="robots" content="noindex, nofollow"/.test(h),
-  titleLunaBot: /<title>[^<]*루나봇/.test(h),
+  titleLunaBot: /<title>[^<]*아르카나 봇/.test(h),
   backLinkTop: h.indexOf('id="backToArcanaLink" href="../"') !== -1 && h.indexOf('← 아르카나 라이브') !== -1 && h.indexOf('id="backToArcanaLink"') < h.indexOf('id="loadingView"'),
   goLoginBtn: /id="goLoginBtn" href="\.\.\/"/.test(h) && h.indexOf('← 아르카나 라이브로 로그인하기') !== -1,
   hasViews: ['loadingView', 'loginGuideView', 'botView'].every(function (id) { return h.indexOf('id="' + id + '"') !== -1; }),
   notice: h.indexOf('앱을 등록한 스푼 계정이 곧 봇 계정으로 채팅해요. 등록한 본인 방송에는 연동되지 않으며, 다른 DJ분이 동의해 주신 방송에서만 작동해요.') !== -1,
   noOfficial: h.indexOf('스푼 공식') === -1 && h.indexOf('제휴') === -1,
   hasBadge: h.indexOf('id="lunaBotStatusBadge"') !== -1,
-  hasConnect: h.indexOf('id="lunaBotConnectBtn"') !== -1 && h.indexOf('app.startLunaBotConnect()') !== -1 && h.indexOf('스푼으로 루나봇 연동하기') !== -1,
+  hasConnect: h.indexOf('id="lunaBotConnectBtn"') !== -1 && h.indexOf('app.startLunaBotConnect()') !== -1 && h.indexOf('스푼으로 아르카나 봇 연동하기') !== -1,
   hasPreview: h.indexOf('app.setLunaBotPreviewMode(false)') !== -1 && h.indexOf('app.setLunaBotPreviewMode(true)') !== -1 && h.indexOf('📤 실제 보내기') !== -1 && h.indexOf('👁 미리보기') !== -1,
   managerButtons: ['intro', 'welcome', 'like_react', 'thanks_gift', 'break', 'closing'].every(function (k) { return hasKind(beforeTarot, k); }),
   managerLabels: ['👋 첫 자기소개', '🚪 입장 인사', '💖 좋아요 감사', '🥄 스푼·선물 감사', '☕ 잠시 휴식', '🌙 방송 마감', '✍️ 직접 멘트 보내기'].every(function (t) { return h.indexOf(t) !== -1; }),
@@ -772,7 +772,7 @@ def add(name, ok, detail=None):
 
 # ── lunabot 정적 구조 ─────────────────────────────────────────────────────
 a = res["정적: lunabot 전용 페이지에 필요한 요소·문구·API 가 모두 있다"]
-add("lunabot/index.html: manifest·theme-color·apple-touch-icon·noindex·제목(루나봇) 메타가 있다",
+add("lunabot/index.html: manifest·theme-color·apple-touch-icon·noindex·제목(아르카나 봇) 메타가 있다",
     a and a["hasManifest"] and a["hasThemeColor"] and a["hasAppleIcon"] and a["hasNoindex"] and a["titleLunaBot"], a)
 add("상단에 '← 아르카나 라이브' 돌아가기 링크(../)가 있고, 미로그인 안내 버튼 '← 아르카나 라이브로 로그인하기'(../)도 있다",
     a and a["backLinkTop"] and a["goLoginBtn"], a)
@@ -780,7 +780,7 @@ add("확인 중·로그인 안내·리모컨 3개 화면(#loadingView · #loginG
     a and a["hasViews"], a)
 add("스푼 주의 문구가 공식 문장 그대로 있고 '스푼 공식/제휴' 표현·안내 문구 누락이 없다",
     a and a["notice"] and a["noOfficial"], a)
-add("연동 상태 배지·'스푼으로 루나봇 연동하기'·실제 보내기/미리보기 토글이 있다",
+add("연동 상태 배지·'스푼으로 아르카나 봇 연동하기'·실제 보내기/미리보기 토글이 있다",
     a and a["hasBadge"] and a["hasConnect"] and a["hasPreview"], a)
 add("기본 매니저 6종(첫 자기소개·입장 인사·좋아요 감사·스푼·선물 감사·잠시 휴식·방송 마감)과 라벨, includeArcana 체크박스(기본 체크)가 있다",
     a and a["managerButtons"] and a["managerLabels"] and a["introToggle"], a)
@@ -818,7 +818,7 @@ p3 = res["권한: 상담사·관리자 계정은 바로 리모컨이 열리고 �
 cs, ad = (p3 or {}).get("counselor") or {}, (p3 or {}).get("admin") or {}
 add("상담사 세션이면 리모컨(#botView)이 열리고, 미연동이면 배지 '미연동'·연동 버튼·안내 문구·멘트 영역 숨김이 맞다",
     p3 and cs.get("ok") and cs.get("role") == "counselor" and cs.get("botShown") and cs.get("guideHidden") and cs.get("loadingHidden")
-    and cs.get("status") == "none" and cs.get("badge") == "미연동" and cs.get("connectShown") and cs.get("connectLabel") == "스푼으로 루나봇 연동하기"
+    and cs.get("status") == "none" and cs.get("badge") == "미연동" and cs.get("connectShown") and cs.get("connectLabel") == "스푼으로 아르카나 봇 연동하기"
     and cs.get("controlsHidden") and "연결되지 않았" in cs.get("statusText", ""), p3)
 add("연동 상태는 spoon_connection_status 를 select('*').maybeSingle() 로만 읽는다 (토큰 표 접근 없음)",
     p3 and cs.get("queried") == "*" and cs.get("single") == 1 and cs.get("touchedTokenTable") is False, p3)
@@ -834,8 +834,8 @@ add("저장된 bot_style(말투·방 소개·인사말·좋아요·감사 예시
 
 p5 = res["연동 상태: reauth_required·revoked·조회 실패면 안내가 바뀌고, 미리보기 토글이 표시를 바꾼다"]
 ra, rv, er, pn, pf = (p5 or {}).get("reauth") or {}, (p5 or {}).get("revoked") or {}, (p5 or {}).get("err") or {}, (p5 or {}).get("on") or {}, (p5 or {}).get("off") or {}
-add("reauth_required 면 배지 '재연동 필요'·'스푼으로 루나봇 다시 연동하기' 버튼이 보이고 멘트 영역은 닫힌다",
-    p5 and ra.get("badge") == "재연동 필요" and ra.get("label") == "스푼으로 루나봇 다시 연동하기" and ra.get("shown") and ra.get("controlsHidden") and "만료" in ra.get("text", ""), p5)
+add("reauth_required 면 배지 '재연동 필요'·'스푼으로 아르카나 봇 다시 연동하기' 버튼이 보이고 멘트 영역은 닫힌다",
+    p5 and ra.get("badge") == "재연동 필요" and ra.get("label") == "스푼으로 아르카나 봇 다시 연동하기" and ra.get("shown") and ra.get("controlsHidden") and "만료" in ra.get("text", ""), p5)
 add("revoked 면 '연동 해제됨' 안내, 조회 실패면 '확인 실패' 안내가 나온다",
     p5 and rv.get("badge") == "연동 해제됨" and "해제됐어요" in rv.get("text", "") and er.get("badge") == "확인 실패" and er.get("status") == "error" and "불러오지 못했어요" in er.get("text", ""), p5)
 add("'👁 미리보기'를 켜면 미리보기 버튼이 강조되고 aria-pressed 가 바뀌며, 끄면 실제 보내기로 돌아온다",
@@ -873,12 +873,13 @@ add("알 수 없는 멘트 종류는 거부한다", b1 and (b1.get("badKind") or
 
 b2 = res["첫 자기소개: includeArcana 체크에 따라 문구가 바뀌고 저장된 방 소개가 200자 안에서 뒤에 붙는다"]
 wa, pl, li = (b2 or {}).get("withArcana") or {}, (b2 or {}).get("plain") or {}, (b2 or {}).get("longIntro") or {}
-INTRO_ARCANA = "안녕하세요! 아르카나 라이브 AI타로봇 루나예요. 방장님 방송 진행과 타로 리액션을 도와드릴게요 :)"
-INTRO_PLAIN = "안녕하세요! 방장님 방송 진행을 도와드리는 AI타로봇 루나예요. 편하게 즐겨 주세요 :)"
+INTRO_ARCANA = "안녕하세요! 아르카나 라이브 AI타로봇 아르카나 봇이에요. 방장님 방송 진행과 타로 리액션을 도와드릴게요 :)"
+INTRO_PLAIN = "안녕하세요! 방장님 방송 진행을 도와드리는 AI타로봇 아르카나 봇이에요. 편하게 즐겨 주세요 :)"
 add("체크(기본)면 '아르카나 라이브' 이름이 든 자기소개 + 저장된 방 소개가 custom 으로 나가고 첫 자기소개 결과로 표시된다",
     b2 and wa.get("body") == {"kind": "custom", "message": INTRO_ARCANA + " 편안한 타로 방송입니다."} and "첫 자기소개" in wa.get("title", "") and wa.get("spreadHidden"), b2)
-add("체크를 끄면 아르카나 이름 없는 방송 매니저 소개만 나간다",
-    b2 and pl.get("body") == {"kind": "custom", "message": INTRO_PLAIN} and "아르카나" not in pl.get("body", {}).get("message", ""), b2)
+add("체크를 끄면 '아르카나 라이브' 이름 없이 '아르카나 봇' 방송 매니저 소개만 나간다",
+    b2 and pl.get("body") == {"kind": "custom", "message": INTRO_PLAIN} and "아르카나 라이브" not in pl.get("body", {}).get("message", "")
+    and "아르카나 봇이에요" in pl.get("body", {}).get("message", ""), b2)
 add("방 소개가 길어도 자기소개는 200자를 넘지 않고 미리보기(dryRun)가 붙는다",
     b2 and li.get("len") == 200 and li.get("dryRun") and li.get("body", {}).get("message", "").startswith(INTRO_ARCANA), b2)
 
@@ -966,11 +967,11 @@ panel_block = index_html[panel_at: index_html.index('id="counselorRoomCreator"',
 add("로비 상단(헤더 바로 아래·내담자 줄 위)에 숨김 상태의 #lunaBotShortcutRow 바로가기가 있고 onclick 은 app.openLunaBotPanel() 이다",
     row_at > header_end_at and row_at < queue_at and 'class="hidden mb-3"' in row_block and 'onclick="app.openLunaBotPanel()"' in row_block
     and 'id="lunaBotShortcutBtn"' in row_block, row_block[:300])
-add("바로가기 버튼에 '🎙️ 루나봇' 이름과 '스푼 방송 매니저 · 한 번 눌러 바로 열기' 안내, '바로 열기 →' 표시가 있다",
-    '🎙️ 루나봇' in row_block and '스푼 방송 매니저' in row_block and '바로 열기' in row_block, row_block[:400])
+add("바로가기 버튼에 '🎙️ 아르카나 봇' 이름과 '스푼 방송 매니저 · 한 번 눌러 바로 열기' 안내, '바로 열기 →' 표시가 있다",
+    '🎙️ 아르카나 봇' in row_block and '스푼 방송 매니저' in row_block and '바로 열기' in row_block, row_block[:400])
 add("바로가기는 로비 제목 줄(#roomListHeader) 밖(위)에 있어 제목 줄 두 줄 정돈 구조를 건드리지 않는다",
     row_at < index_html.index('id="roomListHeader"'), None)
-add("루나봇 패널 안에 '📱 전용 화면으로 열기' 링크(href=\"./lunabot/\", 새 창)가 있다",
+add("아르카나 봇 패널 안에 '📱 전용 화면으로 열기' 링크(href=\"./lunabot/\", 새 창)가 있다",
     'id="lunaBotOpenPageLink" href="./lunabot/" target="_blank" rel="noopener"' in panel_block and '📱 전용 화면으로 열기' in panel_block, None)
 add("바로가기 강조용 CSS(#lunaBotPanel.lunabot-focus-flash · @keyframes lunabotPanelFlash)와 동작 메서드 openLunaBotPanel 이 있다",
     '@keyframes lunabotPanelFlash' in index_html and '#lunaBotPanel.lunabot-focus-flash' in index_html and 'openLunaBotPanel()' in index_html
@@ -1070,7 +1071,7 @@ add("로비를 그리면 상담사·관리자·체험 상담사에게 바로가�
     sv1 and sv1.get("staffShown") and sv1.get("adminShown") and sv1.get("demoShown") and sv1.get("clientHidden") and sv1.get("noUserHidden"), sv1)
 
 sv2 = res_i["바로가기 클릭: 상담사 설정을 열고 #lunaBotPanel 로 스크롤 + 금빛 링 강조(잠깐) 후 해제, 상태도 새로 조회"]
-add("상담사가 바로가기를 누르면 상담사 설정이 열고(버튼 '닫기') 루나봇 패널이 보이며, 상태 조회를 새로 한다",
+add("상담사가 바로가기를 누르면 상담사 설정이 열고(버튼 '닫기') 아르카나 봇 패널이 보이며, 상태 조회를 새로 한다",
     sv2 and sv2.get("ok") and sv2.get("opened") and sv2.get("panelShown") and sv2.get("toggleLabel") == "닫기"
     and sv2.get("statusQueried") and sv2.get("statusAfter") == "none", sv2)
 add("패널이 부드럽게 스크롤되고(panel.scrollIntoView) 금빛 링 강조가 붙었다가 타이머(2.4초) 뒤 풀리며, 다시 눌러도 또 스크롤·강조된다",
@@ -1092,8 +1093,8 @@ add("lunabot 덱 78장이 index.html FULL_78_DECK 과 id·arcana·nameKo·keywor
 # ── PWA·노출 설정 ────────────────────────────────────────────────────────
 manifest_path = os.path.join(ROOT, 'lunabot', 'manifest.webmanifest')
 manifest = json.load(open(manifest_path, encoding='utf-8')) if os.path.exists(manifest_path) else {}
-add("lunabot/manifest.webmanifest 가 name·short_name(루나봇)·start_url('./')·scope('./')·display(standalone)·테마/배경색을 갖췄다",
-    manifest.get("short_name") == "루나봇" and "루나봇" in manifest.get("name", "") and manifest.get("start_url") == "./" and manifest.get("scope") == "./"
+add("lunabot/manifest.webmanifest 가 name·short_name(아르카나 봇)·start_url('./')·scope('./')·display(standalone)·테마/배경색을 갖췄다",
+    manifest.get("short_name") == "아르카나 봇" and "아르카나 봇" in manifest.get("name", "") and manifest.get("start_url") == "./" and manifest.get("scope") == "./"
     and manifest.get("display") == "standalone" and manifest.get("theme_color") == "#0f1024" and manifest.get("background_color") == "#0f1024" and manifest.get("lang") == "ko", manifest)
 
 icon_ok = True

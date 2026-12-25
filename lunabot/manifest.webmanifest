@@ -1,7 +1,7 @@
 {
-  "name": "루나봇 · 아르카나 라이브 방송 매니저",
-  "short_name": "루나봇",
-  "description": "스푼 방송 매니저 루나봇 전용 리모컨 화면",
+  "name": "아르카나 봇 · 아르카나 라이브 방송 매니저",
+  "short_name": "아르카나 봇",
+  "description": "스푼 방송 매니저 아르카나 봇 전용 리모컨 화면",
   "lang": "ko",
   "id": "/arcana-live/lunabot/",
   "start_url": "./",

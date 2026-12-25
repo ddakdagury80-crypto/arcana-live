@@ -1,11 +1,11 @@
-# 🎙️ 루나봇 · 스푼 방송 매니저 프런트 화면 자체 점검
+# 🎙️ 아르카나 봇 · 스푼 방송 매니저 프런트 화면 자체 점검
 #   사용법: python3 supabase/테스트_루나봇_스푼_매니저_앱로직.py
 #
 # 확인하는 것
-#   · 상담사 설정(#counselorSettingsBody) 안에 '🎙️ 루나봇 · 스푼 방송 매니저' 패널이 있고,
+#   · 상담사 설정(#counselorSettingsBody) 안에 '🎙️ 아르카나 봇 · 스푼 방송 매니저' 패널이 있고,
 #     일반 내담자에게는 숨겨지며 상담사·관리자에게만 보이고 동작하는지
 #   · 연동 상태 조회: spoon_connection_status 를 select('*').maybeSingle() 로만 읽고(토큰 표 접근 없음),
-#     미연동 / 재연동 필요 / 연동됨 상태에 따라 '스푼으로 루나봇 연동하기' 버튼과 멘트 버튼들이 알맞게 바뀌는지
+#     미연동 / 재연동 필요 / 연동됨 상태에 따라 '스푼으로 아르카나 봇 연동하기' 버튼과 멘트 버튼들이 알맞게 바뀌는지
 #   · 연동 시작 버튼 → arcana_spoon_oauth_start RPC → 성공 시 location.href = data.authorize_url
 #   · 콜백 쿼리 처리: ?spoon=connected → 완료 토스트 + 상태 새로고침 + 쿼리 정리,
 #     ?spoon=error&spoon_msg=... → 한국어 안내 토스트 + 쿼리 정리
@@ -306,9 +306,9 @@ function hasKind(part, kind) { return part.indexOf("app.sendLunaBot('" + kind + 
 globalThis.__res = {
   inSettingsBody: bodyStart >= 0 && panelAt > bodyStart && panelAt < creatorAt,
   panelBlockFound: panelStart >= 0,
-  title: panel.indexOf('🎙️ 루나봇 · 스푼 방송 매니저') !== -1,
+  title: panel.indexOf('🎙️ 아르카나 봇 · 스푼 방송 매니저') !== -1,
   hasBadge: panel.indexOf('id="lunaBotStatusBadge"') !== -1,
-  hasConnect: panel.indexOf('id="lunaBotConnectBtn"') !== -1 && panel.indexOf('app.startLunaBotConnect()') !== -1 && panel.indexOf('스푼으로 루나봇 연동하기') !== -1,
+  hasConnect: panel.indexOf('id="lunaBotConnectBtn"') !== -1 && panel.indexOf('app.startLunaBotConnect()') !== -1 && panel.indexOf('스푼으로 아르카나 봇 연동하기') !== -1,
   hasNotice: panel.indexOf('앱을 등록한 스푼 계정이 곧 봇 계정으로 채팅해요. 등록한 본인 방송에는 연동되지 않으며, 다른 DJ분이 동의해 주신 방송에서만 작동해요.') !== -1 && panel.indexOf('최종 심사 승인 전') === -1,
   hasPreview: panel.indexOf('app.setLunaBotPreviewMode(false)') !== -1 && panel.indexOf('app.setLunaBotPreviewMode(true)') !== -1 && panel.indexOf('📤 실제 보내기') !== -1 && panel.indexOf('👁 미리보기') !== -1,
   managerButtons: ['intro','welcome','like_react','thanks_gift','break','closing','custom'].every(function (k) { return hasKind(managerPart, k); }),
@@ -351,7 +351,7 @@ globalThis.__res = {
 """,
 
     # ── 상태 조회 ───────────────────────────────────────────────────────
-    "상태 조회: 미연동이면 '스푼으로 루나봇 연동하기' 버튼만 보이고 상태 보기 뷰만 읽는다": r"""
+    "상태 조회: 미연동이면 '스푼으로 아르카나 봇 연동하기' 버튼만 보이고 상태 보기 뷰만 읽는다": r"""
 reset();
 app.state.currentUser = 'u-counselor';
 fake.spoonRow = null;
@@ -1082,9 +1082,9 @@ def add(name, ok, detail=None):
 
 # ── 정적 구조 ─────────────────────────────────────────────────────────────
 a = res["정적: 패널이 상담사 설정 안에 있고 모든 버튼·입력칸·안내 문구가 있다"]
-add("루나봇 패널이 #counselorSettingsBody 안(상담사 설정 · 정산)에 들어가고 처음엔 숨김 상태다",
+add("아르카나 봇 패널이 #counselorSettingsBody 안(상담사 설정 · 정산)에 들어가고 처음엔 숨김 상태다",
     a and a["inSettingsBody"] and a["panelBlockFound"] and a["panelStartsHidden"], a)
-add("패널 제목 '🎙️ 루나봇 · 스푼 방송 매니저'와 상태 배지, '스푼으로 루나봇 연동하기' 버튼(app.startLunaBotConnect)이 있다",
+add("패널 제목 '🎙️ 아르카나 봇 · 스푼 방송 매니저'와 상태 배지, '스푼으로 아르카나 봇 연동하기' 버튼(app.startLunaBotConnect)이 있다",
     a and a["title"] and a["hasBadge"] and a["hasConnect"], a)
 add("안내 한 줄 '앱을 등록한 스푼 계정이 곧 봇 계정으로 채팅해요. 등록한 본인 방송에는 연동되지 않으며, 다른 DJ분이 동의해 주신 방송에서만 작동해요.'가 있고 '최종 심사 승인 전' 문구는 없다",
     a and a["hasNotice"], a)
@@ -1114,9 +1114,9 @@ add("기존 제목·안내 문구와 새로고침 버튼은 그대로이고, 배
     hh and hh["textsKept"] and hh["noShrink0Wrapper"], hh)
 
 # ── 상태 조회 ─────────────────────────────────────────────────────────────
-b = res["상태 조회: 미연동이면 '스푼으로 루나봇 연동하기' 버튼만 보이고 상태 보기 뷰만 읽는다"]
-add("미연동이면 상태 'none'·배지 '미연동', '스푼으로 루나봇 연동하기' 버튼이 보이고 멘트 버튼 영역은 숨겨진다",
-    b and b["status"] == "none" and b["badge"] == "미연동" and b["connectShown"] and b["connectLabel"] == "스푼으로 루나봇 연동하기" and b["controlsHidden"] and b["statusText"].count("연결되지 않았") == 1, b)
+b = res["상태 조회: 미연동이면 '스푼으로 아르카나 봇 연동하기' 버튼만 보이고 상태 보기 뷰만 읽는다"]
+add("미연동이면 상태 'none'·배지 '미연동', '스푼으로 아르카나 봇 연동하기' 버튼이 보이고 멘트 버튼 영역은 숨겨진다",
+    b and b["status"] == "none" and b["badge"] == "미연동" and b["connectShown"] and b["connectLabel"] == "스푼으로 아르카나 봇 연동하기" and b["controlsHidden"] and b["statusText"].count("연결되지 않았") == 1, b)
 add("연동 상태는 spoon_connection_status 를 select('*').maybeSingle() 로만 읽고 토큰 표·rpc 는 건드리지 않는다",
     b and b["table"] == "spoon_connection_status" and b["cols"] == "*" and b["maybeSingle"] == 1 and not b["touchedTokenTable"] and b["rpcCalls"] == 0, b)
 
@@ -1128,13 +1128,13 @@ add("저장된 bot_style(말투·방 소개·인사말·좋아요·감사 예시
 
 d = res["상태 조회: reauth_required 면 재연동 버튼이 보이고, 조회 실패면 확인 실패 안내"]
 f1 = (d or {}).get("first") or {}
-add("reauth_required 면 배지 '재연동 필요', '스푼으로 루나봇 다시 연동하기' 버튼이 보이고 멘트 버튼은 숨겨진다",
-    d and f1.get("status") == "reauth_required" and f1.get("badge") == "재연동 필요" and f1.get("connectShown") and f1.get("connectLabel") == "스푼으로 루나봇 다시 연동하기" and f1.get("controlsHidden") and "토큰 갱신 실패" in f1.get("statusText", ""), d)
+add("reauth_required 면 배지 '재연동 필요', '스푼으로 아르카나 봇 다시 연동하기' 버튼이 보이고 멘트 버튼은 숨겨진다",
+    d and f1.get("status") == "reauth_required" and f1.get("badge") == "재연동 필요" and f1.get("connectShown") and f1.get("connectLabel") == "스푼으로 아르카나 봇 다시 연동하기" and f1.get("controlsHidden") and "토큰 갱신 실패" in f1.get("statusText", ""), d)
 add("조회가 실패하면 상태 'error'·배지 '확인 실패'로 안내한다",
     d and d.get("errStatus") == "error" and d.get("errBadge") == "확인 실패" and "불러오지 못했어요" in d.get("errText", ""), d)
 
 e = res["권한: 일반 내담자에게는 패널이 숨겨지고 버튼·연동 호출이 거부된다"]
-add("일반 내담자는 루나봇 패널이 숨겨지고 상태 조회·연동 시작·멘트 전송·말투 저장·타로 리액션이 모두 counselor_only 로 거부된다",
+add("일반 내담자는 아르카나 봇 패널이 숨겨지고 상태 조회·연동 시작·멘트 전송·말투 저장·타로 리액션이 모두 counselor_only 로 거부된다",
     e and e["panelHidden"] and e["r1"] == "counselor_only" and e["r2"] == "counselor_only" and e["r3"] == "counselor_only" and e["r4"] == "counselor_only" and e["r5"] == "counselor_only" and e["noServerCall"], e)
 
 f = res["권한: 체험 모드 상담사는 연동 버튼 대신 체험 모드 안내만 보인다"]
@@ -1174,7 +1174,7 @@ bodies = (k or {}).get("bodies") or {}
 add("5종 버튼이 각각 {kind} 만 담아 spoon-bot-send 로 보낸다 (welcome·like_react·thanks_gift·break·closing)",
     k and all(bodies.get(x) == {"kind": x} for x in ["welcome", "like_react", "thanks_gift", "break", "closing"]) and k["out"]["intro"], k)
 add("'👋 첫 자기소개'는 kind:'custom' + 지정 소개 문구로 보내고 결과 제목은 '전송 완료 · 👋 첫 자기소개'다",
-    k and bodies.get("intro", {}).get("kind") == "custom" and bodies["intro"]["message"].startswith("안녕하세요! 아르카나 라이브 AI타로봇 루나예요. 방장님 방송 진행과 타로 리액션을 도와드릴게요 :)") and "전송 완료" in k["titles"]["intro"] and "첫 자기소개" in k["titles"]["intro"], k)
+    k and bodies.get("intro", {}).get("kind") == "custom" and bodies["intro"]["message"].startswith("안녕하세요! 아르카나 라이브 AI타로봇 아르카나 봇이에요. 방장님 방송 진행과 타로 리액션을 도와드릴게요 :)") and "전송 완료" in k["titles"]["intro"] and "첫 자기소개" in k["titles"]["intro"], k)
 add("닉네임을 적으면 welcome·like_react·thanks_gift 에 nickname 이 붙고, break 에는 붙지 않는다",
     k and k["withNick"].get("nickname") == "달빛" and k["withNick"].get("kind") == "welcome"
     and k["withNickLike"].get("nickname") == "달빛" and k["withNickThanks"].get("nickname") == "달빛"
@@ -1187,12 +1187,12 @@ add("모든 호출이 'spoon-bot-send' 함수 하나로 나가고 결과 영역�
     k and k["allFnName"] and k["resultShown"], k)
 
 t = res["첫 자기소개: 체크박스(기본 체크)에 따라 아르카나 라이브 이름이 들어가고 저장된 방 소개가 200자 안에서 붙는다"]
-arcana_intro = "안녕하세요! 아르카나 라이브 AI타로봇 루나예요. 방장님 방송 진행과 타로 리액션을 도와드릴게요 :)"
-plain_intro = "안녕하세요! 방장님 방송 진행을 도와드리는 AI타로봇 루나예요. 편하게 즐겨 주세요 :)"
-add("체크(기본)면 \"안녕하세요! 아르카나 라이브 AI타로봇 루나예요. ...\" 문구 뒤에 저장된 roomIntro 가 붙어 custom 으로 나간다 (200자 이하)",
+arcana_intro = "안녕하세요! 아르카나 라이브 AI타로봇 아르카나 봇이에요. 방장님 방송 진행과 타로 리액션을 도와드릴게요 :)"
+plain_intro = "안녕하세요! 방장님 방송 진행을 도와드리는 AI타로봇 아르카나 봇이에요. 편하게 즐겨 주세요 :)"
+add("체크(기본)면 \"안녕하세요! 아르카나 라이브 AI타로봇 아르카나 봇이에요. ...\" 문구 뒤에 저장된 roomIntro 가 붙어 custom 으로 나간다 (200자 이하)",
     t and t["b1"] == {"kind": "custom", "message": arcana_intro + " 편안한 타로 방송입니다."} and len(t["b1"]["message"]) <= 200 and t["arcana"] == arcana_intro and "첫 자기소개" in t["t1"], t)
-add("체크 해제 면 \"안녕하세요! 방장님 방송 진행을 도와드리는 AI타로봇 루나예요. 편하게 즐겨 주세요 :)\" 만 custom 으로 나간다 (아르카나 라이브 없음 · roomIntro 도 안 붙임)",
-    t and t["b2"] == {"kind": "custom", "message": plain_intro} and t["plain"] == plain_intro and "아르카나" not in t["b2"]["message"] and t["b6"] == {"kind": "custom", "message": plain_intro}, t)
+add("체크 해제 면 \"안녕하세요! 방장님 방송 진행을 도와드리는 AI타로봇 아르카나 봇이에요. 편하게 즐겨 주세요 :)\" 만 custom 으로 나간다 (아르카나 라이브 없음 · roomIntro 도 안 붙임)",
+    t and t["b2"] == {"kind": "custom", "message": plain_intro} and t["plain"] == plain_intro and "아르카나 라이브" not in t["b2"]["message"] and "아르카나 봇이에요" in t["b2"]["message"] and t["b6"] == {"kind": "custom", "message": plain_intro}, t)
 add("저장된 roomIntro 가 길면 200자에서 잘라 넘지 않고, roomIntro 가 없으면 지정 문구 그대로 보낸다",
     t and t["len3"] == 200 and t["b3"]["message"].startswith(arcana_intro) and t["b4"] == {"kind": "custom", "message": arcana_intro}, t)
 add("첫 자기소개 미리보기(dryRun)도 같은 문구로 나가고 결과 제목에 '미리보기'가 뜬다",
@@ -1297,9 +1297,9 @@ add("not_connected 로 거절되면 '스푼 연동을 먼저 해 주세요.' 안
 
 # ── 화면 연결 ────────────────────────────────────────────────────────────
 u = res["화면 연결: 로비 렌더와 상담사 설정 열기에서 패널이 상담사에게만 보이고 상태를 조회한다"]
-add("로비를 그리면 상담사에게는 루나봇 패널(연동 버튼 포함)이 보이고, 일반 내담자에게는 숨겨진다",
+add("로비를 그리면 상담사에게는 아르카나 봇 패널(연동 버튼 포함)이 보이고, 일반 내담자에게는 숨겨진다",
     u and u["shownForStaff"] and u["shownForStaffConnectBtn"] and u["hiddenForClient"], u)
-add("'상담사 설정 · 정산'을 열면 루나봇 상태를 조회해 배지·연동 버튼을 갱신한다",
+add("'상담사 설정 · 정산'을 열면 아르카나 봇 상태를 조회해 배지·연동 버튼을 갱신한다",
     u and u["settingsOpened"] and u["statusQueried"] and u["statusAfterOpen"] == "none" and u["badge"] == "미연동", u)
 
 fails = 0
