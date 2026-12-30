@@ -2,7 +2,7 @@
 #   사용법: python3 supabase/테스트_AI상담사_루나_앱로직.py
 #
 # 확인하는 것
-#   · 로그인 화면 상담사 카드 마키에 '루나' 카드(AI 상담사 · 상시 대기 · 무료 · 무료 타로 & 수다 · SVG 아바타)가
+#   · 로그인 화면 상담사 카드 마키에 '루나' 카드(AI 상담사 · 상시 대기 · 무료 · 무료 타로 & 수다 · 실제 상담사 화보 사진 아바타)가
 #     항상 보이고, 실제 상담사 카드의 개수·모양(상태 배지 없음)은 그대로인지
 #   · 로비 방 목록에 'AI 상담사 루나' 카드가 상담사가 아무도 없어도 항상 보이고,
 #     DB rooms(상태·개수)는 건드리지 않으며 0 MC·무료 입장 표시가 되어 있는지
@@ -229,7 +229,7 @@ globalThis.__res = {
   hasFreeBadge: html.indexOf('>무료<') !== -1,
   lunaName: html.indexOf('auth-luna-name">루나<') !== -1,
   subLabel: html.indexOf('무료 타로 &amp; 수다') !== -1,
-  hasSvg: html.indexOf('<svg') !== -1 && html.indexOf('lunaArtPink') !== -1,
+  hasPhoto: html.indexOf('auth-luna-art') !== -1 && html.indexOf('assets/luna-tarot-portrait.jpg') !== -1 && html.indexOf('<svg') === -1,
   aria: html.indexOf('AI 상담사 루나') !== -1,
   counselorCards: html.split('auth-counselor-card').length - 1,
   lunaFirst: html.indexOf('auth-luna-card') < html.indexOf('auth-counselor-card'),
@@ -263,7 +263,7 @@ globalThis.__res = {
   hasTitle: html.indexOf('AI 상담사 루나') !== -1,
   hasPills: html.indexOf('AI 상담사') !== -1 && html.indexOf('상시 대기') !== -1 && html.indexOf('>무료<') !== -1 && html.indexOf('0 MC') !== -1,
   hasEnterBtn: html.indexOf('app.enterLunaRoom()') !== -1,
-  hasSvgAvatar: html.indexOf('lunaAvPink') !== -1,
+  hasPhotoAvatar: html.indexOf('luna-lobby-avatar') !== -1 && html.indexOf('luna-avatar-img') !== -1 && html.indexOf('assets/luna-tarot-portrait.jpg') !== -1 && html.indexOf('<svg') === -1,
   hasEmptyNotice: html.indexOf('AI 상담사 루나가 항상 기다리고 있어요') !== -1,
   roomsUntouched: before === 0 && app.state.rooms.length === 0,
   hasRoomDataId: html.indexOf('data-room-id="ai-luna-room"') !== -1,
@@ -305,7 +305,12 @@ globalThis.__res = {
   lobbyHidden: document.getElementById('lobbyView').classList.contains('hidden'),
   authHidden: document.getElementById('authScreen').classList.contains('hidden'),
   roomHidden: document.getElementById('roomView').classList.contains('hidden'),
-  heroAvatar: document.getElementById('lunaHeroAvatar').innerHTML.indexOf('<svg') !== -1,
+  heroVideo: (function () {
+    var at = html_full.indexOf('id="lunaHeroAvatar"');
+    var seg = at >= 0 ? html_full.slice(at, at + 500) : '';
+    return /<video[^>]*autoplay[^>]*loop[^>]*muted[^>]*playsinline[^>]*preload="metadata"[^>]*poster="assets\/luna-tarot-portrait\.jpg/.test(seg) && seg.indexOf('assets/luna-tarot-loop.mp4') !== -1;
+  })(),
+  chatAvatarPhoto: document.getElementById('lunaChatLog').innerHTML.indexOf('luna-avatar-img') !== -1 && document.getElementById('lunaChatLog').innerHTML.indexOf('assets/luna-tarot-portrait.jpg') !== -1,
   greeting: lunaAnswers().length === 1 && lunaAnswers()[0].indexOf('건중') !== -1 && lunaAnswers()[0].indexOf('AI 상담사 루나') !== -1,
   chatHtml: document.getElementById('lunaChatLog').innerHTML.indexOf('luna-bubble--luna') !== -1,
   noCalls: allCalls().length === callsBefore,
@@ -612,7 +617,10 @@ globalThis.__res = {
   marqueeCardInShowcase: html_full.indexOf('lunaMarqueeCardHtml()') !== -1,
   lobbyCardInLobby: html_full.indexOf('const lunaCard = this.lunaLobbyCardHtml();') !== -1,
   enterHidesLobby: html_full.indexOf("document.getElementById('lobbyView').classList.add('hidden');\n        document.getElementById('roomView').classList.add('hidden');\n        const view = document.getElementById('lunaRoomView');") !== -1,
-  cssPresent: html_full.indexOf('.luna-lobby-card {') !== -1 && html_full.indexOf('.luna-shell {') !== -1 && html_full.indexOf('.auth-luna-card {') !== -1
+  cssPresent: html_full.indexOf('.luna-lobby-card {') !== -1 && html_full.indexOf('.luna-shell {') !== -1 && html_full.indexOf('.auth-luna-card {') !== -1,
+  heroVideoInRoom: /<video[^>]*autoplay[^>]*loop[^>]*muted[^>]*playsinline[^>]*preload="metadata"[^>]*poster="assets\/luna-tarot-portrait\.jpg/.test(roomHtml) && roomHtml.indexOf('assets/luna-tarot-loop.mp4') !== -1,
+  noOldSvgAvatar: html_full.indexOf('lunaAvMouthClip') === -1 && html_full.indexOf('lunaArtMouthClip') === -1 && html_full.indexOf('lunaRoundAvatarSvg') === -1 && html_full.indexOf('lunaCardArtSvg') === -1,
+  avatarObjectPos: html_full.indexOf('object-position: center 20%') !== -1
 };
 """,
 }
@@ -661,8 +669,8 @@ add("로그인 마키에 루나 카드(auth-luna-card)가 맨 앞에 그려진�
     a and a["hasLunaCard"] and a["lunaFirst"] and a["counselorCards"] == 3, a)
 add("루나 카드에 AI 상담사 · 상시 대기 · 무료 배지와 '루나 · 무료 타로 & 수다'가 보인다",
     a and a["hasAiBadge"] and a["hasAlwaysBadge"] and a["hasFreeBadge"] and a["lunaName"] and a["subLabel"], a)
-add("루나 카드에 연분홍 달·별·타로 카드 SVG 아바타가 들어간다",
-    a and a["hasSvg"] and a["aria"], a)
+add("루나 카드에 실제 상담사 화보 사진 아바타가 들어간다",
+    a and a["hasPhoto"] and a["aria"], a)
 add("로그인 마키 카드는 상태 배지(부재중·상담 중·대기중) 없이 기존과 같은 톤을 유지한다",
     a and a["noStatusWords"] and a["hasCounselorNames"], a)
 add("마키를 그리는 동안 서버 호출을 새로 하지 않는다", a and a["noRpc"], a)
@@ -678,7 +686,7 @@ add("상담사 방이 없어도 로비 맨 앞에 AI 상담사 루나 카드가 
     c and c["hasLunaCard"] and c["hasTitle"] and c["hasEnterBtn"] and c["hasRoomDataId"], c)
 add("로비 루나 카드에 AI 상담사 · 상시 대기 · 무료 · 0 MC 가 표시된다",
     c and c["hasPills"], c)
-add("로비 루나 카드에 원형 SVG 아바타와 안내 문구가 있다", c and c["hasSvgAvatar"] and c["hasEmptyNotice"], c)
+add("로비 루나 카드에 원형 화보 아바타와 안내 문구가 있다", c and c["hasPhotoAvatar"] and c["hasEmptyNotice"], c)
 add("루나 방은 DB rooms 에 끼워 넣지 않는다(상태 배열·개수 그대로)",
     c and c["roomsUntouched"] and c["noFakeRoomInState"], c)
 
@@ -691,7 +699,7 @@ add("루나 카드는 로비의 블러·영상 레이어 규칙을 깨지 않는
 
 e = res["무료 입장: enterLunaRoom 은 DB·코인·서버 호출 없이 전용 방을 열고 인사한다"]
 add("enterLunaRoom 이 로비를 숨기고 루나 방을 연다", e and e["viewShown"] and e["lobbyHidden"] and e["authHidden"] and e["roomHidden"], e)
-add("루나 방을 열면 원형 아바타와 첫 인사가 준비된다", e and e["heroAvatar"] and e["greeting"] and e["chatHtml"], e)
+add("루나 방을 열면 히어로 영상과 화보 아바타, 첫 인사가 준비된다", e and e["heroVideo"] and e["chatAvatarPhoto"] and e["greeting"] and e["chatHtml"], e)
 add("입장·대화에 서버(DB·RPC) 호출이 0건이고 코인·방 목록이 그대로다",
     e and e["noCalls"] and e["coinsSame"] and e["roomsSame"], e)
 add("아직 카드를 뽑기 전에는 리딩 결과가 숨겨져 있다", e and e["readingHidden"], e)
@@ -790,6 +798,8 @@ add("기존 78장 덱 데이터(FULL_78_DECK)·주제 감지·일상어 풀이�
     q and q["lunaConstsExist"] and q["reuseDeckData"], q)
 add("로그인 마키와 로비 방 목록에 루나 카드가 실제로 연결돼 있다",
     q and q["marqueeCardInShowcase"] and q["lobbyCardInLobby"], q)
+add("루나 방 히어로에 무음 루프 영상(autoplay·loop·muted·playsinline·poster)이 들어가고 옛 만화 눈·입 SVG 아바타 코드는 남지 않는다",
+    q and q["heroVideoInRoom"] and q["noOldSvgAvatar"] and q["avatarObjectPos"], q)
 
 fails = 0
 for name, ok, *rest in checks:
