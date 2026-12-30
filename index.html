@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261230173949" />
+  <meta name="arcana-build" content="20261230192602" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2518,9 +2518,9 @@
       border: 1px solid rgba(255, 248, 220, 0.7);
     }
     .luna-lobby-avatar {
-      width: 62px;
-      height: 62px;
-      flex: 0 0 62px;
+      width: 72px;
+      height: 72px;
+      flex: 0 0 72px;
       border-radius: 50%;
       overflow: hidden;
       border: 2px solid rgba(244, 184, 200, 0.75);
@@ -2607,22 +2607,35 @@
       background: radial-gradient(circle at 100% 0%, rgba(231, 199, 122, 0.1), transparent 48%);
     }
 
-    /* 루나 방 히어로: 무음 5초 루프 영상(세로 화보 3:4 프레임 · object-position 으로 얼굴 위주로 담는다) */
+    /* 루나 방 히어로: 무음 5초 루프 영상(세로 화보 3:4 프레임 · object-position 으로 얼굴 위주로 담는다)
+       — 휴대폰에서는 카드 안쪽을 거의 가득 채우는 큰 세로 화면(최대 300px, 3:4)으로 보여 주고,
+       안드로이드 자동재생 차단·절전으로 영상이 멈추면 같은 루프를 담은 애니메이션 WebP(luna-hero-fallback)로
+       바꿔 보여 준다. 어느 쪽이 보이든 영상 프레임 안에서 고개를 살짝 까딱이는 듯한 잔잔한 움직임(lunaGentleAlive)이 살아 있다. */
     .luna-hero-video {
       position: relative;
       display: block;
-      width: 156px;
-      max-width: 100%;
+      width: 100%;
+      max-width: 300px;
       flex: 0 0 auto;
       aspect-ratio: 3 / 4;
       margin: 0 auto;
-      border-radius: 20px;
+      border-radius: 22px;
       overflow: hidden;
       border: 2px solid rgba(244, 184, 200, 0.8);
       background: #171a3d;
-      box-shadow: 0 0 22px rgba(244, 184, 200, 0.4), 0 0 0 4px rgba(244, 184, 200, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+      box-shadow: 0 0 26px rgba(244, 184, 200, 0.42), 0 0 0 4px rgba(244, 184, 200, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
     }
-    .luna-hero-video video {
+    .luna-hero-media {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 36%;
+      animation: lunaGentleAlive 4.6s ease-in-out infinite;
+      will-change: transform;
+    }
+    .luna-hero-media video,
+    .luna-hero-media .luna-hero-fallback {
+      position: absolute;
+      inset: 0;
       display: block;
       width: 100%;
       height: 100%;
@@ -2630,8 +2643,18 @@
       object-position: center 20%;
       pointer-events: none;
     }
+    .luna-hero-media video { z-index: 1; }
+    .luna-hero-media .luna-hero-fallback { z-index: 0; visibility: hidden; }
+    .luna-hero-video.is-webp .luna-hero-media video { visibility: hidden; }
+    .luna-hero-video.is-webp .luna-hero-media .luna-hero-fallback { visibility: visible; }
+    @keyframes lunaGentleAlive {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1.02) rotate(0deg); }
+      20% { transform: translate3d(0, -3px, 0) scale(1.045) rotate(-1.1deg); }
+      45% { transform: translate3d(0, 1px, 0) scale(1.05) rotate(0.6deg); }
+      70% { transform: translate3d(0, -2px, 0) scale(1.045) rotate(1.1deg); }
+    }
     @media (min-width: 640px) {
-      .luna-hero-video { margin: 0; }
+      .luna-hero-video { width: 260px; max-width: 260px; margin: 0; }
     }
 
     /* 버튼 */
@@ -3779,7 +3802,7 @@
   </section>
 
   <!-- 3-2. 🌙 AI 상담사 루나 — 무료 타로 & 능청 수다 전용 방 (서버·DB 저장 없음 · 브라우저 안에서만 동작) -->
-  <section id="lunaRoomView" class="hidden min-h-dvh max-w-3xl mx-auto px-3 py-4 pb-20" aria-label="AI 상담사 루나 무료 방">
+  <section id="lunaRoomView" class="hidden min-h-dvh max-w-3xl mx-auto px-2 sm:px-3 py-3 sm:py-4 pb-20" aria-label="AI 상담사 루나 무료 방">
     <div class="luna-shell">
       <div class="luna-aurora" aria-hidden="true">
         <span class="luna-aurora-orb luna-aurora-orb--a"></span>
@@ -3787,7 +3810,7 @@
         <span class="luna-aurora-orb luna-aurora-orb--c"></span>
         <span class="luna-stars"></span>
       </div>
-      <div class="relative z-10 p-4 sm:p-6">
+      <div class="relative z-10 p-3 sm:p-6">
 
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#f4b8c8]/25">
           <div class="flex items-center gap-2 min-w-0">
@@ -3805,11 +3828,14 @@
           </div>
         </div>
 
-        <div class="luna-hero luna-glass rounded-3xl p-4 mb-4 flex flex-col sm:flex-row sm:items-center gap-3.5">
+        <div class="luna-hero luna-glass rounded-3xl p-3 sm:p-4 mb-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-3.5">
           <div class="luna-hero-video" id="lunaHeroAvatar">
-            <video autoplay loop muted playsinline preload="metadata" poster="assets/luna-tarot-portrait.jpg?v=20261230" role="img" aria-label="AI 상담사 루나">
-              <source src="assets/luna-tarot-loop.mp4?v=20261230" type="video/mp4" />
-            </video>
+            <div class="luna-hero-media">
+              <video autoplay loop muted playsinline preload="auto" poster="assets/luna-tarot-portrait.jpg?v=20261230b" role="img" aria-label="AI 상담사 루나">
+                <source src="assets/luna-tarot-loop.mp4?v=20261230b" type="video/mp4" />
+              </video>
+              <img class="luna-hero-fallback" id="lunaHeroFallbackImg" data-src="assets/luna-tarot-loop.webp?v=20261230b" alt="" aria-hidden="true" draggable="false" decoding="async" />
+            </div>
           </div>
           <div class="min-w-0 text-center sm:text-left">
             <p class="font-display text-[9.5px] tracking-[0.22em] text-[#f4b8c8] mb-1">LUNA · AI TAROT</p>
@@ -3819,7 +3845,7 @@
           </div>
         </div>
 
-        <div class="luna-glass rounded-3xl p-4 mb-4">
+        <div class="luna-glass rounded-3xl p-3 sm:p-4 mb-4">
           <div class="flex items-center justify-between gap-2 mb-2.5">
             <h3 class="text-xs sm:text-sm font-bold text-[#ffeaf2]">🔮 무료 타로 상담 <span class="text-[10px] font-bold text-[#e7c77a]">0 MC</span></h3>
             <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#f4b8c8]/15 border border-[#f4b8c8]/40 text-[#ffd9e7] font-bold whitespace-nowrap">1장 · 3장</span>
@@ -3847,7 +3873,7 @@
           <div id="lunaReadingResult" class="hidden" aria-live="polite"></div>
         </div>
 
-        <div class="luna-glass rounded-3xl p-4">
+        <div class="luna-glass rounded-3xl p-3 sm:p-4">
           <div class="flex items-center justify-between gap-2 mb-2">
             <h3 class="text-xs sm:text-sm font-bold text-[#ffeaf2]">💬 루나와 능청 수다</h3>
             <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#bfe8fa]/10 border border-[#bfe8fa]/40 text-[#d8f2ff] font-bold whitespace-nowrap">무료 · 저장 안 됨</span>
@@ -6051,7 +6077,7 @@
     }
 
     // 루나 아바타(실제 상담사 화보 컷): 9:16 세로 화보를 동그란 아바타·로비 카드·로그인 카드에 object-fit: cover 로 잘라 담는다.
-    var LUNA_PORTRAIT_URL = 'assets/luna-tarot-portrait.jpg?v=20261230';
+    var LUNA_PORTRAIT_URL = 'assets/luna-tarot-portrait.jpg?v=20261230b';
     function lunaAvatarImgHtml() {
       return '<img class="luna-avatar-img" src="' + LUNA_PORTRAIT_URL + '" alt="" draggable="false" decoding="async">';
     }
@@ -15320,7 +15346,7 @@
       // 로비 방 목록에 항상 보이는 AI 상담사 루나 카드 (DB rooms 와 별개 · 0 MC · 정산 제외)
       lunaLobbyCardHtml() {
         return (
-          '<div class="luna-lobby-card opal-glass rounded-3xl p-4 flex flex-col justify-between relative overflow-hidden" data-room-id="' + LUNA_ROOM_ID + '">' +
+          '<div class="luna-lobby-card opal-glass rounded-3xl p-5 flex flex-col justify-between relative overflow-hidden" data-room-id="' + LUNA_ROOM_ID + '">' +
             '<div class="luna-lobby-glow" aria-hidden="true"></div>' +
             '<div class="luna-lobby-stars" aria-hidden="true"></div>' +
             '<div class="relative z-10">' +
@@ -15347,19 +15373,113 @@
         );
       },
 
+      // 안드로이드 절전·자동재생 차단으로 영상이 멈춰 있을 때 같은 5초 루프를 담은
+      // 애니메이션 WebP(assets/luna-tarot-loop.webp)로 바꿔 보여 준다. (처음 필요할 때만 내려받는다)
+      lunaHeroShowWebpFallback() {
+        try {
+          const wrap = document.getElementById('lunaHeroAvatar');
+          if (wrap && wrap.classList && typeof wrap.classList.add === 'function') wrap.classList.add('is-webp');
+          const img = document.getElementById('lunaHeroFallbackImg');
+          if (img && typeof img.getAttribute === 'function') {
+            const cur = img.getAttribute('src');
+            const dataSrc = img.getAttribute('data-src');
+            if ((!cur || cur === '') && dataSrc && typeof img.setAttribute === 'function') img.setAttribute('src', dataSrc);
+          }
+        } catch (err) {}
+      },
+
       // 루나 방 히어로 영상(무음 5초 루프) 재생/정지 — 방을 열면 재생하고 나가면 멈춰 배터리를 아낀다.
+      // 안드로이드 크롬은 muted 속성만으로는 자동재생이 막히는 경우가 있어 스크립트로 한 번 더 강제하고,
+      // play() 가 거부되거나 잠시 뒤에도 재생이 시작되지 않으면 애니메이션 WebP 로 바꿔 보여 준다.
+      // 손가락 터치·화면 복귀·데이터 준비(canplay) 때 영상 재생을 다시 시도하고, 실제로 재생이 시작되면 영상으로 돌아온다.
       playLunaHeroVideo(shouldPlay) {
         try {
           if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
           const heroVideo = document.querySelector('#lunaHeroAvatar video');
           if (!heroVideo) return;
-          if (shouldPlay) {
-            if (typeof heroVideo.play === 'function') {
-              const pr = heroVideo.play();
-              if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+          if (!shouldPlay) {
+            if (typeof heroVideo.pause === 'function') heroVideo.pause();
+            if (this._lunaHeroAliveTimer) {
+              try { clearTimeout(this._lunaHeroAliveTimer); } catch (err) {}
+              this._lunaHeroAliveTimer = null;
             }
-          } else if (typeof heroVideo.pause === 'function') {
-            heroVideo.pause();
+            return;
+          }
+          const self = this;
+          // 1) 자동재생을 확실히 하기 위한 속성을 스크립트로도 강제한다.
+          try {
+            heroVideo.muted = true;
+            heroVideo.defaultMuted = true;
+            heroVideo.playsInline = true;
+            if (typeof heroVideo.setAttribute === 'function') {
+              heroVideo.setAttribute('muted', '');
+              heroVideo.setAttribute('playsinline', '');
+              heroVideo.setAttribute('webkit-playsinline', '');
+            }
+            if (heroVideo.preload !== 'auto') heroVideo.preload = 'auto';
+            if (typeof heroVideo.load === 'function' && (heroVideo.error || heroVideo.networkState === 3)) {
+              try { heroVideo.load(); } catch (err) {}
+            }
+          } catch (err) {}
+
+          const roomShown = () => {
+            const v = document.getElementById('lunaRoomView');
+            return !!(v && v.classList && !v.classList.contains('hidden'));
+          };
+          const backToVideo = () => {
+            try {
+              const wrap = document.getElementById('lunaHeroAvatar');
+              if (wrap && wrap.classList && wrap.classList.contains('is-webp') && !heroVideo.paused && !heroVideo.ended) wrap.classList.remove('is-webp');
+            } catch (err) {}
+          };
+          const attemptPlay = () => {
+            if (!roomShown()) return;
+            let pr;
+            try { pr = heroVideo.play(); } catch (err) { self.lunaHeroShowWebpFallback(); return; }
+            if (pr && typeof pr.then === 'function') {
+              pr.then(backToVideo).catch(() => { if (roomShown()) self.lunaHeroShowWebpFallback(); });
+            } else if (heroVideo.paused) {
+              self.lunaHeroShowWebpFallback();
+            }
+          };
+
+          attemptPlay();
+
+          // 2) play() 가 성공한 척 멈춰 있는 경우(데이터 부족·절전·디코딩 실패)까지 잡는다:
+          //    1.3초 뒤에도 재생이 시작되지 않았으면 WebP 로 전환한다.
+          if (this._lunaHeroAliveTimer) {
+            try { clearTimeout(this._lunaHeroAliveTimer); } catch (err) {}
+            this._lunaHeroAliveTimer = null;
+          }
+          const startTime = (typeof heroVideo.currentTime === 'number') ? heroVideo.currentTime : 0;
+          this._lunaHeroAliveTimer = setTimeout(() => {
+            self._lunaHeroAliveTimer = null;
+            try {
+              if (!roomShown()) return;
+              const notStarted = (typeof heroVideo.readyState === 'number' && heroVideo.readyState < 2)
+                || heroVideo.paused
+                || heroVideo.currentTime === startTime;
+              if (notStarted) self.lunaHeroShowWebpFallback();
+            } catch (err) {}
+          }, 1300);
+
+          // 3) 첫 손가락 터치·화면 복귀·canplay 때 한 번 더 재생을 시도한다(처음 한 번만 등록).
+          if (!this._lunaHeroRetryBound) {
+            this._lunaHeroRetryBound = true;
+            const retry = () => { attemptPlay(); };
+            try {
+              if (typeof document.addEventListener === 'function') {
+                document.addEventListener('pointerdown', retry, { passive: true });
+                document.addEventListener('touchstart', retry, { passive: true });
+                document.addEventListener('visibilitychange', () => {
+                  if (typeof document.visibilityState === 'undefined' || document.visibilityState === 'visible') retry();
+                });
+              }
+              if (typeof heroVideo.addEventListener === 'function') {
+                heroVideo.addEventListener('canplay', retry);
+                heroVideo.addEventListener('playing', backToVideo);
+              }
+            } catch (err) {}
           }
         } catch (err) {}
       },

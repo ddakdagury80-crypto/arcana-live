@@ -307,8 +307,13 @@ globalThis.__res = {
   roomHidden: document.getElementById('roomView').classList.contains('hidden'),
   heroVideo: (function () {
     var at = html_full.indexOf('id="lunaHeroAvatar"');
-    var seg = at >= 0 ? html_full.slice(at, at + 500) : '';
-    return /<video[^>]*autoplay[^>]*loop[^>]*muted[^>]*playsinline[^>]*preload="metadata"[^>]*poster="assets\/luna-tarot-portrait\.jpg/.test(seg) && seg.indexOf('assets/luna-tarot-loop.mp4') !== -1;
+    var seg = at >= 0 ? html_full.slice(at, at + 900) : '';
+    return /<video[^>]*autoplay[^>]*loop[^>]*muted[^>]*playsinline[^>]*preload="auto"[^>]*poster="assets\/luna-tarot-portrait\.jpg/.test(seg) && seg.indexOf('assets/luna-tarot-loop.mp4') !== -1;
+  })(),
+  heroFallbackImg: (function () {
+    var at = html_full.indexOf('id="lunaHeroAvatar"');
+    var seg = at >= 0 ? html_full.slice(at, at + 900) : '';
+    return seg.indexOf('luna-hero-media') !== -1 && seg.indexOf('luna-hero-fallback') !== -1 && seg.indexOf('assets/luna-tarot-loop.webp') !== -1;
   })(),
   chatAvatarPhoto: document.getElementById('lunaChatLog').innerHTML.indexOf('luna-avatar-img') !== -1 && document.getElementById('lunaChatLog').innerHTML.indexOf('assets/luna-tarot-portrait.jpg') !== -1,
   greeting: lunaAnswers().length === 1 && lunaAnswers()[0].indexOf('건중') !== -1 && lunaAnswers()[0].indexOf('AI 상담사 루나') !== -1,
@@ -319,6 +324,45 @@ globalThis.__res = {
   noCoinText: String(view.innerHTML || '').length >= 0,
   readingHidden: document.getElementById('lunaReadingResult').classList.contains('hidden')
 };
+""",
+    "히어로 영상 재생 보강: 자동재생이 막히면 애니메이션 WebP 로 바꾸고 속성을 강제한다": r"""
+reset();
+var fakeVideo = {
+  muted: false, defaultMuted: false, playsInline: false, preload: 'metadata', paused: true, ended: false,
+  readyState: 1, networkState: 2, currentTime: 0, error: null,
+  attrs: {}, listeners: {},
+  setAttribute: function (k, v) { this.attrs[k] = v; },
+  addEventListener: function (k, fn) { this.listeners[k] = fn; },
+  play: function () { return Promise.reject(new Error('NotAllowedError')); },
+  pause: function () { this.paused = true; }
+};
+var origQS = document.querySelector;
+document.querySelector = function (sel) { return sel === '#lunaHeroAvatar video' ? fakeVideo : null; };
+document.getElementById('lunaHeroFallbackImg').setAttribute('data-src', 'assets/luna-tarot-loop.webp?v=20261230b');
+document.getElementById('lunaHeroFallbackImg').setAttribute('src', '');
+document.getElementById('lunaHeroAvatar').classList.remove('is-webp');
+app._lunaHeroRetryBound = false;
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+var wrap = document.getElementById('lunaHeroAvatar');
+globalThis.__done = false;
+Promise.resolve().then(function () { return null; }).then(function () {
+  var img = document.getElementById('lunaHeroFallbackImg');
+  document.querySelector = origQS;
+  globalThis.__res = {
+    isWebp: wrap.classList.contains('is-webp'),
+    imgSrc: img.getAttribute('src'),
+    forcedMuted: fakeVideo.muted === true && fakeVideo.defaultMuted === true && fakeVideo.playsInline === true,
+    attrMuted: fakeVideo.attrs.muted === '',
+    attrInline: fakeVideo.attrs.playsinline === '',
+    attrWebkit: fakeVideo.attrs['webkit-playsinline'] === '',
+    preload: fakeVideo.preload,
+    retryBound: app._lunaHeroRetryBound === true,
+    canplayBound: typeof fakeVideo.listeners.canplay === 'function',
+    playingBound: typeof fakeVideo.listeners.playing === 'function'
+  };
+  globalThis.__done = true;
+});
 """,
     "무료 입장: 로그인 전에는 들어올 수 없고 안내만 뜬다": r"""
 reset();
@@ -618,7 +662,11 @@ globalThis.__res = {
   lobbyCardInLobby: html_full.indexOf('const lunaCard = this.lunaLobbyCardHtml();') !== -1,
   enterHidesLobby: html_full.indexOf("document.getElementById('lobbyView').classList.add('hidden');\n        document.getElementById('roomView').classList.add('hidden');\n        const view = document.getElementById('lunaRoomView');") !== -1,
   cssPresent: html_full.indexOf('.luna-lobby-card {') !== -1 && html_full.indexOf('.luna-shell {') !== -1 && html_full.indexOf('.auth-luna-card {') !== -1,
-  heroVideoInRoom: /<video[^>]*autoplay[^>]*loop[^>]*muted[^>]*playsinline[^>]*preload="metadata"[^>]*poster="assets\/luna-tarot-portrait\.jpg/.test(roomHtml) && roomHtml.indexOf('assets/luna-tarot-loop.mp4') !== -1,
+  heroVideoInRoom: /<video[^>]*autoplay[^>]*loop[^>]*muted[^>]*playsinline[^>]*preload="auto"[^>]*poster="assets\/luna-tarot-portrait\.jpg/.test(roomHtml) && roomHtml.indexOf('assets/luna-tarot-loop.mp4') !== -1,
+  heroFallbackInRoom: roomHtml.indexOf('luna-hero-media') !== -1 && roomHtml.indexOf('luna-hero-fallback') !== -1 && roomHtml.indexOf('assets/luna-tarot-loop.webp') !== -1,
+  heroAliveCss: html_full.indexOf('@keyframes lunaGentleAlive') !== -1 && html_full.indexOf('animation: lunaGentleAlive') !== -1,
+  heroWideCss: /\.luna-hero-video \{[^}]*width: 100%;[^}]*max-width: 300px;[^}]*aspect-ratio: 3 \/ 4;/.test(html_full),
+  heroFallbackJs: html_full.indexOf('lunaHeroShowWebpFallback() {') !== -1 && html_full.indexOf('heroVideo.defaultMuted = true') !== -1 && html_full.indexOf('heroVideo.playsInline = true') !== -1 && html_full.indexOf("heroVideo.setAttribute('webkit-playsinline', '')") !== -1,
   noOldSvgAvatar: html_full.indexOf('lunaAvMouthClip') === -1 && html_full.indexOf('lunaArtMouthClip') === -1 && html_full.indexOf('lunaRoundAvatarSvg') === -1 && html_full.indexOf('lunaCardArtSvg') === -1,
   avatarObjectPos: html_full.indexOf('object-position: center 20%') !== -1
 };
@@ -699,10 +747,18 @@ add("루나 카드는 로비의 블러·영상 레이어 규칙을 깨지 않는
 
 e = res["무료 입장: enterLunaRoom 은 DB·코인·서버 호출 없이 전용 방을 열고 인사한다"]
 add("enterLunaRoom 이 로비를 숨기고 루나 방을 연다", e and e["viewShown"] and e["lobbyHidden"] and e["authHidden"] and e["roomHidden"], e)
-add("루나 방을 열면 히어로 영상과 화보 아바타, 첫 인사가 준비된다", e and e["heroVideo"] and e["chatAvatarPhoto"] and e["greeting"] and e["chatHtml"], e)
+add("루나 방을 열면 히어로 영상·애니메이션 WebP 대체 이미지와 화보 아바타, 첫 인사가 준비된다", e and e["heroVideo"] and e["heroFallbackImg"] and e["chatAvatarPhoto"] and e["greeting"] and e["chatHtml"], e)
 add("입장·대화에 서버(DB·RPC) 호출이 0건이고 코인·방 목록이 그대로다",
     e and e["noCalls"] and e["coinsSame"] and e["roomsSame"], e)
 add("아직 카드를 뽑기 전에는 리딩 결과가 숨겨져 있다", e and e["readingHidden"], e)
+
+r = res["히어로 영상 재생 보강: 자동재생이 막히면 애니메이션 WebP 로 바꾸고 속성을 강제한다"]
+add("히어로 영상에 muted·playsInline·preload=auto 를 스크립트로 강제한다",
+    r and r["forcedMuted"] and r["attrMuted"] and r["attrInline"] and r["attrWebkit"] and r["preload"] == "auto", r)
+add("play() 가 거부되면 애니메이션 WebP 로 전환하고 필요할 때만 내려받는다",
+    r and r["isWebp"] and r["imgSrc"] == "assets/luna-tarot-loop.webp?v=20261230b", r)
+add("손가락 터치·화면 복귀·canplay·playing 이벤트로 다시 재생하도록 걸어 둔다",
+    r and r["retryBound"] and r["canplayBound"] and r["playingBound"], r)
 
 f = res["무료 입장: 로그인 전에는 들어올 수 없고 안내만 뜬다"]
 add("로그인 전에는 루나 방이 열리지 않고 안내 토스트만 뜬다",
@@ -798,8 +854,10 @@ add("기존 78장 덱 데이터(FULL_78_DECK)·주제 감지·일상어 풀이�
     q and q["lunaConstsExist"] and q["reuseDeckData"], q)
 add("로그인 마키와 로비 방 목록에 루나 카드가 실제로 연결돼 있다",
     q and q["marqueeCardInShowcase"] and q["lobbyCardInLobby"], q)
-add("루나 방 히어로에 무음 루프 영상(autoplay·loop·muted·playsinline·poster)이 들어가고 옛 만화 눈·입 SVG 아바타 코드는 남지 않는다",
+add("루나 방 히어로에 무음 루프 영상(autoplay·loop·muted·playsinline·preload=auto·poster)이 들어가고 옛 만화 눈·입 SVG 아바타 코드는 남지 않는다",
     q and q["heroVideoInRoom"] and q["noOldSvgAvatar"] and q["avatarObjectPos"], q)
+add("히어로에 애니메이션 WebP 대체 이미지·큰 프레임(최대 300px, 3:4)·고개 까딱임 CSS·재생 보강 JS 가 들어간다",
+    q and q["heroFallbackInRoom"] and q["heroAliveCss"] and q["heroWideCss"] and q["heroFallbackJs"], q)
 
 fails = 0
 for name, ok, *rest in checks:
