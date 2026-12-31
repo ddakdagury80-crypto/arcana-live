@@ -906,7 +906,7 @@ globalThis.__res = {
   noBgImageUrl: html.indexOf('background-image: url') === -1,
   darkBg: html.indexOf('background: #120c18;') !== -1,
   clientNotifyBtn: html.indexOf('● 상담 중 · 안내 보기') !== -1,
-  evilNoVideo: html2.indexOf('<video') === -1,
+  evilNoVideo: (html2.match(/<video/g) || []).length === (html2.match(/class="luna-lobby-media"/g) || []).length,
   evilNotInHtml: html2.indexOf('evil.example.com') === -1
 };
 """,
@@ -1127,7 +1127,7 @@ globalThis.__res = {
   quoteDropped: r3.bgImage === '',
   evilDropped: r4.bgImage === '',
   tooLongDropped: r5.bgImage === '',
-  lobbyNoBgVideo: html.indexOf('<video') === -1,
+  lobbyNoBgVideo: (html.match(/<video/g) || []).length === (html.match(/class="luna-lobby-media"/g) || []).length,
   lobbyNoBgUrl: html.indexOf(videoBg) === -1,
   lobbyNoLegacyBg: html.indexOf(legacy) === -1,
   lobbyArtCards: html.split('card-art-card').length - 1,
@@ -1325,7 +1325,7 @@ app.setDefaultRoomBg('rose').then(function (res) {
     bgRpcEmpty: bgRpcs.length ? bgRpcs[0].args.p_bg_image === '' : false,
     cardRpcCount: findRpcs('arcana_set_room_card_art').length,
     lobbyKeepsArt: html.indexOf("url('" + SMALL_ART + "')") !== -1,
-    lobbyNoVideo: html.indexOf('<video') === -1,
+    lobbyNoVideo: (html.match(/<video/g) || []).length === (html.match(/class="luna-lobby-media"/g) || []).length,
     bgStatusPreset: el('roomBgStatus').textContent.indexOf('기본') !== -1,
     toastDefault: logs.some(function (t) { return t.indexOf('기본 배경') !== -1 && t.indexOf('로비 카드 그림은 그대로') !== -1; }),
     toasts: logs.slice()

@@ -229,7 +229,14 @@ globalThis.__res = {
   hasFreeBadge: html.indexOf('>무료<') !== -1,
   lunaName: html.indexOf('auth-luna-name">루나<') !== -1,
   subLabel: html.indexOf('무료 타로 &amp; 수다') !== -1,
-  hasPhoto: html.indexOf('auth-luna-art') !== -1 && html.indexOf('assets/luna-tarot-portrait.jpg') !== -1 && html.indexOf('<svg') === -1,
+  hasPhoto: html.indexOf('auth-luna-art') !== -1 && html.indexOf('assets/luna-tarot-loop.webp') !== -1 && html.indexOf('<svg') === -1,
+  lunaAnimatedWebp: html.indexOf('auth-luna-media') !== -1 && (function () {
+    var at = html.indexOf('auth-luna-card');
+    var end = html.indexOf('auth-counselor-card', at);
+    var seg = at >= 0 ? html.slice(at, end >= 0 ? end : at + 1200) : '';
+    return seg.indexOf('auth-luna-media') !== -1 && seg.indexOf('assets/luna-tarot-loop.webp') !== -1 && seg.indexOf('<video') === -1;
+  })(),
+  lunaImgAliveCss: html_full.indexOf('#authScreen .auth-luna-card .auth-luna-media') !== -1 && html_full.indexOf('animation: lunaGentleAlive 4.6s ease-in-out infinite') !== -1,
   aria: html.indexOf('AI 상담사 루나') !== -1,
   counselorCards: html.split('auth-counselor-card').length - 1,
   lunaFirst: html.indexOf('auth-luna-card') < html.indexOf('auth-counselor-card'),
@@ -263,7 +270,11 @@ globalThis.__res = {
   hasTitle: html.indexOf('AI 상담사 루나') !== -1,
   hasPills: html.indexOf('AI 상담사') !== -1 && html.indexOf('상시 대기') !== -1 && html.indexOf('>무료<') !== -1 && html.indexOf('0 MC') !== -1,
   hasEnterBtn: html.indexOf('app.enterLunaRoom()') !== -1,
-  hasPhotoAvatar: html.indexOf('luna-lobby-avatar') !== -1 && html.indexOf('luna-avatar-img') !== -1 && html.indexOf('assets/luna-tarot-portrait.jpg') !== -1 && html.indexOf('<svg') === -1,
+  hasFullBleedVideo: html.indexOf('luna-lobby-media') !== -1 && /<video[^>]*autoplay[^>]*loop[^>]*muted[^>]*playsinline[^>]*preload="auto"[^>]*poster="assets\/luna-tarot-portrait\.jpg/.test(html) && html.indexOf('assets/luna-tarot-loop.mp4') !== -1,
+  hasFallbackWebp: html.indexOf('luna-lobby-fallback') !== -1 && html.indexOf('data-src="assets/luna-tarot-loop.webp') !== -1,
+  hasShade: html.indexOf('luna-lobby-shade') !== -1,
+  hasCopy: html.indexOf('무료 타로 &amp; 능청스러운 수다 · 사람 상담사가 아닌 AI예요') !== -1,
+  noOldAvatar: html.indexOf('luna-lobby-avatar') === -1,
   hasEmptyNotice: html.indexOf('AI 상담사 루나가 항상 기다리고 있어요') !== -1,
   roomsUntouched: before === 0 && app.state.rooms.length === 0,
   hasRoomDataId: html.indexOf('data-room-id="ai-luna-room"') !== -1,
@@ -287,7 +298,11 @@ globalThis.__res = {
   lunaFirst: html.indexOf('luna-lobby-card') < html.indexOf('유진의 연애 리딩'),
   badge: document.getElementById('roomCountBadge').textContent,
   noBackdropInline: html.indexOf('backdrop-filter') === -1,
-  lunaNoVideo: html.indexOf('<video') === -1
+  lunaHasVideo: html.indexOf('luna-lobby-media') !== -1 && html.indexOf('<video') !== -1,
+  lunaNotCardArtCard: (function () {
+    var at = html.indexOf('luna-lobby-card');
+    return at !== -1 && html.slice(at, at + 200).indexOf('card-art-card') === -1;
+  })()
 };
 """,
     "무료 입장: enterLunaRoom 은 DB·코인·서버 호출 없이 전용 방을 열고 인사한다": r"""
@@ -338,7 +353,7 @@ var fakeVideo = {
 };
 var origQS = document.querySelector;
 document.querySelector = function (sel) { return sel === '#lunaHeroAvatar video' ? fakeVideo : null; };
-document.getElementById('lunaHeroFallbackImg').setAttribute('data-src', 'assets/luna-tarot-loop.webp?v=20261230b');
+document.getElementById('lunaHeroFallbackImg').setAttribute('data-src', 'assets/luna-tarot-loop.webp?v=20261231a');
 document.getElementById('lunaHeroFallbackImg').setAttribute('src', '');
 document.getElementById('lunaHeroAvatar').classList.remove('is-webp');
 app._lunaHeroRetryBound = false;
@@ -363,6 +378,92 @@ Promise.resolve().then(function () { return null; }).then(function () {
   };
   globalThis.__done = true;
 });
+""",
+    "로비 루나 카드 영상 보강: 자동재생이 막히면 애니메이션 WebP 로 바꾸고 속성을 강제한다": r"""
+reset();
+var fakeCard = {
+  classList: (function () { var c = {}; return { add: function (k) { c[k] = true; }, remove: function (k) { delete c[k]; }, contains: function (k) { return !!c[k]; } }; })(),
+  isConnected: true,
+  _lunaLobbyRetry: null,
+  video: null, img: null,
+  querySelector: function (sel) { return sel === 'video' ? this.video : (sel === '.luna-lobby-fallback' ? this.img : null); }
+};
+var fakeVideo = {
+  muted: false, defaultMuted: false, playsInline: false, preload: 'metadata', paused: true, ended: false,
+  readyState: 1, networkState: 2, currentTime: 0, error: null,
+  attrs: {}, listeners: {},
+  setAttribute: function (k, v) { this.attrs[k] = v; },
+  addEventListener: function (k, fn) { this.listeners[k] = fn; },
+  play: function () { return Promise.reject(new Error('NotAllowedError')); },
+  pause: function () { this.paused = true; }
+};
+var fakeImg = {
+  attrs: {},
+  getAttribute: function (k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+  setAttribute: function (k, v) { this.attrs[k] = v; }
+};
+fakeImg.attrs['data-src'] = 'assets/luna-tarot-loop.webp?v=20261231a';
+fakeImg.attrs['src'] = '';
+fakeCard.video = fakeVideo; fakeCard.img = fakeImg;
+var origQS = document.querySelector;
+document.querySelector = function (sel) { return sel === '#roomListGrid .luna-lobby-card' ? fakeCard : null; };
+app._lunaLobbyRetryBound = false;
+app._lunaLobbyAliveTimer = null;
+app.startLunaLobbyVideo();
+globalThis.__done = false;
+Promise.resolve().then(function () { return null; }).then(function () {
+  document.querySelector = origQS;
+  globalThis.__res = {
+    isWebp: fakeCard.classList.contains('is-webp'),
+    imgSrc: fakeImg.attrs.src,
+    forcedMuted: fakeVideo.muted === true && fakeVideo.defaultMuted === true && fakeVideo.playsInline === true,
+    attrMuted: fakeVideo.attrs.muted === '',
+    attrInline: fakeVideo.attrs.playsinline === '',
+    attrWebkit: fakeVideo.attrs['webkit-playsinline'] === '',
+    preload: fakeVideo.preload,
+    retryBound: app._lunaLobbyRetryBound === true,
+    canplayBound: typeof fakeVideo.listeners.canplay === 'function',
+    playingBound: typeof fakeVideo.listeners.playing === 'function',
+    retryFn: typeof fakeCard._lunaLobbyRetry === 'function'
+  };
+  globalThis.__done = true;
+});
+""",
+    "로비 루나 카드 영상 보강: 1.3초 뒤에도 재생되지 않으면 WebP 로 바꾼다": r"""
+reset();
+var fakeCard = {
+  classList: (function () { var c = {}; return { add: function (k) { c[k] = true; }, remove: function (k) { delete c[k]; }, contains: function (k) { return !!c[k]; } }; })(),
+  isConnected: true, _lunaLobbyRetry: null, video: null, img: null,
+  querySelector: function (sel) { return sel === 'video' ? this.video : (sel === '.luna-lobby-fallback' ? this.img : null); }
+};
+var fakeVideo = {
+  muted: false, defaultMuted: false, playsInline: false, preload: 'auto', paused: true, ended: false,
+  readyState: 1, networkState: 2, currentTime: 0, error: null, attrs: {}, listeners: {},
+  setAttribute: function (k, v) { this.attrs[k] = v; },
+  addEventListener: function (k, fn) { this.listeners[k] = fn; },
+  play: function () { return Promise.resolve(); },
+  pause: function () { this.paused = true; }
+};
+var fakeImg = {
+  attrs: { 'data-src': 'assets/luna-tarot-loop.webp?v=20261231a', 'src': '' },
+  getAttribute: function (k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+  setAttribute: function (k, v) { this.attrs[k] = v; }
+};
+fakeCard.video = fakeVideo; fakeCard.img = fakeImg;
+var origQS = document.querySelector;
+document.querySelector = function (sel) { return sel === '#roomListGrid .luna-lobby-card' ? fakeCard : null; };
+app._lunaLobbyRetryBound = false;
+app._lunaLobbyAliveTimer = null;
+app.startLunaLobbyVideo();
+var timers = pendingTimers.slice();
+for (var i = 0; i < timers.length; i++) { try { timers[i](); } catch (e) {} }
+document.querySelector = origQS;
+globalThis.__res = {
+  isWebp: fakeCard.classList.contains('is-webp'),
+  imgSrc: fakeImg.attrs.src,
+  paused: fakeVideo.paused,
+  timerCount: timers.length
+};
 """,
     "무료 입장: 로그인 전에는 들어올 수 없고 안내만 뜬다": r"""
 reset();
@@ -667,6 +768,12 @@ globalThis.__res = {
   heroAliveCss: html_full.indexOf('@keyframes lunaGentleAlive') !== -1 && html_full.indexOf('animation: lunaGentleAlive') !== -1,
   heroWideCss: /\.luna-hero-video \{[^}]*width: 100%;[^}]*max-width: 300px;[^}]*aspect-ratio: 3 \/ 4;/.test(html_full),
   heroFallbackJs: html_full.indexOf('lunaHeroShowWebpFallback() {') !== -1 && html_full.indexOf('heroVideo.defaultMuted = true') !== -1 && html_full.indexOf('heroVideo.playsInline = true') !== -1 && html_full.indexOf("heroVideo.setAttribute('webkit-playsinline', '')") !== -1,
+  marqueeAnimCss: html_full.indexOf('#authScreen .auth-luna-card .auth-luna-media') !== -1 && html_full.indexOf('animation: lunaGentleAlive 4.6s ease-in-out infinite') !== -1,
+  lobbyFullBleedCss: /\.luna-lobby-card \{[^}]*min-height: 360px;[^}]*background: #120c18/.test(html_full) && /\.luna-lobby-media \{[^}]*animation: lunaGentleAlive 4.6s ease-in-out infinite/.test(html_full) && /\.luna-lobby-media video,\s*\.luna-lobby-media \.luna-lobby-fallback \{[^}]*object-fit: cover;[^}]*object-position: center 12%/.test(html_full) && html_full.indexOf('.luna-lobby-shade {') !== -1 && html_full.indexOf('.luna-lobby-card.is-webp .luna-lobby-media .luna-lobby-fallback { visibility: visible; }') !== -1,
+  lobbyFallbackJs: html_full.indexOf('startLunaLobbyVideo() {') !== -1 && html_full.indexOf("card.classList.add('is-webp')") !== -1 && html_full.indexOf("video.addEventListener('canplay', attemptPlay)") !== -1 && html_full.indexOf("video.addEventListener('playing', backToVideo)") !== -1,
+  lobbyMediaCall: html_full.indexOf('this.startLunaLobbyVideo();') !== -1,
+  lunaLoopConsts: html_full.indexOf("var LUNA_LOOP_MP4_URL = 'assets/luna-tarot-loop.mp4?v=20261231a';") !== -1 && html_full.indexOf("var LUNA_LOOP_WEBP_URL = 'assets/luna-tarot-loop.webp?v=20261231a';") !== -1,
+  lunaUrlsFresh: html_full.indexOf('luna-tarot-loop.mp4?v=20261230b') === -1 && html_full.indexOf('luna-tarot-loop.webp?v=20261230b') === -1 && html_full.indexOf('luna-tarot-portrait.jpg?v=20261230b') === -1 && html_full.indexOf('luna-tarot-loop.mp4?v=20261231a') !== -1,
   noOldSvgAvatar: html_full.indexOf('lunaAvMouthClip') === -1 && html_full.indexOf('lunaArtMouthClip') === -1 && html_full.indexOf('lunaRoundAvatarSvg') === -1 && html_full.indexOf('lunaCardArtSvg') === -1,
   avatarObjectPos: html_full.indexOf('object-position: center 20%') !== -1
 };
@@ -717,8 +824,8 @@ add("로그인 마키에 루나 카드(auth-luna-card)가 맨 앞에 그려진�
     a and a["hasLunaCard"] and a["lunaFirst"] and a["counselorCards"] == 3, a)
 add("루나 카드에 AI 상담사 · 상시 대기 · 무료 배지와 '루나 · 무료 타로 & 수다'가 보인다",
     a and a["hasAiBadge"] and a["hasAlwaysBadge"] and a["hasFreeBadge"] and a["lunaName"] and a["subLabel"], a)
-add("루나 카드에 실제 상담사 화보 사진 아바타가 들어간다",
-    a and a["hasPhoto"] and a["aria"], a)
+add("루나 카드에 실제 상담사 화보가 애니메이션 WebP(img)로 들어가고 영상 대신 가벼운 이미지로 움직인다(마키 복제 대비)",
+    a and a["hasPhoto"] and a["aria"] and a["lunaAnimatedWebp"] and a["lunaImgAliveCss"], a)
 add("로그인 마키 카드는 상태 배지(부재중·상담 중·대기중) 없이 기존과 같은 톤을 유지한다",
     a and a["noStatusWords"] and a["hasCounselorNames"], a)
 add("마키를 그리는 동안 서버 호출을 새로 하지 않는다", a and a["noRpc"], a)
@@ -734,7 +841,8 @@ add("상담사 방이 없어도 로비 맨 앞에 AI 상담사 루나 카드가 
     c and c["hasLunaCard"] and c["hasTitle"] and c["hasEnterBtn"] and c["hasRoomDataId"], c)
 add("로비 루나 카드에 AI 상담사 · 상시 대기 · 무료 · 0 MC 가 표시된다",
     c and c["hasPills"], c)
-add("로비 루나 카드에 원형 화보 아바타와 안내 문구가 있다", c and c["hasPhotoAvatar"] and c["hasEmptyNotice"], c)
+add("로비 루나 카드에 풀블리드 무음 루프 영상·애니메이션 WebP 대체·다크 그라데이션·안내 문구가 있다",
+    c and c["hasFullBleedVideo"] and c["hasFallbackWebp"] and c["hasShade"] and c["hasCopy"] and c["noOldAvatar"] and c["hasEmptyNotice"], c)
 add("루나 방은 DB rooms 에 끼워 넣지 않는다(상태 배열·개수 그대로)",
     c and c["roomsUntouched"] and c["noFakeRoomInState"], c)
 
@@ -743,7 +851,7 @@ add("실제 상담방 카드들과 함께 보이고 루나 카드가 맨 앞이�
     d and d["hasLuna"] and d["hasRooms"] and d["lunaFirst"], d)
 add("카드 일러스트 개수 계산(card-art-card)은 실제 방 수 하나만 센다", d and d["artCards"] == 1, d)
 add("로비 방 개수 배지에 AI 루나 상시 대기를 덧붙여 안내한다", d and "AI 루나 상시 대기" in d["badge"], d)
-add("루나 카드는 로비의 블러·영상 레이어 규칙을 깨지 않는다", d and d["noBackdropInline"] and d["lunaNoVideo"], d)
+add("루나 카드는 유진 영상 카드처럼 풀블리드지만 card-art-card 계산을 건드리지 않고, 로비 인라인 블러도 없다", d and d["noBackdropInline"] and d["lunaHasVideo"] and d["lunaNotCardArtCard"], d)
 
 e = res["무료 입장: enterLunaRoom 은 DB·코인·서버 호출 없이 전용 방을 열고 인사한다"]
 add("enterLunaRoom 이 로비를 숨기고 루나 방을 연다", e and e["viewShown"] and e["lobbyHidden"] and e["authHidden"] and e["roomHidden"], e)
@@ -756,7 +864,7 @@ r = res["히어로 영상 재생 보강: 자동재생이 막히면 애니메이�
 add("히어로 영상에 muted·playsInline·preload=auto 를 스크립트로 강제한다",
     r and r["forcedMuted"] and r["attrMuted"] and r["attrInline"] and r["attrWebkit"] and r["preload"] == "auto", r)
 add("play() 가 거부되면 애니메이션 WebP 로 전환하고 필요할 때만 내려받는다",
-    r and r["isWebp"] and r["imgSrc"] == "assets/luna-tarot-loop.webp?v=20261230b", r)
+    r and r["isWebp"] and r["imgSrc"] == "assets/luna-tarot-loop.webp?v=20261231a", r)
 add("손가락 터치·화면 복귀·canplay·playing 이벤트로 다시 재생하도록 걸어 둔다",
     r and r["retryBound"] and r["canplayBound"] and r["playingBound"], r)
 
@@ -858,6 +966,23 @@ add("루나 방 히어로에 무음 루프 영상(autoplay·loop·muted·playsin
     q and q["heroVideoInRoom"] and q["noOldSvgAvatar"] and q["avatarObjectPos"], q)
 add("히어로에 애니메이션 WebP 대체 이미지·큰 프레임(최대 300px, 3:4)·고개 까딱임 CSS·재생 보강 JS 가 들어간다",
     q and q["heroFallbackInRoom"] and q["heroAliveCss"] and q["heroWideCss"] and q["heroFallbackJs"], q)
+add("로그인 마키 루나 카드 미디어에 고개 까딱임 CSS(lunaGentleAlive)가 걸려 있다", q and q["marqueeAnimCss"], q)
+add("로비 루나 카드가 풀블리드 영상 CSS(360px·cover·object-position center 12%·다크 그라데이션·WebP 전환)로 구성된다",
+    q and q["lobbyFullBleedCss"] and q["lobbyFallbackJs"], q)
+add("로비를 그릴 때(방이 없을 때도) 루나 카드 영상 재생·WebP 대체를 시작하고, 루나 미디어 주소는 새 캐시버스트(?v=20261231a)를 쓴다",
+    q and q["lobbyMediaCall"] and q["lunaLoopConsts"] and q["lunaUrlsFresh"], q)
+
+lb = res["로비 루나 카드 영상 보강: 자동재생이 막히면 애니메이션 WebP 로 바꾸고 속성을 강제한다"]
+add("로비 루나 카드 영상에 muted·playsInline·preload=auto 를 스크립트로 강제한다",
+    lb and lb["forcedMuted"] and lb["attrMuted"] and lb["attrInline"] and lb["attrWebkit"] and lb["preload"] == "auto", lb)
+add("로비 루나 카드 영상 play() 가 거부되면 애니메이션 WebP 로 전환하고 필요할 때만 내려받는다",
+    lb and lb["isWebp"] and lb["imgSrc"] == "assets/luna-tarot-loop.webp?v=20261231a", lb)
+add("로비 루나 카드 영상에 canplay·playing 이벤트와 touch·visibility 재시도를 걸어 둔다",
+    lb and lb["retryBound"] and lb["canplayBound"] and lb["playingBound"] and lb["retryFn"], lb)
+
+lb2 = res["로비 루나 카드 영상 보강: 1.3초 뒤에도 재생되지 않으면 WebP 로 바꾼다"]
+add("로비 루나 카드 영상이 1.3초 뒤에도 재생되지 않으면(절전·디코딩 실패) WebP 로 바꾼다",
+    lb2 and lb2["isWebp"] and lb2["imgSrc"] == "assets/luna-tarot-loop.webp?v=20261231a" and lb2["timerCount"] == 1, lb2)
 
 fails = 0
 for name, ok, *rest in checks:

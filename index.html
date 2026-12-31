@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f1024" />
-  <meta name="arcana-build" content="20261230192602" />
+  <meta name="arcana-build" content="20261231205230" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="아르카나 라이브" />
@@ -2352,6 +2352,18 @@
       box-shadow: 0 8px 22px rgba(2, 3, 14, 0.55), 0 0 18px rgba(244, 184, 200, 0.24), inset 0 1px 0 rgba(255, 236, 243, 0.28);
     }
     #authScreen .auth-counselor-gallery.is-single .auth-luna-card { width: var(--auth-single-w); }
+    /* 루나 카드 미디어: 정지 사진 대신 같은 5초 루프를 담은 애니메이션 WebP(luna-tarot-loop.webp)를
+       깔고, 그 위에 고개를 살짝 까딱이는 잔잔한 움직임(lunaGentleAlive)을 얹어 살아 움직이게 한다.
+       (마키가 여러 벌 복제되어도 영상 디코더를 여러 개 띄우지 않는 가벼운 방식) */
+    #authScreen .auth-luna-card .auth-luna-media {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      transform-origin: 50% 36%;
+      animation: lunaGentleAlive 4.6s ease-in-out infinite;
+      will-change: transform;
+      pointer-events: none;
+    }
     #authScreen .auth-luna-card .auth-luna-art {
       position: absolute;
       inset: 0;
@@ -2446,37 +2458,54 @@
       50% { opacity: 0.45; transform: scale(0.82); }
     }
 
-    /* ── 2) 로비 방 목록의 AI 상담사 루나 카드 ── */
+    /* ── 2) 로비 방 목록의 AI 상담사 루나 카드 (유진 카드처럼 카드 전체를 채우는 풀블리드 영상/사진) ──
+       · 카드 전체 배경에 무음 5초 루프 영상(luna-tarot-loop.mp4)을 cover 로 깔고, 안드로이드 자동재생
+         차단·절전으로 멈추면 같은 루프의 애니메이션 WebP(luna-tarot-loop.webp)로 자동 전환한다.
+       · 위·아래 다크 그라데이션(luna-lobby-shade)으로 배지·제목·버튼 글자가 또렷하게 읽히고,
+         미디어에는 고개를 살짝 까딱이는 잔잔한 움직임(lunaGentleAlive)이 상시 돈다. */
     .luna-lobby-card {
       position: relative;
       overflow: hidden;
-      min-height: 192px;
-      border: 1px solid rgba(244, 184, 200, 0.5);
+      min-height: 360px;
+      border: 1px solid rgba(244, 184, 200, 0.55);
+      background: #120c18 !important;
+      box-shadow: 0 12px 28px rgba(3, 4, 16, 0.5), 0 0 22px rgba(244, 184, 200, 0.2), inset 0 1px 0 rgba(255, 232, 242, 0.18);
+    }
+    .luna-lobby-media {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      transform-origin: 50% 32%;
+      animation: lunaGentleAlive 4.6s ease-in-out infinite;
+      will-change: transform;
+      pointer-events: none;
+    }
+    .luna-lobby-media video,
+    .luna-lobby-media .luna-lobby-fallback {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 12%;
+      pointer-events: none;
+    }
+    .luna-lobby-media video { z-index: 1; }
+    .luna-lobby-media .luna-lobby-fallback { z-index: 0; visibility: hidden; }
+    .luna-lobby-card.is-webp .luna-lobby-media video { visibility: hidden; }
+    .luna-lobby-card.is-webp .luna-lobby-media .luna-lobby-fallback { visibility: visible; }
+    .luna-lobby-shade {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
       background:
-        radial-gradient(circle at 12% 0%, rgba(244, 184, 200, 0.3), transparent 52%),
-        radial-gradient(circle at 96% 100%, rgba(160, 220, 250, 0.2), transparent 55%),
-        linear-gradient(150deg, #1b1c48 0%, #11122e 52%, #241a40 100%) !important;
-      box-shadow: 0 12px 28px rgba(3, 4, 16, 0.5), 0 0 22px rgba(244, 184, 200, 0.14), inset 0 1px 0 rgba(255, 232, 242, 0.18);
+        linear-gradient(180deg, rgba(10, 7, 18, 0.62) 0%, rgba(10, 7, 18, 0.22) 20%, rgba(10, 7, 18, 0) 40%, rgba(10, 7, 18, 0.34) 58%, rgba(10, 7, 18, 0.78) 76%, rgba(10, 7, 18, 0.94) 100%),
+        radial-gradient(circle at 92% 0%, rgba(244, 184, 200, 0.16), transparent 44%);
     }
-    .luna-lobby-glow {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: radial-gradient(circle at 80% 14%, rgba(244, 184, 200, 0.24), transparent 44%);
-    }
-    .luna-lobby-stars {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0.75;
-      background-image:
-        radial-gradient(1.2px 1.2px at 12% 22%, rgba(255, 255, 255, 0.9), transparent 60%),
-        radial-gradient(1px 1px at 32% 12%, rgba(255, 224, 236, 0.9), transparent 60%),
-        radial-gradient(1.1px 1.1px at 58% 26%, rgba(255, 255, 255, 0.8), transparent 60%),
-        radial-gradient(1px 1px at 82% 36%, rgba(190, 232, 250, 0.9), transparent 60%),
-        radial-gradient(1.2px 1.2px at 70% 78%, rgba(255, 255, 255, 0.7), transparent 60%),
-        radial-gradient(1px 1px at 24% 84%, rgba(255, 224, 236, 0.8), transparent 60%);
-    }
+    .luna-lobby-copy h3,
+    .luna-lobby-copy p { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 14px rgba(0, 0, 0, 0.8); }
     .luna-pill {
       display: inline-flex;
       align-items: center;
@@ -2517,17 +2546,6 @@
       background: linear-gradient(135deg, #fde68a, #e7c77a);
       border: 1px solid rgba(255, 248, 220, 0.7);
     }
-    .luna-lobby-avatar {
-      width: 72px;
-      height: 72px;
-      flex: 0 0 72px;
-      border-radius: 50%;
-      overflow: hidden;
-      border: 2px solid rgba(244, 184, 200, 0.75);
-      box-shadow: 0 0 18px rgba(244, 184, 200, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-      background: #171a3d;
-    }
-    .luna-lobby-avatar .luna-avatar-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
     .luna-enter-btn {
       background: linear-gradient(135deg, #f4b8c8 0%, #e7a2ba 40%, #d8b46a 100%);
       color: #221226;
@@ -3831,10 +3849,10 @@
         <div class="luna-hero luna-glass rounded-3xl p-3 sm:p-4 mb-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-3.5">
           <div class="luna-hero-video" id="lunaHeroAvatar">
             <div class="luna-hero-media">
-              <video autoplay loop muted playsinline preload="auto" poster="assets/luna-tarot-portrait.jpg?v=20261230b" role="img" aria-label="AI 상담사 루나">
-                <source src="assets/luna-tarot-loop.mp4?v=20261230b" type="video/mp4" />
+              <video autoplay loop muted playsinline preload="auto" poster="assets/luna-tarot-portrait.jpg?v=20261231a" role="img" aria-label="AI 상담사 루나">
+                <source src="assets/luna-tarot-loop.mp4?v=20261231a" type="video/mp4" />
               </video>
-              <img class="luna-hero-fallback" id="lunaHeroFallbackImg" data-src="assets/luna-tarot-loop.webp?v=20261230b" alt="" aria-hidden="true" draggable="false" decoding="async" />
+              <img class="luna-hero-fallback" id="lunaHeroFallbackImg" data-src="assets/luna-tarot-loop.webp?v=20261231a" alt="" aria-hidden="true" draggable="false" decoding="async" />
             </div>
           </div>
           <div class="min-w-0 text-center sm:text-left">
@@ -6076,17 +6094,23 @@
       } catch (err) { return ''; }
     }
 
-    // 루나 아바타(실제 상담사 화보 컷): 9:16 세로 화보를 동그란 아바타·로비 카드·로그인 카드에 object-fit: cover 로 잘라 담는다.
-    var LUNA_PORTRAIT_URL = 'assets/luna-tarot-portrait.jpg?v=20261230b';
+    // 루나 미디어(실제 상담사 화보 컷 · 무음 5초 루프): 기존에 만든 포스터·루프 영상·애니메이션 WebP를 그대로 재사용한다.
+    var LUNA_PORTRAIT_URL = 'assets/luna-tarot-portrait.jpg?v=20261231a';
+    var LUNA_LOOP_MP4_URL = 'assets/luna-tarot-loop.mp4?v=20261231a';
+    var LUNA_LOOP_WEBP_URL = 'assets/luna-tarot-loop.webp?v=20261231a';
     function lunaAvatarImgHtml() {
       return '<img class="luna-avatar-img" src="' + LUNA_PORTRAIT_URL + '" alt="" draggable="false" decoding="async">';
     }
 
     // 로그인 화면 상담사 카드 마키에 끼워 넣는 루나 카드 (기존 상담사 카드와 같은 크기·다크 네이비 + 금박 톤)
+    //  · 카드 전체를 움직이는 화보(애니메이션 WebP 루프)로 채우고, 위에 고개 까딱임 CSS(lunaGentleAlive)를 얹는다.
+    //  · 마키는 카드를 여러 번 복제하므로 무거운 <video> 여러 개 대신 한 번만 내려받는 WebP 이미지를 쓴다.
     function lunaMarqueeCardHtml() {
       return (
         '<div class="auth-luna-card" role="img" aria-label="AI 상담사 루나 · 상시 대기 · 무료 타로와 수다">' +
-          '<img class="auth-luna-art" src="' + LUNA_PORTRAIT_URL + '" alt="" draggable="false">' +
+          '<div class="auth-luna-media" aria-hidden="true">' +
+            '<img class="auth-luna-art" src="' + LUNA_LOOP_WEBP_URL + '" alt="" draggable="false" decoding="async">' +
+          '</div>' +
           '<span class="auth-luna-badge auth-luna-badge--ai">AI 상담사</span>' +
           '<span class="auth-luna-badge auth-luna-badge--free">무료</span>' +
           '<span class="auth-luna-badge auth-luna-badge--wait"><i aria-hidden="true"></i>상시 대기</span>' +
@@ -11125,6 +11149,9 @@
               '<p class="text-sm font-bold text-[#2D2430] mb-1">지금 열린 상담사 방은 없지만, AI 상담사 루나가 항상 기다리고 있어요.</p>' +
               '<p class="text-xs text-[#6B5E70]">상담사가 방을 개설하면 이곳에 실시간으로 표시됩니다.</p>' +
             '</div>';
+          this.playLobbyCardVideos();
+          this.armLobbyVideoGestureRetry();
+          this.startLunaLobbyVideo();
           return;
         }
 
@@ -11217,6 +11244,7 @@
         // (브라우저가 첫 재생을 막으면 화면을 한 번 터치할 때 다시 재생을 시도한다)
         this.playLobbyCardVideos();
         this.armLobbyVideoGestureRetry();
+        this.startLunaLobbyVideo();
       },
 
       // 로비 상담방 카드의 <video> 를 muted·loop·playsinline 으로 두고 재생을 시작한다.
@@ -15344,13 +15372,20 @@
       },
 
       // 로비 방 목록에 항상 보이는 AI 상담사 루나 카드 (DB rooms 와 별개 · 0 MC · 정산 제외)
+      //  · 유진 카드처럼 카드 전체를 무음 루프 영상(풀블리드)으로 채우고, 위·아래 다크 그라데이션을 덮어
+      //    배지·제목·안내·버튼이 영상 위에서 또렷하게 읽히게 한다. 자동재생이 막히면 애니메이션 WebP 로 바꾼다.
       lunaLobbyCardHtml() {
         return (
-          '<div class="luna-lobby-card opal-glass rounded-3xl p-5 flex flex-col justify-between relative overflow-hidden" data-room-id="' + LUNA_ROOM_ID + '">' +
-            '<div class="luna-lobby-glow" aria-hidden="true"></div>' +
-            '<div class="luna-lobby-stars" aria-hidden="true"></div>' +
+          '<div class="luna-lobby-card opal-glass rounded-3xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden" data-room-id="' + LUNA_ROOM_ID + '">' +
+            '<div class="luna-lobby-media" aria-hidden="true">' +
+              '<video autoplay loop muted playsinline preload="auto" poster="' + LUNA_PORTRAIT_URL + '" aria-label="AI 상담사 루나">' +
+                '<source src="' + LUNA_LOOP_MP4_URL + '" type="video/mp4" />' +
+              '</video>' +
+              '<img class="luna-lobby-fallback" data-src="' + LUNA_LOOP_WEBP_URL + '" alt="" aria-hidden="true" draggable="false" decoding="async" />' +
+            '</div>' +
+            '<div class="luna-lobby-shade" aria-hidden="true"></div>' +
             '<div class="relative z-10">' +
-              '<div class="flex items-center justify-between gap-2 mb-2 flex-wrap">' +
+              '<div class="flex items-center justify-between gap-2 flex-wrap">' +
                 '<div class="flex items-center gap-1.5 flex-wrap">' +
                   '<span class="luna-pill luna-pill--ai">AI 상담사</span>' +
                   '<span class="luna-pill luna-pill--wait">상시 대기</span>' +
@@ -15358,19 +15393,108 @@
                 '</div>' +
                 '<span class="luna-pill luna-pill--coin">0 MC</span>' +
               '</div>' +
-              '<div class="flex items-center gap-3">' +
-                '<span class="luna-lobby-avatar" aria-hidden="true">' + lunaAvatarImgHtml() + '</span>' +
-                '<div class="min-w-0">' +
-                  '<h3 class="text-sm sm:text-base font-bold text-[#fff3f8] mb-0.5 keep-all">AI 상담사 루나</h3>' +
-                  '<p class="text-[11px] text-[#f3d9e4] keep-all leading-relaxed">무료 타로 &amp; 능청스러운 수다 · 사람 상담사가 아닌 AI예요</p>' +
-                '</div>' +
-              '</div>' +
             '</div>' +
-            '<div class="relative z-10 mt-3">' +
-              '<button type="button" onclick="app.enterLunaRoom()" class="luna-enter-btn w-full py-2.5 rounded-xl text-xs font-bold">🌙 AI 상담사 루나 방 들어가기 · 무료</button>' +
+            '<div class="relative z-10 mt-auto">' +
+              '<div class="luna-lobby-copy">' +
+                '<h3 class="text-base font-bold text-[#fff5f9] mb-0.5 keep-all">AI 상담사 루나</h3>' +
+                '<p class="text-[11px] text-[#fdeaf2] keep-all leading-relaxed">무료 타로 &amp; 능청스러운 수다 · 사람 상담사가 아닌 AI예요</p>' +
+              '</div>' +
+              '<button type="button" onclick="app.enterLunaRoom()" class="luna-enter-btn w-full mt-3 py-2.5 rounded-xl text-xs font-bold">🌙 AI 상담사 루나 방 들어가기 · 무료</button>' +
             '</div>' +
           '</div>'
         );
+      },
+
+      // 로비 맨 앞 루나 카드의 풀블리드 영상(무음 5초 루프)을 재생하고, 안드로이드 자동재생 차단·절전으로
+      // 멈추면 같은 루프의 애니메이션 WebP(luna-tarot-loop.webp)로 바꿔 보여 준다. (방 히어로와 같은 방식)
+      // 손가락 터치·화면 복귀·canplay 때 다시 재생을 시도하고, 실제 재생이 시작되면 영상으로 돌아온다.
+      startLunaLobbyVideo() {
+        try {
+          if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+          const card = document.querySelector('#roomListGrid .luna-lobby-card');
+          if (!card || typeof card.querySelector !== 'function') return;
+          const video = card.querySelector('video');
+          const img = card.querySelector('.luna-lobby-fallback');
+          if (!video) return;
+          const showWebp = () => {
+            try {
+              if (card.classList && typeof card.classList.add === 'function') card.classList.add('is-webp');
+              if (img && typeof img.getAttribute === 'function') {
+                const cur = img.getAttribute('src');
+                const dataSrc = img.getAttribute('data-src');
+                if ((!cur || cur === '') && dataSrc && typeof img.setAttribute === 'function') img.setAttribute('src', dataSrc);
+              }
+            } catch (err) {}
+          };
+          const backToVideo = () => {
+            try {
+              if (card.classList && card.classList.contains('is-webp') && !video.paused && !video.ended) card.classList.remove('is-webp');
+            } catch (err) {}
+          };
+          // 1) 자동재생을 확실히 하기 위한 속성을 스크립트로도 강제한다.
+          try {
+            video.muted = true;
+            video.defaultMuted = true;
+            video.playsInline = true;
+            if (typeof video.setAttribute === 'function') {
+              video.setAttribute('muted', '');
+              video.setAttribute('playsinline', '');
+              video.setAttribute('webkit-playsinline', '');
+            }
+            if (video.preload !== 'auto') video.preload = 'auto';
+          } catch (err) {}
+          const attemptPlay = () => {
+            let pr;
+            try { pr = video.play(); } catch (err) { showWebp(); return; }
+            if (pr && typeof pr.then === 'function') {
+              pr.then(backToVideo).catch(() => { showWebp(); });
+            } else if (video.paused) {
+              showWebp();
+            }
+          };
+          attemptPlay();
+          // 2) 1.3초 뒤에도 재생이 시작되지 않았으면(데이터 부족·절전·디코딩 실패) WebP 로 전환한다.
+          if (this._lunaLobbyAliveTimer) {
+            try { clearTimeout(this._lunaLobbyAliveTimer); } catch (err) {}
+            this._lunaLobbyAliveTimer = null;
+          }
+          const startTime = (typeof video.currentTime === 'number') ? video.currentTime : 0;
+          this._lunaLobbyAliveTimer = setTimeout(() => {
+            try {
+              if (!card.isConnected && typeof card.isConnected === 'boolean') return;
+              const notStarted = (typeof video.readyState === 'number' && video.readyState < 2)
+                || video.paused
+                || video.currentTime === startTime;
+              if (notStarted) showWebp();
+            } catch (err) {}
+          }, 1300);
+          card._lunaLobbyRetry = attemptPlay;
+          try {
+            if (typeof video.addEventListener === 'function') {
+              video.addEventListener('canplay', attemptPlay);
+              video.addEventListener('playing', backToVideo);
+            }
+          } catch (err) {}
+          // 3) 첫 손가락 터치·화면 복귀 때 지금 화면에 있는 루나 카드 영상으로 다시 재생을 시도한다(처음 한 번만 등록).
+          if (!this._lunaLobbyRetryBound) {
+            this._lunaLobbyRetryBound = true;
+            const retry = () => {
+              try {
+                const cur = document.querySelector('#roomListGrid .luna-lobby-card');
+                if (cur && typeof cur._lunaLobbyRetry === 'function') cur._lunaLobbyRetry();
+              } catch (err) {}
+            };
+            try {
+              if (typeof document.addEventListener === 'function') {
+                document.addEventListener('pointerdown', retry, { passive: true });
+                document.addEventListener('touchstart', retry, { passive: true });
+                document.addEventListener('visibilitychange', () => {
+                  if (typeof document.visibilityState === 'undefined' || document.visibilityState === 'visible') retry();
+                });
+              }
+            } catch (err) {}
+          }
+        } catch (err) {}
       },
 
       // 안드로이드 절전·자동재생 차단으로 영상이 멈춰 있을 때 같은 5초 루프를 담은
