@@ -209,6 +209,7 @@ function gridHtml() { return document.getElementById('roomListGrid').innerHTML; 
 function galleryHtml() { return document.getElementById('authCounselorGallery').innerHTML; }
 function lunaAnswers() { return app.lunaState.messages.filter(function (m) { return m.who === 'luna'; }).map(function (m) { return m.text; }); }
 function lastLunaAnswer() { var a = lunaAnswers(); return a.length ? a[a.length - 1] : ''; }
+function poolHas(pool, text) { return (pool || []).some(function (t) { return String(t).replace(/\{name\}/g, '건중') === text; }); }
 app.toast = function (m) { logs.push('toast:' + m); };
 """
 
@@ -575,61 +576,69 @@ globalThis.__res = {
 reset();
 app.state.currentUser = 'u-client';
 app.enterLunaRoom();
-var chips = ['오늘 좀 지쳤어', '야식 뭐 먹지', '나 좀 칭찬해 줘'];
-var chipOut = [];
-for (var i = 0; i < chips.length; i++) {
-  app.lunaQuickChat(chips[i]);
-  chipOut.push(lastLunaAnswer());
-}
-var probes = ['안녕', '너 누구야', '심심해', '오늘 너무 힘들어', '사랑해', '직장에서 힘들었어', '돈이 없다', '잠이 안 와', '나 위로해 줘', 'ㅁㄴㅇㄹ', '오늘 날씨 어때', '농담 하나 해 줘', '고마워', '잘 가'];
-var out = {};
-for (var j = 0; j < probes.length; j++) {
-  app.lunaReceiveChat(probes[j]);
-  out[probes[j]] = lastLunaAnswer();
-}
-var all = lunaAnswers().slice(1);
-globalThis.__res = {
-  chipOut: chipOut,
-  out: out,
-  allAnswered: all.every(function (t) { return t && t.length > 10; }),
-  noErrorPhrase: all.every(function (t) { return t.indexOf('이해하지 못') === -1 && t.indexOf('알 수 없') === -1; }),
-  tiredMentions: /(지쳤|고생|퇴근|피곤|야근|수고|쉬어)/.test(chipOut[0]),
-  hungryMentions: /(야식|배고|라면|떡볶이|치킨|피자|메뉴)/.test(chipOut[1]),
-  complimentMentions: /(칭찬|당신|센스|멋|별|만 점)/.test(chipOut[2]),
-  identityMentionsAI: (out['너 누구야'] || '').indexOf('AI') !== -1,
-  loveYouMentions: /(좋아|사랑|고백|콧등|보고)/.test(out['사랑해'] || ''),
-  workMentions: /(직장|회사|상사|일이|이직|카드|억울)/.test(out['직장에서 힘들었어'] || ''),
-  moneyMentions: /(돈|금전|지출|카드|월급)/.test(out['돈이 없다'] || ''),
-  sleepMentions: /(잠|밤|새벽|눈|자야|푹 자기)/.test(out['잠이 안 와'] || ''),
-  comfortMentions: /(속상|우산|화|울|힘들|편들|괜찮)/.test(out['나 위로해 줘'] || ''),
-  unknownCheeky: /(다시|설명|말해|들려|수정구슬|다시 한 번|흥미|귀)/.test(out['ㅁㄴㅇㄹ'] || ''),
-  greetOk: /(안녕|반가|어서|오셨)/.test(out['안녕'] || ''),
-  boredOk: /(심심|지루|카드|수정구슬|뽑|괴롭|취미|할 일)/.test(out['심심해'] || ''),
-  thanksOk: /(천만|별말|고맙|저장)/.test(out['고마워'] || ''),
-  byeOk: /(잘 가|안녕히|또 오|기다)/.test(out['잘 가'] || ''),
-  noDrawFromPlainChat: app.lunaState.reading === null,
-  chatHasBubbles: document.getElementById('lunaChatLog').innerHTML.indexOf('luna-bubble--user') !== -1
-};
+globalThis.__done = false;
+(async function () {
+  var chips = ['오늘 좀 지쳤어', '야식 뭐 먹지', '나 좀 칭찬해 줘'];
+  var chipOut = [];
+  for (var i = 0; i < chips.length; i++) {
+    await app.lunaQuickChat(chips[i]);
+    chipOut.push(lastLunaAnswer());
+  }
+  var probes = ['안녕', '너 누구야', '심심해', '오늘 너무 힘들어', '사랑해', '직장에서 힘들었어', '돈이 없다', '잠이 안 와', '나 위로해 줘', 'ㅁㄴㅇㄹ', '오늘 날씨 어때', '농담 하나 해 줘', '고마워', '잘 가'];
+  var out = {};
+  for (var j = 0; j < probes.length; j++) {
+    await app.lunaReceiveChat(probes[j]);
+    out[probes[j]] = lastLunaAnswer();
+  }
+  var all = lunaAnswers().slice(1);
+  globalThis.__res = {
+    chipOut: chipOut,
+    out: out,
+    allAnswered: all.every(function (t) { return t && t.length > 10; }),
+    noErrorPhrase: all.every(function (t) { return t.indexOf('이해하지 못') === -1 && t.indexOf('알 수 없') === -1; }),
+    tiredMentions: /(지쳤|고생|퇴근|피곤|야근|수고|쉬어)/.test(chipOut[0]),
+    hungryMentions: /(야식|배고|라면|떡볶이|치킨|피자|메뉴)/.test(chipOut[1]),
+    complimentMentions: /(칭찬|당신|센스|멋|별|만 점)/.test(chipOut[2]),
+    identityMentionsAI: (out['너 누구야'] || '').indexOf('AI') !== -1,
+    loveYouMentions: /(좋아|사랑|고백|콧등|보고)/.test(out['사랑해'] || ''),
+    workMentions: /(직장|회사|상사|일이|이직|카드|억울)/.test(out['직장에서 힘들었어'] || ''),
+    moneyMentions: /(돈|금전|지출|카드|월급)/.test(out['돈이 없다'] || ''),
+    sleepMentions: /(잠|밤|새벽|눈|자야|푹 자기)/.test(out['잠이 안 와'] || ''),
+    comfortMentions: /(속상|우산|화|울|힘들|편들|괜찮)/.test(out['나 위로해 줘'] || ''),
+    unknownCheeky: /(다시|설명|말해|들려|수정구슬|다시 한 번|흥미|귀)/.test(out['ㅁㄴㅇㄹ'] || ''),
+    greetOk: /(안녕|반가|어서|오셨)/.test(out['안녕'] || ''),
+    boredOk: /(심심|지루|카드|수정구슬|뽑|괴롭|취미|할 일)/.test(out['심심해'] || ''),
+    thanksOk: /(천만|별말|고맙|저장)/.test(out['고마워'] || ''),
+    byeOk: /(잘 가|안녕히|또 오|기다)/.test(out['잘 가'] || ''),
+    noDrawFromPlainChat: app.lunaState.reading === null,
+    chatHasBubbles: document.getElementById('lunaChatLog').innerHTML.indexOf('luna-bubble--user') !== -1
+  };
+  globalThis.__done = true;
+})();
 """,
     "능청 수다: 같은 말을 여러 번 해도 같은 대답이 연달아 반복되지 않는다": r"""
 reset();
 app.state.currentUser = 'u-client';
 app.enterLunaRoom();
-var same = [];
-for (var i = 0; i < 10; i++) { app.lunaQuickChat('야식 뭐 먹지'); same.push(lastLunaAnswer()); }
-var unknown = [];
-for (var j = 0; j < 12; j++) { app.lunaReceiveChat('우주선을 타고 싶어 ' + j); unknown.push(lastLunaAnswer()); }
-var consecutiveRepeat = 0;
-for (var k = 1; k < same.length; k++) { if (same[k] === same[k - 1]) consecutiveRepeat++; }
-var unknownRepeat = 0;
-for (var m = 1; m < unknown.length; m++) { if (unknown[m] === unknown[m - 1]) unknownRepeat++; }
-globalThis.__res = {
-  distinctSame: same.filter(function (v, idx) { return same.indexOf(v) === idx; }).length,
-  consecutiveRepeat: consecutiveRepeat,
-  distinctUnknown: unknown.filter(function (v, idx) { return unknown.indexOf(v) === idx; }).length,
-  unknownRepeat: unknownRepeat,
-  everyNonEmpty: same.concat(unknown).every(function (t) { return t.length > 10; })
-};
+globalThis.__done = false;
+(async function () {
+  var same = [];
+  for (var i = 0; i < 10; i++) { await app.lunaQuickChat('야식 뭐 먹지'); same.push(lastLunaAnswer()); }
+  var unknown = [];
+  for (var j = 0; j < 12; j++) { await app.lunaReceiveChat('우주선을 타고 싶어 ' + j); unknown.push(lastLunaAnswer()); }
+  var consecutiveRepeat = 0;
+  for (var k = 1; k < same.length; k++) { if (same[k] === same[k - 1]) consecutiveRepeat++; }
+  var unknownRepeat = 0;
+  for (var m = 1; m < unknown.length; m++) { if (unknown[m] === unknown[m - 1]) unknownRepeat++; }
+  globalThis.__res = {
+    distinctSame: same.filter(function (v, idx) { return same.indexOf(v) === idx; }).length,
+    consecutiveRepeat: consecutiveRepeat,
+    distinctUnknown: unknown.filter(function (v, idx) { return unknown.indexOf(v) === idx; }).length,
+    unknownRepeat: unknownRepeat,
+    everyNonEmpty: same.concat(unknown).every(function (t) { return t.length > 10; })
+  };
+  globalThis.__done = true;
+})();
 """,
     "채팅 속 타로 질문: '그 사람 속마음 봐 줘' → 카드 1장 자동 리딩 + 같은 질문은 다시 뽑지 않는다": r"""
 reset();
@@ -668,23 +677,29 @@ var r = app.lunaState.reading;
 var countBefore = app.lunaState.messages.length;
 app.lunaContinueFromReading();
 var countAfter = app.lunaState.messages.length;
-app.lunaReceiveChat('그 카드 더 쉽게 설명해 줘');
-var ans = lastLunaAnswer();
-globalThis.__res = {
-  continueAdded: countAfter > countBefore,
-  mentionsCardName: ans.indexOf(r.cards[0].name) !== -1,
-  mentionsShort: ans.indexOf(r.cards[0].short) !== -1,
-  mentionsHeadline: ans.indexOf(r.summary.headline) !== -1,
-  sameReading: app.lunaState.readingSeq === 1,
-  noError: ans.indexOf('이해하지 못') === -1
-};
+globalThis.__done = false;
+app.lunaReceiveChat('그 카드 더 쉽게 설명해 줘').then(function () {
+  var ans = lastLunaAnswer();
+  globalThis.__res = {
+    continueAdded: countAfter > countBefore,
+    mentionsCardName: ans.indexOf(r.cards[0].name) !== -1,
+    mentionsShort: ans.indexOf(r.cards[0].short) !== -1,
+    mentionsHeadline: ans.indexOf(r.summary.headline) !== -1,
+    sameReading: app.lunaState.readingSeq === 1,
+    noError: ans.indexOf('이해하지 못') === -1
+  };
+  globalThis.__done = true;
+});
 """,
     "이어 묻기: 카드가 없을 때 '이 카드 무슨 뜻이야'는 타로 안내로 받아친다": r"""
 reset();
 app.state.currentUser = 'u-client';
 app.enterLunaRoom();
-app.lunaReceiveChat('이 카드 무슨 뜻이야');
-globalThis.__res = { ans: lastLunaAnswer(), noError: lastLunaAnswer().indexOf('이해하지 못') === -1 };
+globalThis.__done = false;
+app.lunaReceiveChat('이 카드 무슨 뜻이야').then(function () {
+  globalThis.__res = { ans: lastLunaAnswer(), noError: lastLunaAnswer().indexOf('이해하지 못') === -1 };
+  globalThis.__done = true;
+});
 """,
     "새로 카드 뽑기·로비로·홈 이동: 화면 전환이 꼬이지 않는다": r"""
 reset();
@@ -729,7 +744,7 @@ app.logout().then(function () {
   globalThis.__done = true;
 });
 """,
-    "정적 점검: 방 구조·주제 칩·빠른 수다 칩·투명 표시가 모두 있고 외부 AI·서버 저장 코드가 없다": r"""
+    "정적 점검: 방 구조·칩·안내 문구·900줄 대사·무료 AI 연동(키 노출 없음)": r"""
 reset();
 var viewStart = html_room_html.indexOf('id="lunaRoomView"');
 var viewEnd = html_room_html.indexOf('</section>', viewStart);
@@ -753,9 +768,20 @@ globalThis.__res = {
   hasLunaShell: roomHtml.indexOf('luna-shell') !== -1,
   lunaBlockLen: lunaBlock.length,
   noSupabaseInLuna: lunaBlock.indexOf('supabaseClient') === -1 && lunaBlock.indexOf('.from(') === -1 && lunaBlock.indexOf('.rpc(') === -1,
-  noFetchInLuna: lunaBlock.indexOf('fetch(') === -1 && lunaBlock.indexOf('XMLHttpRequest') === -1,
+  usesLunaChatFn: lunaBlock.indexOf('/functions/v1/luna-chat') !== -1 && lunaBlock.indexOf('lunaCallAi(payload)') !== -1 && lunaBlock.indexOf("method: 'POST'") !== -1,
+  noXhrInLuna: lunaBlock.indexOf('XMLHttpRequest') === -1,
   noLocalStorageInLuna: lunaBlock.indexOf('localStorage') === -1,
-  noExternalAi: !/openai|anthropic|gemini|chatgpt|claude\.ai/i.test(lunaBlock),
+  noAiKeyInHtml: !/gemini|generativelanguage|AIza/i.test(html_full),
+  noExternalAiSdk: !/openai|anthropic|chatgpt|claude\.ai/i.test(lunaBlock),
+  footerNoticeNew: html_full.indexOf('AI 상담사 루나 · 무료 AI로 답하고, 한도·오류 시 기본 대사로 전환돼요') !== -1,
+  footerNoticeOldGone: html_full.indexOf('외부 AI 서버 없이 브라우저에서만 동작해요') === -1,
+  privacyExternalAi: html_priv.indexOf('외부 AI 처리') !== -1 && html_priv.indexOf('AI 상담사 \'루나\'의 대화 응답을 생성할 때') !== -1,
+  pendingConst: html_full.indexOf("const LUNA_AI_PENDING_TEXT = '루나가 생각하고 있어요…';") !== -1 && html_full.indexOf('const LUNA_AI_TIMEOUT_MS = 8000;') !== -1 && html_full.indexOf('const LUNA_AI_HISTORY_TURNS = 10;') !== -1,
+  pendingClassCss: html_full.indexOf('.luna-bubble--pending {') !== -1 && html_full.indexOf('luna-msg--pending') !== -1,
+  poolOrder: Object.keys(LUNA_CHAT_POOLS).join(','),
+  poolSizes: Object.keys(LUNA_CHAT_POOLS).reduce(function (acc, k) { acc[k] = LUNA_CHAT_POOLS[k].length; return acc; }, {}),
+  poolTotal: Object.keys(LUNA_CHAT_POOLS).reduce(function (s, k) { return s + LUNA_CHAT_POOLS[k].length; }, 0),
+  poolUnique: (function () { var seen = {}; var dup = 0; var short = 0; Object.keys(LUNA_CHAT_POOLS).forEach(function (k) { LUNA_CHAT_POOLS[k].forEach(function (line) { if (seen[line]) dup++; seen[line] = 1; if (typeof line !== 'string' || line.length <= 10) short++; if (/\{[^}]*\}/.test(line.replace(/\{name\}/g, ''))) short++; }); }); return dup === 0 && short === 0; })(),
   noErrorPhrase: html_full.indexOf('이해하지 못했습니다') === -1,
   lunaConstsExist: html_full.indexOf('const LUNA_TOPICS = [') !== -1 && html_full.indexOf('const LUNA_CHAT_POOLS = {') !== -1,
   reuseDeckData: lunaBlock.indexOf('FULL_78_DECK') !== -1 && lunaBlock.indexOf('readingshouldnot') === -1 && lunaBlock.indexOf('detectReadingTopic') !== -1 && lunaBlock.indexOf('readingCardPlainMeaning') !== -1,
@@ -778,6 +804,172 @@ globalThis.__res = {
   avatarObjectPos: html_full.indexOf('object-position: center 20%') !== -1
 };
 """,
+    "무료 AI: luna-chat 이 답하면 생각 중 말풍선이 실제 AI 답변으로 바뀐다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+var fetchCalls = [];
+var aiReply = '건중님, 오늘 상사한테 혼나서 얼마나 지쳤어요. 루나가 다 들어드릴게요. 따뜻한 거 마시고 푹 쉬어요.';
+fetch = function (url, opts) {
+  fetchCalls.push({ url: url, method: opts && opts.method, headers: opts && opts.headers, body: opts && opts.body });
+  if (url.indexOf('/functions/v1/luna-chat') !== -1) {
+    return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ ok: true, reply: aiReply, model: 'test-model' }); } });
+  }
+  return Promise.resolve({ ok: true, json: function () { return Promise.resolve({}); } });
+};
+globalThis.__done = false;
+(async function () {
+  // 먼저 한 번 대화를 쌓아 둔다(기본 목은 {} → 기본 대사로 전환)
+  await app.lunaReceiveChat('안녕 루나');
+  var firstBase = lastLunaAnswer();
+  // 방금 뽑은 카드도 있는 상태로 만들어 lastReading 전달을 본다
+  app.state.currentUser = 'u-client';
+  app.selectLunaTopic('mind');
+  app.lunaDrawCards('그 사람 속마음이 궁금해', 1, {});
+  fetchCalls.length = 0;
+  var p = app.lunaReceiveChat('오늘 회사에서 상사한테 혼나서 너무 지쳐');
+  var pendingNow = lastLunaAnswer() === '루나가 생각하고 있어요…';
+  var pendingHtml = document.getElementById('lunaChatLog').innerHTML;
+  var pendingClass = pendingHtml.indexOf('luna-bubble--pending') !== -1 && pendingHtml.indexOf('루나가 생각하고 있어요…') !== -1;
+  var text = await p;
+  var call = fetchCalls[0] || {};
+  var body = {};
+  try { body = JSON.parse(call.body || '{}'); } catch (e) {}
+  var history = body.history || [];
+  var htmlAfter = document.getElementById('lunaChatLog').innerHTML;
+  // 대화 기록은 최근 10턴(20개)을 넘기지 않는다
+  var st = app.lunaState;
+  var saved = st.messages;
+  var filled = [];
+  for (var i = 0; i < 30; i++) filled.push({ who: (i % 2 === 0) ? 'user' : 'luna', text: '기록 ' + i });
+  filled.push({ who: 'user', text: '질문' });
+  st.messages = filled;
+  st.messages.push({ who: 'luna', text: '루나가 생각하고 있어요…', pending: true });
+  var payload = app.lunaBuildAiPayload('질문');
+  st.messages = saved;
+  globalThis.__res = {
+    firstBaseOk: firstBase === aiReply,
+    pendingNow: pendingNow,
+    pendingClass: pendingClass,
+    fetchCount: fetchCalls.length,
+    url: call.url || '',
+    method: call.method || '',
+    hasApikey: !!(call.headers && call.headers.apikey),
+    noGeminiKeyInClient: !/gemini|AIza/i.test(JSON.stringify(call.headers || {})) && !/gemini|AIza/i.test(call.body || ''),
+    noBearerSecret: !(call.headers && call.headers.Authorization),
+    bodyMessage: body.message || '',
+    bodyUserName: body.userName || '',
+    bodyTopic: body.topic || '',
+    historyLen: history.length,
+    historyRolesOk: history.every(function (h) { return (h.role === 'user' || h.role === 'luna') && typeof h.text === 'string' && h.text.length > 0; }),
+    historyExcludesCurrent: !history.some(function (h) { return h.text === '오늘 회사에서 상사한테 혼나서 너무 지쳐'; }),
+    hasLastReading: !!(body.lastReading && body.lastReading.cards && body.lastReading.cards.length === 1 && body.lastReading.cards[0].name && typeof body.lastReading.cards[0].isReversed === 'boolean'),
+    returnedText: text || '',
+    finalBubble: lastLunaAnswer(),
+    aiShown: htmlAfter.indexOf(aiReply) !== -1 && lastLunaAnswer() === aiReply,
+    pendingGone: htmlAfter.indexOf('루나가 생각하고 있어요…') === -1 && htmlAfter.indexOf('luna-bubble--pending') === -1,
+    noPendingFlagLeft: app.lunaState.messages.every(function (m) { return !m.pending; }),
+    cappedHistoryLen: (payload.history || []).length,
+    cappedFirst: (payload.history || [])[0] ? payload.history[0].text : '',
+    cappedHistoryExcludesPending: !(payload.history || []).some(function (h) { return h.text === '루나가 생각하고 있어요…'; })
+  };
+  globalThis.__done = true;
+})();
+""",
+    "무료 AI: 오프라인·fallback·HTTP 오류면 티 없이 900줄 기본 대사로 전환된다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+globalThis.__done = false;
+(async function () {
+  var out = {};
+  // 1) 네트워크 오류
+  fetch = function () { return Promise.reject(new Error('offline')); };
+  var t1 = await app.lunaReceiveChat('오늘 너무 지쳐');
+  out.t1 = t1;
+  out.t1Base = poolHas(LUNA_CHAT_POOLS.tired, t1);
+  out.t1NotPending = t1 !== '루나가 생각하고 있어요…' && t1.indexOf('오류') === -1 && t1.indexOf('실패') === -1;
+  // 2) 서버가 fallback: true 반환(한도 초과 등)
+  fetch = function () { return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ ok: false, fallback: true, reason: 'rate_limited' }); } }); };
+  var t2 = await app.lunaReceiveChat('야식 뭐 먹지');
+  out.t2 = t2;
+  out.t2Base = poolHas(LUNA_CHAT_POOLS.hungry, t2);
+  // 3) HTTP 503
+  fetch = function () { return Promise.resolve({ ok: false, status: 503, json: function () { return Promise.resolve({}); } }); };
+  var t3 = await app.lunaReceiveChat('나 좀 칭찬해 줘');
+  out.t3 = t3;
+  out.t3Base = poolHas(LUNA_CHAT_POOLS.compliment, t3);
+  // 4) ok:true 인데 빈 답
+  fetch = function () { return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ ok: true, reply: '   ' }); } }); };
+  var t4 = await app.lunaReceiveChat('고마워');
+  out.t4 = t4;
+  out.t4Base = poolHas(LUNA_CHAT_POOLS.thanks, t4);
+  var html = document.getElementById('lunaChatLog').innerHTML;
+  out.noPendingLeft = html.indexOf('루나가 생각하고 있어요…') === -1 && app.lunaState.messages.every(function (m) { return !m.pending; });
+  out.noErrorBubble = html.indexOf('오류') === -1 && html.indexOf('실패') === -1 && html.indexOf('fallback') === -1;
+  out.allBase = out.t1Base && out.t2Base && out.t3Base && out.t4Base;
+  globalThis.__res = out;
+  globalThis.__done = true;
+})();
+""",
+    "무료 AI: 8초 안에 답이 없으면 타임아웃으로 기본 대사로 넘어간다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+globalThis.__done = false;
+fetch = function () { return new Promise(function () {}); };
+var before = pendingTimers.length;
+var p = app.lunaReceiveChat('야식 뭐 먹지');
+var pendingNow = lastLunaAnswer() === '루나가 생각하고 있어요…';
+var timers = pendingTimers.slice(before);
+timers.forEach(function (fn) { try { fn(); } catch (e) {} });
+p.then(function (text) {
+  globalThis.__res = {
+    pendingNow: pendingNow,
+    timerScheduled: timers.length >= 1,
+    finalText: text,
+    inHungryPool: poolHas(LUNA_CHAT_POOLS.hungry, text),
+    resolvedNotPending: lastLunaAnswer() === text && lastLunaAnswer() !== '루나가 생각하고 있어요…',
+    noPendingFlagLeft: app.lunaState.messages.every(function (m) { return !m.pending; })
+  };
+  globalThis.__done = true;
+});
+""",
+    "대사 900줄: 18개 묶음이 각 50줄이고 최근 24줄까지 기억해 근접 중복을 막는다": r"""
+reset();
+app.state.currentUser = 'u-client';
+app.enterLunaRoom();
+globalThis.__done = false;
+(async function () {
+  fetch = function () { return Promise.resolve({ ok: true, json: function () { return Promise.resolve({}); } }); };
+  var seen = [];
+  for (var i = 0; i < 30; i++) { await app.lunaReceiveChat('우주선을 타고 싶어 ' + i); seen.push(lastLunaAnswer()); }
+  var dupWithin20 = 0;
+  var dupWithin24 = 0;
+  for (var a = 0; a < seen.length; a++) {
+    for (var b = a + 1; b < seen.length; b++) {
+      if (seen[a] === seen[b]) {
+        if (b - a <= 20) dupWithin20++;
+        if (b - a <= 24) dupWithin24++;
+      }
+    }
+  }
+  var recentLen = (app.lunaState.recent['chat_default'] || []).length;
+  var smallPoolSeq = [];
+  for (var k = 0; k < 6; k++) smallPoolSeq.push(app.lunaPickLine('followup', LUNA_FOLLOWUP_LINES));
+  var smallAdjacent = 0;
+  for (var m = 1; m < smallPoolSeq.length; m++) { if (smallPoolSeq[m] === smallPoolSeq[m - 1]) smallAdjacent++; }
+  globalThis.__res = {
+    distinct: seen.filter(function (v, idx) { return seen.indexOf(v) === idx; }).length,
+    dupWithin20: dupWithin20,
+    dupWithin24: dupWithin24,
+    recentLen: recentLen,
+    smallAdjacent: smallAdjacent,
+    smallPoolOk: smallPoolSeq.every(function (x) { return LUNA_FOLLOWUP_LINES.indexOf(x) !== -1; })
+  };
+  globalThis.__done = true;
+})();
+""",
 }
 
 
@@ -786,6 +978,7 @@ ctx.eval(HARNESS)
 ctx.eval(src)      # 인라인 스크립트 전체 문법 검사(실행) 겸함
 ctx.eval(BASE)
 ctx.eval("var html_full = " + json.dumps(html) + "; var html_room_html = " + json.dumps(html) + ";")
+ctx.eval("var html_priv = " + json.dumps(open('/workspace/work/arcana-live/privacy.html', encoding='utf-8').read()) + ";")
 
 
 def drain():
@@ -948,15 +1141,22 @@ p = res["로그아웃: 루나 방을 열어 둔 채 로그아웃해도 방 화�
 add("루나 방을 연 채 로그아웃하면 방 화면이 사라지고 로그인 화면(루나 카드 포함)으로 돌아간다",
     p and p["lunaHidden"] and p["authShown"] and p["galleryHasLuna"], p)
 
-q = res["정적 점검: 방 구조·주제 칩·빠른 수다 칩·투명 표시가 모두 있고 외부 AI·서버 저장 코드가 없다"]
+q = res["정적 점검: 방 구조·칩·안내 문구·900줄 대사·무료 AI 연동(키 노출 없음)"]
 add("방 안에 주제 칩 6개·장수 2개·덱 3개·카드 뽑기 폼·채팅 입력·빠른 수다 칩 4개가 있다",
     q and q["hasTopicChips"] == 6 and q["hasSpreadBtns"] == 2 and q["hasDeckBtns"] == 3 and q["hasDrawForm"] and q["hasChatInput"] and q["hasQuickChips"], q)
 add("방 상단·카드에 AI 상담사 · 상시 대기 · 무료 · 0 MC 와 '사람 상담사가 아닌 AI' 안내가 있다",
     q and q["hasBadges"] and q["hasAiNotice"], q)
 add("새로 카드 뽑기·로비로 버튼과 오로라·별빛·유리 카드 배경(luna-shell/aurora/stars)이 있다",
     q and q["hasNewBtn"] and q["hasLobbyBtns"] and q["hasAurora"] and q["hasLunaShell"] and q["cssPresent"], q)
-add("루나 방 코드 블록에 supabaseClient·fetch·localStorage·외부 AI API 가 전혀 없다",
-    q and q["noSupabaseInLuna"] and q["noFetchInLuna"] and q["noLocalStorageInLuna"] and q["noExternalAi"], q)
+add("루나 방 코드 블록은 supabaseClient DB 호출·localStorage 없이 luna-chat Edge Function 만 부르고, 앱 어디에도 AI 비밀키·외부 AI SDK 가 없다",
+    q and q["noSupabaseInLuna"] and q["usesLunaChatFn"] and q["noXhrInLuna"] and q["noLocalStorageInLuna"] and q["noAiKeyInHtml"] and q["noExternalAiSdk"], q)
+add("루나 방 하단 안내 문구가 '무료 AI로 답하고, 한도·오류 시 기본 대사로 전환돼요'로 바뀌고 옛 문구는 없어졌다(개인정보 외부 AI 안내는 그대로)",
+    q and q["footerNoticeNew"] and q["footerNoticeOldGone"] and q["privacyExternalAi"], q)
+add("대기 말풍선 상수(루나가 생각하고 있어요…, 8초 타임아웃, 10턴 기록)와 대기 말풍선 CSS 가 있다",
+    q and q["pendingConst"] and q["pendingClassCss"], q)
+POOL_ORDER = "greet,identity,love,love_you,hungry,tired,bored,comfort,compliment,work,money,sleep,tarot,thanks,bye,weather,joke,default"
+add("LUNA_CHAT_POOLS 18개 묶음이 각 50줄(총 900줄)이고 모든 줄이 서로 다르며 빈 줄·잘못된 자리표시자가 없다",
+    q and q["poolOrder"] == POOL_ORDER and q["poolTotal"] >= 900 and all(v >= 50 for v in q["poolSizes"].values()) and len(q["poolSizes"]) == 18 and q["poolUnique"], q and q["poolSizes"])
 add("딱딱한 오류 문구('이해하지 못했습니다')가 앱 어디에도 없다", q and q["noErrorPhrase"], q)
 add("기존 78장 덱 데이터(FULL_78_DECK)·주제 감지·일상어 풀이를 그대로 재사용한다",
     q and q["lunaConstsExist"] and q["reuseDeckData"], q)
@@ -983,6 +1183,32 @@ add("로비 루나 카드 영상에 canplay·playing 이벤트와 touch·visibil
 lb2 = res["로비 루나 카드 영상 보강: 1.3초 뒤에도 재생되지 않으면 WebP 로 바꾼다"]
 add("로비 루나 카드 영상이 1.3초 뒤에도 재생되지 않으면(절전·디코딩 실패) WebP 로 바꾼다",
     lb2 and lb2["isWebp"] and lb2["imgSrc"] == "assets/luna-tarot-loop.webp?v=20261231a" and lb2["timerCount"] == 1, lb2)
+
+ai1 = res["무료 AI: luna-chat 이 답하면 생각 중 말풍선이 실제 AI 답변으로 바뀐다"]
+add("평범한 수다는 luna-chat Edge Function 을 POST 로 부르고, 기다리는 동안 '루나가 생각하고 있어요…' 말풍선이 보인다",
+    ai1 and ai1["pendingNow"] and ai1["pendingClass"] and ai1["fetchCount"] == 1 and ai1["url"].endswith("/functions/v1/luna-chat") and ai1["method"] == "POST", ai1)
+add("요청에 apikey(공개 키)만 싣고 AI 비밀키·Authorization 비밀값은 클라이언트에 없다",
+    ai1 and ai1["hasApikey"] and ai1["noGeminiKeyInClient"] and ai1["noBearerSecret"], ai1)
+add("요청 본문에 message·userName·topic·history(현재 메시지 제외)와 방금 뽑은 카드(lastReading)가 들어간다",
+    ai1 and ai1["bodyMessage"] == "오늘 회사에서 상사한테 혼나서 너무 지쳐" and ai1["bodyUserName"] == "건중" and ai1["bodyTopic"] == "속마음" and ai1["historyLen"] >= 1 and ai1["historyRolesOk"] and ai1["historyExcludesCurrent"] and ai1["hasLastReading"], ai1)
+add("AI 답변이 오면 대기 말풍선 자리에 그대로 끼워지고 대기 표시는 사라진다",
+    ai1 and ai1["aiShown"] and ai1["finalBubble"] == ai1["returnedText"] and ai1["pendingGone"] and ai1["noPendingFlagLeft"], ai1)
+add("기록은 최근 10턴(20개)만 보내고 대기 말풍선은 기록에서 뺀다",
+    ai1 and ai1["cappedHistoryLen"] == 20 and ai1["cappedFirst"] == "기록 10" and ai1["cappedHistoryExcludesPending"], ai1)
+
+ai2 = res["무료 AI: 오프라인·fallback·HTTP 오류면 티 없이 900줄 기본 대사로 전환된다"]
+add("네트워크 오류·fallback:true·HTTP 503·빈 답에서도 티 나는 오류 없이 900줄 기본 대사로 자연스럽게 전환된다",
+    ai2 and ai2["allBase"] and ai2["t1NotPending"] and ai2["noErrorBubble"] and ai2["noPendingLeft"], ai2)
+
+ai3 = res["무료 AI: 8초 안에 답이 없으면 타임아웃으로 기본 대사로 넘어간다"]
+add("8초 타임아웃 타이머를 걸어 두고, 시간이 지나면 대기 말풍선을 기본 대사로 바꾼다",
+    ai3 and ai3["pendingNow"] and ai3["timerScheduled"] and ai3["inHungryPool"] and ai3["resolvedNotPending"] and ai3["noPendingFlagLeft"], ai3)
+
+ai4 = res["대사 900줄: 18개 묶음이 각 50줄이고 최근 24줄까지 기억해 근접 중복을 막는다"]
+add("같은 말을 30번 해도 24줄 이내에 같은 대사가 다시 나오지 않고(최근 사용 기억), 대답이 충분히 다양하다",
+    ai4 and ai4["distinct"] >= 25 and ai4["dupWithin20"] == 0 and ai4["dupWithin24"] == 0, ai4)
+add("최근 사용 기억은 최대 24줄로 유지되고, 작은 묶음(3줄)에서도 연속 반복이 없다",
+    ai4 and ai4["recentLen"] == 24 and ai4["smallAdjacent"] == 0 and ai4["smallPoolOk"], ai4)
 
 fails = 0
 for name, ok, *rest in checks:
